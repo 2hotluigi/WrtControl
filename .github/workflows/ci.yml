@@ -1,5 +1,5 @@
 # Se ejecuta en cada PR y en cada push a master. Para que no se pueda fusionar en rojo, en GitHub:
-# Settings → Branches → master → "Require status checks to pass" con los trabajos "android" y "tunnel".
+# Settings → Branches → master → "Require status checks to pass" con los trabajos "android", "tunnel" y "relay".
 name: CI
 
 on:
@@ -184,3 +184,32 @@ jobs:
 
       - name: go test
         run: go test -race ./...
+
+  # El servidor intermedio del acceso remoto (relay/): pruebas con el detector de carreras y la
+  # imagen de Docker, que es como se despliega.
+  relay:
+    name: relay
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: relay/go.mod
+          cache-dependency-path: relay/go.sum
+
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test
+        run: go test -race ./...
+
+      - name: docker build
+        run: docker build -t wrtc-relay:ci .

@@ -527,7 +527,32 @@ marcha guiada. Cada uno se apoya en los anteriores.
 - **Actualizar el firmware** desde la app (Attended SysUpgrade) conservando los paquetes, y volver a
   instalar solo lo que borró la actualización (WireGuard, ddns…).
 - **Control parental:** un perfil "todos los dispositivos" para filtrar toda la red, y reportes.
-- **Acceso remoto con CGNAT en IPv4:** servidor intermedio si IPv6 no basta.
+- **Acceso remoto por servidor intermedio** (`relay/`), que sustituirá a WireGuard: sin instalar
+  nada en el router (WireGuard necesita paquetes que no todos los routers pueden tener) y sin
+  depender de IPv6 ni de abrir puertos en casa (CGNAT, doble NAT). El router sale con `dbclient -R`
+  (Dropbear, de serie), el teléfono entra por SSH y dentro va el HTTPS del router con su
+  certificado fijado: el relay no ve el contenido. WireGuard se queda hasta que esto funcione.
+  - ~~*Fase 0, comprobar que se puede con el ACL de LuCI.*~~ Hecho en la VM (25.12.6) por JSON-RPC,
+    con un sshd desechable de relay: el ACL no deja ejecutar `dbclient`, pero sí escribir
+    `/etc/luci-uploads/*` (con `mode` y `base64`) y el crontab y reiniciar cron, así que cron lanza
+    cada minuto un script que abre el túnel si no está. Dropbear (2024.86 y 2025.89) no lee llaves
+    OpenSSH: la app tendrá que escribirla en el formato de Dropbear. Con un puerto que no es el 22,
+    `known_hosts` va por el nombre a secas. Vuelve solo en menos de un minuto si el relay se
+    reinicia, y a los ~90 s si el enlace se queda mudo (`-K 30`); rechaza un relay con otra llave;
+    sysupgrade conserva llave, script y crontab. HTTPS de serie (luci-ssl) en 25.12 y en 24.10.8
+    (x86, filogic, mt7621 y ath79, por sus listas de paquetes).
+  - ~~*Fase 1, el relay.*~~ Hecho: servidor SSH en Go que solo junta extremos (el router solo puede
+    pedir `tcpip-forward`; el teléfono, abrir `direct-tcpip` hasta su router), alta con código de un
+    solo uso y administración por CLI (`relay/README.md`). Imagen de Docker de 8 MB, sin
+    privilegios. Probado con `relay_test.go` (de punta a punta y los abusos: código gastado o
+    caducado, llaves de otro, router ajeno, revocar, IP que prueba códigos, enlace muerto) y, en un
+    servidor de verdad, con el `dbclient` de la VM y un teléfono de prueba en Go: `/ubus` del router
+    por HTTPS a través del relay, y el router vuelve solo tras reiniciar el relay.
+  - *Fase 2, el router:* la app escribe llave, script y crontab con `applySafely` y lo deshace al
+    quitarlo. Prueba de VM contra el relay en un contenedor.
+  - *Fase 3, el teléfono:* cliente SSH en el AAR de Go, alta con el enlace del relay (QR) y el
+    certificado del router fijado.
+  - *Fase 4:* quitar WireGuard y `labvpn`.
 - **Varios routers y puntos de acceso**, y después mesh y roaming (usteer, 802.11r).
 - **HTTPS con certificado fijado** en el primer uso cuando uhttpd tenga TLS.
 

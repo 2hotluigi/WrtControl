@@ -10,7 +10,8 @@ y sus componentes), [docs/como-funciona.md](docs/como-funciona.md)
 
 App Android (Kotlin, Jetpack Compose, Material 3) que administra routers OpenWrt 24.10+ por ubus
 JSON-RPC, el mismo endpoint que usa LuCI. El túnel WireGuard del acceso remoto es Go (`tunnel/`) y
-va ya compilado en `app/libs/wrtcvpn.aar`.
+va ya compilado en `app/libs/wrtcvpn.aar`. El servidor intermedio que lo sustituirá (Go + Docker, sin
+nada que instalar en el router) está en `relay/`.
 
 Código, comentarios, commits, PR y documentación técnica: **en español**. La interfaz, en español
 (`values/`) e inglés (`values-en/`). El README tiene versión en inglés (`README.md`) y en español

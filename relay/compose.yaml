@@ -1,0 +1,26 @@
+# Relay del acceso remoto de WrtControl. Antes de arrancarlo, crea `.env` a partir de
+# `.env.example` con el nombre por el que se llega al servidor desde internet.
+services:
+  relay:
+    build: .
+    image: wrtc-relay:local
+    container_name: wrtc-relay
+    restart: unless-stopped
+    # Red del anfitrión: así el relay ve la IP real de cada conexión (para bloquear a quien prueba
+    # códigos) también por IPv6. Escucha en un puerto alto, sin privilegios; el router de delante
+    # reenvía el 443 de internet a este.
+    network_mode: host
+    environment:
+      WRTC_RELAY_PUBLIC: ${WRTC_RELAY_PUBLIC:?falta WRTC_RELAY_PUBLIC en .env}
+    command: ["serve", "-listen", ":${WRTC_RELAY_PORT:-2443}"]
+    volumes:
+      - relay-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    labels:
+      # Watchtower no lo actualiza solo: reiniciarlo corta a todos los routers.
+      com.centurylinklabs.watchtower.enable: "false"
+
+volumes:
+  relay-data:
