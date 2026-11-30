@@ -169,13 +169,14 @@ class RelayApi(
 
     private suspend fun logSince(since: Long): List<String> = readLog().orEmpty().filter { it.time > since }.map { it.msg }
 
+    /** El registro: con `log read` y, si el ACL no lo deja (24.10), con syslog-wrapper. */
     private suspend fun readLog(): List<LogJson.Line>? = optional {
         ubus.callAs<LogJson>("log", "read", buildJsonObject {
             put("lines", LOG_LINES)
             put("stream", false)
             put("oneshot", true)
         }).log
-    }
+    } ?: optional { parseSyslog(ubus.exec(SYSLOG_WRAPPER, emptyList()).stdout) }
 }
 
 private const val UBUS_NOT_FOUND = 4

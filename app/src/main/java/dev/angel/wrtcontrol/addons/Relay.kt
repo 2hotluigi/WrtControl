@@ -1,9 +1,6 @@
 package dev.angel.wrtcontrol.addons
 
-import dev.angel.wrtcontrol.R
-import dev.angel.wrtcontrol.Txt
 import dev.angel.wrtcontrol.openwrt.UciSection
-import dev.angel.wrtcontrol.txt
 import java.nio.ByteBuffer
 import java.util.Base64
 
@@ -112,42 +109,6 @@ internal fun relayScript(endpoint: RelayEndpoint, target: String): String {
         .replace("@HOSTKEY@", endpoint.hostKey.trim())
         .replace("@TARGET@", target)
 }
-
-/** Por qué no se abrió el túnel, para explicarlo. */
-enum class RelayFailure(val text: Txt) {
-    /** El relay no tiene la llave fijada: no es el del enlace de alta (o la cambió). */
-    HostKey(txt(R.string.relay_error_host_key)),
-
-    /** El relay no reconoce la llave del router (no está dado de alta o se quitó). */
-    Rejected(txt(R.string.relay_error_rejected)),
-
-    /** El router no encuentra el relay por su nombre. */
-    NoName(txt(R.string.relay_error_no_name)),
-
-    /** El router no llega al relay. */
-    Unreachable(txt(R.string.relay_error_unreachable)),
-}
-
-/** En qué quedó el último intento de dbclient según el registro: null si no hay nada todavía. */
-sealed interface RelayLog {
-    data object Connected : RelayLog
-
-    data class Failed(val reason: RelayFailure) : RelayLog
-}
-
-/** Lo que dicen las líneas de dbclient de [messages] (en orden): manda la última. */
-internal fun relayLog(messages: List<String>): RelayLog? = messages.filter { it.startsWith("dbclient[") }.lastNotNullOf { msg ->
-    when {
-        "Authentication succeeded" in msg -> RelayLog.Connected
-        "host key mismatch" in msg || "validate host key" in msg -> RelayLog.Failed(RelayFailure.HostKey)
-        "No auth methods" in msg -> RelayLog.Failed(RelayFailure.Rejected)
-        "Error resolving" in msg -> RelayLog.Failed(RelayFailure.NoName)
-        " exited: " in msg -> RelayLog.Failed(RelayFailure.Unreachable)
-        else -> null
-    }
-}
-
-private inline fun <T, R : Any> List<T>.lastNotNullOf(transform: (T) -> R?): R? = asReversed().firstNotNullOfOrNull(transform)
 
 /** PID de los túneles de la app en la lista de procesos (`dbclient …` con su llave, no otros). */
 internal fun relayTunnels(processes: List<Pair<String, String>>): List<String> =

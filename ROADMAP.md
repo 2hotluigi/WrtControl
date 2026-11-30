@@ -553,7 +553,8 @@ marcha guiada. Cada uno se apoya en los anteriores.
     por qué (llave del relay distinta, router no reconocido, sin nombre o sin camino) y deja el
     router como estaba. Al quitarlo cierra el túnel (`luci.getProcessList` y `/bin/kill`, que deja
     el ACL de LuCI) y borra todo. No es `applySafely` (no es UCI) ni puede cortar internet: solo
-    abre una conexión de salida. Probado con `RelayTest` (contra un router simulado) y
+    abre una conexión de salida. El registro se lee con `log read` y, en 24.10 (su ACL no lo
+    deja), con `syslog-wrapper`. Probado con `RelayTest` (contra un router simulado) y
     `RelayVmTest`, en la CI contra 24.10, 25.12 y snapshot con el relay en el PC, y a mano contra
     la VM y el relay de verdad: el relay llega por el túnel a la web del router, y no llega si la
     web está parada. Todavía sin pantalla: llega con la fase 3.

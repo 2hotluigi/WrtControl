@@ -158,7 +158,12 @@ class RelayTest {
     // ---------- RelayApi contra un router simulado ----------
 
     /** Un router con lo justo: ficheros, cron, registro y procesos. Al reiniciar cron "lanza" el script. */
-    private class FakeRouter(var crontab: String?, private val onCron: FakeRouter.() -> Unit) : UbusCaller {
+    private class FakeRouter(
+        var crontab: String?,
+        /** Como en 24.10: el ACL no deja `log read` y el registro sale de syslog-wrapper. */
+        private val logReadDenied: Boolean = false,
+        private val onCron: FakeRouter.() -> Unit,
+    ) : UbusCaller {
         val files = mutableMapOf<String, ByteArray>()
         val log = mutableListOf<String>()
         val procs = mutableMapOf<String, String>()
@@ -201,10 +206,18 @@ class RelayTest {
                     if (path == CRONTAB) crontab = null else files.remove(path) ?: notFound()
                     null
                 }
-                else -> {
-                    procs.remove(args["params"]!!.jsonArray[0].jsonPrimitive.content) // exec /bin/kill PID
-                    buildJsonObject { put("code", 0) }
-                }
+                else -> exec(args["command"]!!.jsonPrimitive.content, args["params"]!!.jsonArray.map { it.jsonPrimitive.content })
+            }
+        }
+
+        private fun exec(command: String, params: List<String>): JsonElement = when (command) {
+            SYSLOG_WRAPPER -> buildJsonObject {
+                put("code", 0)
+                put("stdout", log.joinToString("") { "Mon Nov 30 22:48:${"%02d".format(clock++ % 60)} 2026 authpriv.info $it\n" })
+            }
+            else -> {
+                procs.remove(params[0]) // /bin/kill PID
+                buildJsonObject { put("code", 0) }
             }
         }
 
@@ -225,7 +238,7 @@ class RelayTest {
         private fun other(call: String): JsonElement? = when (call) {
             "uci.get" -> UbusJson.parseToJsonElement("""{"values":{"main":{".type":"uhttpd","listen_https":["0.0.0.0:443","[::]:443"]}}}""")
             "luci.setInitAction" -> throw UbusException.AccessDenied(call)
-            "log.read" -> buildJsonObject {
+            "log.read" -> if (logReadDenied) throw UbusException.AccessDenied(call) else buildJsonObject {
                 putJsonArray("log") { log.forEach { m -> add(buildJsonObject { put("msg", m); put("time", clock++) }) } }
             }
             "luci.getProcessList" -> buildJsonObject {
@@ -276,6 +289,28 @@ class RelayTest {
         assertNull("no había crontab y no lo hay", router.crontab)
         assertTrue(router.files.isEmpty())
         assertFalse("cron parado, como estaba", router.cronRunning)
+    }
+
+    @Test
+    fun `en 24 punto 10 el registro se lee con syslog-wrapper`() = runTest {
+        val router = FakeRouter("", logReadDenied = true) {
+            log("dbclient[600]: Authentication succeeded.")
+            start(tunnel)
+        }
+        RelayApi(router, waitMs = 10_000, pollMs = 10).enable(endpoint, routerKey())
+        assertEquals(RelayTarget("relay.example.org", 443), parseRelay(router.crontab.orEmpty()))
+    }
+
+    @Test
+    fun `las lineas de logread se entienden como las de log read`() {
+        val text = "Mon Nov 30 22:48:03 2026 authpriv.info dbclient[3565]: Connection to x@127.0.0.1:1 exited: Connect failed\n" +
+            "Tue Dec  1 00:00:00 2026 cron.err crond[1]: USER root pid 2 cmd sh /etc/luci-uploads/wrtc-relay.sh\n" +
+            "basura sin fecha\n"
+        val lines = parseSyslog(text)
+        assertEquals(2, lines.size)
+        assertEquals("dbclient[3565]: Connection to x@127.0.0.1:1 exited: Connect failed", lines[0].msg)
+        assertTrue("en orden de tiempo", lines[1].time > lines[0].time)
+        assertEquals(RelayLog.Failed(RelayFailure.Unreachable), relayLog(lines.map { it.msg }))
     }
 
     @Test

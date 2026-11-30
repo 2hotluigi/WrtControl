@@ -728,7 +728,8 @@ en `/etc/luci-uploads/` y en el crontab, así que `RelayApi` deja:
   dbclient lo nota a los ~90 s (`-K 30`) y cron lo vuelve a abrir.
 
 Al activarlo, la app espera (hasta 100 s: cron lo lanza al minuto siguiente) a que el registro del
-router (`log read`) diga `Authentication succeeded` y el túnel esté en la lista de procesos
+router diga `Authentication succeeded` (con `log read`; en 24.10 el ACL de LuCI no lo deja y se
+lee con `/usr/libexec/syslog-wrapper`, como la página del registro de LuCI) y el túnel esté en la lista de procesos
 (`luci.getProcessList`). Si no, lee del registro por qué (la llave del relay no coincide, el relay
 no reconoce al router, no lo encuentra por su nombre o no llega), lo explica y deja el router como
 estaba: crontab byte a byte, sin ficheros y cron como lo encontró. Al quitarlo, borra el bloque,
