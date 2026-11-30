@@ -122,6 +122,11 @@ func NormalizeCode(code string) string {
 	return r.Replace(strings.ToUpper(strings.TrimSpace(code)))
 }
 
+// hashCode es lo que se guarda de cada código. SHA-256 a propósito, no un hash lento (bcrypt,
+// argon2): esos protegen contraseñas que elige una persona, que se adivinan con diccionario. Los
+// códigos son aleatorios (60 bits), caducan en una hora como mucho y se gastan al usarse: aun con
+// el fichero robado, recorrer 2^60 llevaría años por código. Un hash lento solo encarecería cada
+// intento de alta y pondría más fácil saturar el relay.
 func hashCode(code string) string {
 	h := sha256.Sum256([]byte(NormalizeCode(code)))
 	return hex.EncodeToString(h[:])
