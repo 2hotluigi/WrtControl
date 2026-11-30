@@ -558,7 +558,9 @@ marcha guiada. Cada uno se apoya en los anteriores.
     la VM y el relay de verdad: el relay llega por el túnel a la web del router, y no llega si la
     web está parada. Todavía sin pantalla: llega con la fase 3.
   - *Fase 3, el teléfono:* cliente SSH en el AAR de Go, alta con el enlace del relay (QR) y el
-    certificado del router fijado.
+    certificado del router fijado. Antes de activarlo, comprobar desde casa que la web del router
+    contesta por HTTPS: `listen_https` en uhttpd no basta (sin `libustream`, uhttpd no escucha en
+    el 443 aunque lo diga su configuración; pasó en la imagen de la CI, sin luci-ssl).
   - *Fase 4:* quitar WireGuard y `labvpn`.
 - **Varios routers y puntos de acceso**, y después mesh y roaming (usteer, 802.11r).
 - **HTTPS con certificado fijado** en el primer uso cuando uhttpd tenga TLS.

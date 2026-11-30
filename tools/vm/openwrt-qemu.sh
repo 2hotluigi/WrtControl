@@ -20,7 +20,8 @@ HOST_LAN=192.168.56.1
 TAP=wrtc0
 STATE=${WRTC_QEMU_STATE:-/tmp/wrtc-qemu}
 # luci no viene en las imágenes snapshot. luci-app-* arrastran ddns-scripts, sqm-scripts y miniupnpd.
-PACKAGES="luci ip-full kmod-veth luci-proto-wireguard luci-app-ddns luci-app-sqm luci-app-upnp miniupnpc"
+# luci-ssl (HTTPS en la web del router), como las imágenes oficiales: lo usa el acceso por el relay.
+PACKAGES="luci luci-ssl ip-full kmod-veth luci-proto-wireguard luci-app-ddns luci-app-sqm luci-app-upnp miniupnpc"
 
 die() { echo "$*" >&2; exit 1; }
 
