@@ -16,18 +16,12 @@ import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.security.KeyPairGenerator
-import java.security.MessageDigest
-import java.security.cert.X509Certificate
-import java.util.HexFormat
 import java.util.concurrent.TimeUnit
-import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLSocket
-import javax.net.ssl.X509TrustManager
 
 /**
  * El acceso por el relay contra un OpenWrt de verdad y un relay de verdad (relay/): la app escribe
  * llave, script y crontab con el ACL de LuCI, cron abre el túnel con dbclient y el relay llega por
- * él a la web HTTPS del router (la misma huella de certificado que tiene el router). Al quitarlo,
+ * él a la web HTTPS del router (y no llega si la web está parada). Al quitarlo,
  * el túnel se cierra y el router queda como estaba. Con la llave de otro relay, no se activa y lo
  * explica.
  *
@@ -74,27 +68,6 @@ class RelayVmTest {
         return RelayRouterKey(pair.private.encoded.takeLast(32).toByteArray(), pair.public.encoded.takeLast(32).toByteArray())
     }
 
-    /** Huella SHA-256 del certificado que da la web HTTPS del router, entrando directamente (sin el relay). */
-    private fun routerCertSha256(): String {
-        val trustAll = object : X509TrustManager {
-            override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = Unit
-            override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) = Unit
-            override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
-        }
-        val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustAll), null) }
-        val cert = (tls.socketFactory.createSocket(vm, HTTPS_PORT) as SSLSocket).use { socket ->
-            socket.soTimeout = SOCKET_TIMEOUT_MS
-            socket.startHandshake()
-            socket.session.peerCertificates.first()
-        }
-        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(cert.encoded))
-    }
-
-    private companion object {
-        const val HTTPS_PORT = 443
-        const val SOCKET_TIMEOUT_MS = 10_000
-    }
-
     private fun relayFiles(): String = ssh("ls /etc/luci-uploads/ | grep wrtc-relay || true")
 
     @Test
@@ -117,7 +90,14 @@ class RelayVmTest {
             api.enable(endpoint, key)
             assertEquals(RelayTarget(host, port), api.read()?.target)
             assertEquals(true, api.read()?.running)
-            assertEquals("el relay llega a la web HTTPS del router", routerCertSha256(), relayCli("probe", id).last())
+            relayCli("probe", id) // el relay llega por el túnel a la web del router
+            // Con la web parada, dbclient no confirma el canal: probe mira el camino entero, no solo el túnel.
+            ssh("/etc/init.d/uhttpd stop")
+            try {
+                assertTrue("probe con la web del router parada", probeFails(id))
+            } finally {
+                ssh("/etc/init.d/uhttpd start; for i in 1 2 3 4 5 6 7 8 9 10; do wget -q -O /dev/null http://127.0.0.1/ && break; sleep 1; done")
+            }
             assertTrue(ssh("cat $CRONTAB").startsWith(original.trim()))
 
             api.disable()

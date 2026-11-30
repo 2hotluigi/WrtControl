@@ -6,7 +6,7 @@
 //	wrtc-relay revoke ID|HUELLA      quita un router (con sus teléfonos) o un teléfono
 //	wrtc-relay hostkey               llave y huella del relay
 //	wrtc-relay add-router [-key K]   da de alta un router por su llave (sin código; sin -key, de la entrada)
-//	wrtc-relay probe ID              ¿se llega a la web del router? (huella de su certificado)
+//	wrtc-relay probe ID              ¿se llega a la web del router por su túnel?
 package main
 
 import (
@@ -218,10 +218,9 @@ func addRouter(data, key, name string) error {
 }
 
 func probe(data, id string) error {
-	r, err := relay.Admin(socket(data), relay.AdminRequest{Cmd: "probe", ID: id})
-	if err != nil {
+	if _, err := relay.Admin(socket(data), relay.AdminRequest{Cmd: "probe", ID: id}); err != nil {
 		return err
 	}
-	fmt.Println(r.CertSHA256)
+	fmt.Println("El router contesta en su web por el túnel.")
 	return nil
 }

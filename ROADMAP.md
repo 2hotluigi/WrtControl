@@ -555,8 +555,8 @@ marcha guiada. Cada uno se apoya en los anteriores.
     el ACL de LuCI) y borra todo. No es `applySafely` (no es UCI) ni puede cortar internet: solo
     abre una conexión de salida. Probado con `RelayTest` (contra un router simulado) y
     `RelayVmTest`, en la CI contra 24.10, 25.12 y snapshot con el relay en el PC, y a mano contra
-    la VM y el relay de verdad: el relay llega por el túnel a la web HTTPS del router con su misma
-    huella de certificado. Todavía sin pantalla: llega con la fase 3.
+    la VM y el relay de verdad: el relay llega por el túnel a la web del router, y no llega si la
+    web está parada. Todavía sin pantalla: llega con la fase 3.
   - *Fase 3, el teléfono:* cliente SSH en el AAR de Go, alta con el enlace del relay (QR) y el
     certificado del router fijado.
   - *Fase 4:* quitar WireGuard y `labvpn`.

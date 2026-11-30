@@ -77,11 +77,12 @@ docker exec wrtc-relay wrtc-relay revoke ID          # quita un router con sus t
 docker exec wrtc-relay wrtc-relay revoke SHA256:…    # quita un teléfono
 docker exec wrtc-relay wrtc-relay hostkey            # llave y huella del relay
 docker exec -i wrtc-relay wrtc-relay add-router < llave.pub   # alta de un router por su llave, sin código
-docker exec wrtc-relay wrtc-relay probe ID           # ¿se llega a la web del router? (huella de su certificado)
+docker exec wrtc-relay wrtc-relay probe ID           # ¿se llega a la web del router por su túnel?
 ```
 
-`probe` abre un canal hasta el router y hace el saludo TLS, sin mandar ninguna petición: sirve
-para ver que el túnel funciona de punta a punta. `add-router` da de alta un router sin teléfono
+`probe` abre un canal hasta la web del router y lo cierra: Dropbear solo lo confirma si conectó
+con ella, así que dice si el camino funciona de punta a punta. No habla TLS: el relay no ve el
+contenido. `add-router` da de alta un router sin teléfono
 (los teléfonos se añaden con un código de teléfono); lo usa `RelayVmTest`.
 
 La administración va por un socket Unix en el volumen: solo quien puede entrar en el contenedor.

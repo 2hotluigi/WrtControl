@@ -734,7 +734,7 @@ no reconoce al router, no lo encuentra por su nombre o no llega), lo explica y d
 estaba: crontab byte a byte, sin ficheros y cron como lo encontró. Al quitarlo, borra el bloque,
 cierra el túnel con `/bin/kill` (solo procesos que empiezan por `dbclient` y llevan su llave) y
 borra los ficheros. `RelayVmTest` lo comprueba contra un relay de verdad, que llega a la web del
-router por el túnel con la misma huella de certificado.
+router por el túnel (y no llega con la web parada: dbclient solo confirma el canal si conecta).
 
 **Permiso de red local (Android 17).** Con `targetSdk` 37, Android no deja hablar con IPs privadas
 (el router en 192.168.x) sin `ACCESS_LOCAL_NETWORK`, que se pide en tiempo de ejecución y Android

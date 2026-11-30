@@ -35,7 +35,7 @@ type AdminReply struct {
 	Routers     []RouterStatus `json:"routers,omitempty"`
 	Invites     int            `json:"invites,omitempty"`
 	RouterID    string         `json:"router_id,omitempty"`
-	CertSHA256  string         `json:"cert_sha256,omitempty"`
+	Reachable   bool           `json:"reachable,omitempty"`
 }
 
 // RouterStatus es un router en la lista, con sus teléfonos.
@@ -136,11 +136,10 @@ func (s *Server) admin(req AdminRequest, public string) AdminReply {
 		}
 		return AdminReply{RouterID: id}
 	case "probe":
-		fp, err := s.Probe(req.ID)
-		if err != nil {
+		if err := s.Probe(req.ID); err != nil {
 			return AdminReply{Error: err.Error()}
 		}
-		return AdminReply{CertSHA256: fp}
+		return AdminReply{Reachable: true}
 	}
 	return AdminReply{Error: "orden desconocida"}
 }

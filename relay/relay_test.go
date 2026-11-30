@@ -3,14 +3,10 @@ package relay
 import (
 	"crypto/ed25519"
 	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
 	"net"
-	"net/http"
-	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -481,9 +477,21 @@ func TestAddRouterAndProbe(t *testing.T) {
 	if _, err := Admin(e.socket, AdminRequest{Cmd: "probe", ID: r.RouterID}); err == nil {
 		t.Fatal("probe con el router desconectado no falló")
 	}
-	// Un "router" con una web HTTPS detrás de su túnel.
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
-	defer srv.Close()
+	// Un "router" que da paso a su web: el canal se acepta solo si conecta con ella.
+	web, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer web.Close()
+	go func() {
+		for {
+			c, err := web.Accept()
+			if err != nil {
+				return
+			}
+			c.Close()
+		}
+	}()
 	c, err := e.dial(UserRouter, ssh.PublicKeys(router.signer))
 	if err != nil {
 		t.Fatal(err)
@@ -499,19 +507,15 @@ func TestAddRouterAndProbe(t *testing.T) {
 			if err != nil {
 				return
 			}
-			out, err := net.Dial("tcp", srv.Listener.Addr().String())
-			if err != nil {
-				in.Close()
-				continue
+			out, err := net.Dial("tcp", web.Addr().String())
+			if err == nil {
+				out.Close()
 			}
-			go func() { io.Copy(out, in); out.Close() }()
-			go func() { io.Copy(in, out); in.Close() }()
+			in.Close()
 		}
 	}()
 	waitOnline(t, e, r.RouterID, true)
-	p, err := Admin(e.socket, AdminRequest{Cmd: "probe", ID: r.RouterID})
-	want := sha256.Sum256(srv.Certificate().Raw)
-	if err != nil || p.CertSHA256 != hex.EncodeToString(want[:]) {
+	if p, err := Admin(e.socket, AdminRequest{Cmd: "probe", ID: r.RouterID}); err != nil || !p.Reachable {
 		t.Fatalf("probe: %+v %v", p, err)
 	}
 }
