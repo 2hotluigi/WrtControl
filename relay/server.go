@@ -360,21 +360,22 @@ func (s *Server) servePhone(conn *ssh.ServerConn, chans <-chan ssh.NewChannel, r
 	}
 }
 
-// bridge une el canal del teléfono con uno nuevo hacia el router.
-func (s *Server) bridge(ch ssh.NewChannel, router string) {
+// errOffline: el router no tiene ahora el túnel abierto.
+var errOffline = errors.New("router desconectado")
+
+// dialRouter abre un canal hasta la web del router, por su túnel.
+func (s *Server) dialRouter(router string) (ssh.Channel, error) {
 	s.mu.Lock()
 	rc := s.routers[router]
 	s.mu.Unlock()
 	if rc == nil {
-		ch.Reject(ssh.ConnectionFailed, "router desconectado")
-		return
+		return nil, errOffline
 	}
 	rc.mu.Lock()
 	addr, port, ok := rc.addr, rc.port, rc.ok
 	rc.mu.Unlock()
 	if !ok {
-		ch.Reject(ssh.ConnectionFailed, "router desconectado")
-		return
+		return nil, errOffline
 	}
 	payload := ssh.Marshal(struct {
 		Addr     string
@@ -382,9 +383,19 @@ func (s *Server) bridge(ch ssh.NewChannel, router string) {
 		OrigAddr string
 		OrigPort uint32
 	}{addr, port, "127.0.0.1", originPort})
-	up, upReqs, err := rc.conn.OpenChannel("forwarded-tcpip", payload)
+	up, reqs, err := rc.conn.OpenChannel("forwarded-tcpip", payload)
 	if err != nil {
-		ch.Reject(ssh.ConnectionFailed, "el router no contesta")
+		return nil, errors.New("el router no contesta")
+	}
+	go ssh.DiscardRequests(reqs)
+	return up, nil
+}
+
+// bridge une el canal del teléfono con uno nuevo hacia el router.
+func (s *Server) bridge(ch ssh.NewChannel, router string) {
+	up, err := s.dialRouter(router)
+	if err != nil {
+		ch.Reject(ssh.ConnectionFailed, err.Error())
 		return
 	}
 	down, downReqs, err := ch.Accept()
@@ -392,7 +403,6 @@ func (s *Server) bridge(ch ssh.NewChannel, router string) {
 		up.Close()
 		return
 	}
-	go ssh.DiscardRequests(upReqs)
 	go ssh.DiscardRequests(downReqs)
 	pipe(up, down)
 }

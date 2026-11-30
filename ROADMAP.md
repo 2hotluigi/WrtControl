@@ -548,10 +548,20 @@ marcha guiada. Cada uno se apoya en los anteriores.
     caducado, llaves de otro, router ajeno, revocar, IP que prueba códigos, enlace muerto) y, en un
     servidor de verdad, con el `dbclient` de la VM y un teléfono de prueba en Go: `/ubus` del router
     por HTTPS a través del relay, y el router vuelve solo tras reiniciar el relay.
-  - *Fase 2, el router:* la app escribe llave, script y crontab con `applySafely` y lo deshace al
-    quitarlo. Prueba de VM contra el relay en un contenedor.
+  - ~~*Fase 2, el router.*~~ Hecho: `RelayApi` escribe la llave (formato de Dropbear), el script y
+    el bloque del crontab, espera a que el registro diga que el túnel se abrió y, si no, explica
+    por qué (llave del relay distinta, router no reconocido, sin nombre o sin camino) y deja el
+    router como estaba. Al quitarlo cierra el túnel (`luci.getProcessList` y `/bin/kill`, que deja
+    el ACL de LuCI) y borra todo. No es `applySafely` (no es UCI) ni puede cortar internet: solo
+    abre una conexión de salida. El registro se lee con `log read` y, en 24.10 (su ACL no lo
+    deja), con `syslog-wrapper`. Probado con `RelayTest` (contra un router simulado) y
+    `RelayVmTest`, en la CI contra 24.10, 25.12 y snapshot con el relay en el PC, y a mano contra
+    la VM y el relay de verdad: el relay llega por el túnel a la web del router, y no llega si la
+    web está parada. Todavía sin pantalla: llega con la fase 3.
   - *Fase 3, el teléfono:* cliente SSH en el AAR de Go, alta con el enlace del relay (QR) y el
-    certificado del router fijado.
+    certificado del router fijado. Antes de activarlo, comprobar desde casa que la web del router
+    contesta por HTTPS: `listen_https` en uhttpd no basta (sin `libustream`, uhttpd no escucha en
+    el 443 aunque lo diga su configuración; pasó en la imagen de la CI, sin luci-ssl).
   - *Fase 4:* quitar WireGuard y `labvpn`.
 - **Varios routers y puntos de acceso**, y después mesh y roaming (usteer, 802.11r).
 - **HTTPS con certificado fijado** en el primer uso cuando uhttpd tenga TLS.

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Acceso remoto por el servidor intermedio (addons/Relay.kt, RelayApi.kt) -->
+    <string name="relay_error_invalid">Los datos del servidor intermedio no son válidos. Vuelve a escanear el código de alta.</string>
+    <string name="relay_error_no_https">La web del router no tiene HTTPS, y el acceso por el servidor intermedio lo necesita para que nadie en medio vea lo que pasa. Se arregla instalando el paquete luci-ssl.</string>
+    <string name="relay_error_denied">El router no deja programar tareas, y el acceso por el servidor intermedio lo necesita para mantener abierta la conexión.</string>
+    <string name="relay_error_host_key">El servidor intermedio no es el esperado: su huella no coincide con la del código de alta. No se ha activado nada.</string>
+    <string name="relay_error_rejected">El servidor intermedio no reconoce a este router. Dalo de alta otra vez con un código nuevo.</string>
+    <string name="relay_error_no_name">El router no encuentra el servidor intermedio por su nombre. Comprueba que el router tiene internet.</string>
+    <string name="relay_error_unreachable">El router no llega al servidor intermedio. Comprueba que el router tiene internet y que el servidor está en marcha.</string>
+    <string name="relay_error_timeout">El router no abrió la conexión con el servidor intermedio a tiempo. No se ha activado nada.</string>
+</resources>

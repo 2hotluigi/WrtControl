@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Remote access through the relay server (addons/Relay.kt, RelayApi.kt) -->
+    <string name="relay_error_invalid">The relay server details aren\'t valid. Scan the sign-up code again.</string>
+    <string name="relay_error_no_https">The router\'s web interface has no HTTPS, and access through the relay server needs it so nobody in between can see what goes through. Installing the luci-ssl package fixes it.</string>
+    <string name="relay_error_denied">The router doesn\'t allow scheduling tasks, and access through the relay server needs it to keep the connection open.</string>
+    <string name="relay_error_host_key">The relay server isn\'t the expected one: its fingerprint doesn\'t match the sign-up code. Nothing was turned on.</string>
+    <string name="relay_error_rejected">The relay server doesn\'t recognize this router. Sign it up again with a new code.</string>
+    <string name="relay_error_no_name">The router can\'t find the relay server by its name. Check that the router has internet.</string>
+    <string name="relay_error_unreachable">The router can\'t reach the relay server. Check that the router has internet and that the server is running.</string>
+    <string name="relay_error_timeout">The router didn\'t open the connection to the relay server in time. Nothing was turned on.</string>
+</resources>

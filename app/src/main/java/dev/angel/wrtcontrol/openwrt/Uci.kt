@@ -149,12 +149,16 @@ suspend fun UbusCaller.uciRollback() {
     call("uci", "rollback")
 }
 
-/** Escribe [data] en [path]. [mode] (p. ej. 0600): rpcd de 22.03 crea con 0666 si no se indica. */
-suspend fun UbusCaller.fileWrite(path: String, data: String, mode: Int? = null) {
+/**
+ * Escribe [data] en [path]. [mode] (p. ej. 0600): rpcd de 22.03 crea con 0666 si no se indica. Con
+ * [base64], [data] va en base64 y rpcd escribe los bytes que codifica (para ficheros binarios).
+ */
+suspend fun UbusCaller.fileWrite(path: String, data: String, mode: Int? = null, base64: Boolean = false) {
     call("file", "write", buildJsonObject {
         put("path", path)
         put("data", data)
         if (mode != null) put("mode", mode)
+        if (base64) put("base64", true)
     })
 }
 

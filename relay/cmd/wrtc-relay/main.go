@@ -5,9 +5,12 @@
 //	wrtc-relay list                  routers, si están conectados, y sus teléfonos
 //	wrtc-relay revoke ID|HUELLA      quita un router (con sus teléfonos) o un teléfono
 //	wrtc-relay hostkey               llave y huella del relay
+//	wrtc-relay add-router [-key K]   da de alta un router por su llave (sin código; sin -key, de la entrada)
+//	wrtc-relay probe ID              ¿se llega a la web del router por su túnel?
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"flag"
@@ -17,6 +20,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -62,6 +66,17 @@ func main() {
 	case "hostkey":
 		fs.Parse(args)
 		err = hostkey(*data)
+	case "add-router":
+		key := fs.String("key", "", "llave pública del router (ssh-ed25519 …)")
+		name := fs.String("name", "", "nombre para la lista")
+		fs.Parse(args)
+		err = addRouter(*data, *key, *name)
+	case "probe":
+		fs.Parse(args)
+		if fs.NArg() != 1 {
+			usage()
+		}
+		err = probe(*data, fs.Arg(0))
 	default:
 		usage()
 	}
@@ -72,7 +87,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "uso: wrtc-relay serve|invite|list|revoke|hostkey [opciones]")
+	fmt.Fprintln(os.Stderr, "uso: wrtc-relay serve|invite|list|revoke|hostkey|add-router|probe [opciones]")
 	os.Exit(2)
 }
 
@@ -183,5 +198,29 @@ func hostkey(data string) error {
 		return err
 	}
 	fmt.Printf("%s\n%s\n", r.HostKey, r.Fingerprint)
+	return nil
+}
+
+func addRouter(data, key, name string) error {
+	if key == "" { // sin -key, de la entrada estándar (así no hay comillas que se pierdan por ssh)
+		line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+		if err != nil && line == "" {
+			return err
+		}
+		key = strings.TrimSpace(line)
+	}
+	r, err := relay.Admin(socket(data), relay.AdminRequest{Cmd: "add-router", Key: key, Name: name})
+	if err != nil {
+		return err
+	}
+	fmt.Println(r.RouterID)
+	return nil
+}
+
+func probe(data, id string) error {
+	if _, err := relay.Admin(socket(data), relay.AdminRequest{Cmd: "probe", ID: id}); err != nil {
+		return err
+	}
+	fmt.Println("El router contesta en su web por el túnel.")
 	return nil
 }
