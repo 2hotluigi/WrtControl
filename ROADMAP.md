@@ -558,8 +558,16 @@ marcha guiada. Cada uno se apoya en los anteriores.
     `RelayVmTest`, en la CI contra 24.10, 25.12 y snapshot con el relay en el PC, y a mano contra
     la VM y el relay de verdad: el relay llega por el túnel a la web del router, y no llega si la
     web está parada. Todavía sin pantalla: llega con la fase 3.
-  - *Fase 3, el teléfono:* cliente SSH en el AAR de Go, alta con el enlace del relay (QR) y el
-    certificado del router fijado. Antes de activarlo, comprobar desde casa que la web del router
+  - *Fase 3, el teléfono*, en dos partes:
+    - ~~*3a, el cliente en el AAR.*~~ Hecho: `tunnel/relay.go` crea las llaves (ed25519; los 64
+      bytes son también la llave del router en formato de Dropbear), da de alta con el código
+      comprobando antes la huella del enlace (si no coincide no manda nada ni gasta el código),
+      pide códigos para otro teléfono y abre un puerto en 127.0.0.1 hasta la web del router, como
+      el túnel de WireGuard. Vuelve a entrar solo si el relay corta, y distingue "router sin túnel"
+      de los fallos del relay. Probado con `relay_test.go` (contra un relay falso, también con
+      `-race`) y de punta a punta: alta con el relay de verdad, el router de la VM saliendo con esa
+      llave y `/ubus` del router por HTTPS a través del relay (≈180 ms por petición).
+    - *3b, la app:* alta con el enlace del relay (QR) y el certificado del router fijado. Antes de activarlo, comprobar desde casa que la web del router
     contesta por HTTPS: `listen_https` en uhttpd no basta (sin `libustream`, uhttpd no escucha en
     el 443 aunque lo diga su configuración; pasó en la imagen de la CI, sin luci-ssl).
   - *Fase 4:* quitar WireGuard y `labvpn`.
