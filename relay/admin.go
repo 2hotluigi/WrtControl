@@ -14,11 +14,13 @@ import (
 // La administración va por un socket Unix dentro del volumen de datos: solo quien entra en el
 // contenedor (`docker exec`) puede usarla. Una petición JSON por conexión, una respuesta.
 
-// AdminRequest es una orden: invite, list, revoke o hostkey.
+// AdminRequest es una orden: invite, list, revoke, hostkey, add-router o probe.
 type AdminRequest struct {
-	Cmd string        `json:"cmd"`
-	TTL time.Duration `json:"ttl,omitempty"`
-	ID  string        `json:"id,omitempty"`
+	Cmd  string        `json:"cmd"`
+	TTL  time.Duration `json:"ttl,omitempty"`
+	ID   string        `json:"id,omitempty"`
+	Key  string        `json:"key,omitempty"`
+	Name string        `json:"name,omitempty"`
 }
 
 // AdminReply es la respuesta; los campos dependen de la orden.
@@ -32,6 +34,8 @@ type AdminReply struct {
 	Revoked     string         `json:"revoked,omitempty"`
 	Routers     []RouterStatus `json:"routers,omitempty"`
 	Invites     int            `json:"invites,omitempty"`
+	RouterID    string         `json:"router_id,omitempty"`
+	CertSHA256  string         `json:"cert_sha256,omitempty"`
 }
 
 // RouterStatus es un router en la lista, con sus teléfonos.
@@ -125,6 +129,18 @@ func (s *Server) admin(req AdminRequest, public string) AdminReply {
 		return AdminReply{Revoked: what}
 	case "hostkey":
 		return AdminReply{Fingerprint: ssh.FingerprintSHA256(host), HostKey: keyString(host)}
+	case "add-router":
+		id, err := s.cfg.Store.AddRouter(req.Key, req.Name)
+		if err != nil {
+			return AdminReply{Error: err.Error()}
+		}
+		return AdminReply{RouterID: id}
+	case "probe":
+		fp, err := s.Probe(req.ID)
+		if err != nil {
+			return AdminReply{Error: err.Error()}
+		}
+		return AdminReply{CertSHA256: fp}
 	}
 	return AdminReply{Error: "orden desconocida"}
 }

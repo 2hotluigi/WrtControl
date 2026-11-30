@@ -1,4 +1,4 @@
-# Pruebas contra OpenWrt de verdad (VmIntegrationTest, AddonsVmTest y DevicesVmTest) en QEMU, en cada versión
+# Pruebas contra OpenWrt de verdad (VmIntegrationTest y los *VmTest, entre ellos RelayVmTest contra el relay) en QEMU, en cada versión
 # soportada. Cada noche, en los PR que tocan el control parental, los paquetes o estas pruebas, y a mano.
 name: OpenWrt
 
@@ -15,6 +15,7 @@ on:
       - 'app/src/test/java/**/*VmTest.kt'
       - 'app/src/test/java/**/VmIntegrationTest.kt'
       - 'tools/vm/**'
+      - 'relay/**'
       - '.github/workflows/vm.yml'
 
 concurrency:
@@ -43,6 +44,10 @@ jobs:
       WRTCONTROL_PING_TARGET: 10.0.3.2
       # "Una conexión nueva funciona": un servidor HTTP en el PC (paso "Servidor HTTP en el PC").
       WRTCONTROL_HTTP_TARGET: http://10.0.3.2:8080/
+      # El relay del acceso remoto, en el PC (paso "Relay en el PC"): RelayVmTest.
+      WRTCONTROL_RELAY: 10.0.3.2:2443
+      WRTCONTROL_RELAY_ADMIN: /tmp/wrtc-relay/wrtc-relay
+      WRTC_RELAY_DATA: /tmp/wrtc-relay/data
     steps:
       - uses: actions/checkout@v7
 
@@ -99,6 +104,20 @@ jobs:
           sleep 1
           ssh $WRTCONTROL_SSH_OPTS root@$WRTCONTROL_VM "wget -q -O - $WRTCONTROL_HTTP_TARGET"
 
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: relay/go.mod
+          cache-dependency-path: relay/go.sum
+
+      - name: Relay en el PC
+        working-directory: relay
+        run: |
+          mkdir -p "$WRTC_RELAY_DATA"
+          go build -o /tmp/wrtc-relay/wrtc-relay ./cmd/wrtc-relay
+          nohup /tmp/wrtc-relay/wrtc-relay serve -listen :2443 > /tmp/wrtc-relay/relay.log 2>&1 &
+          for i in $(seq 20); do [ -S "$WRTC_RELAY_DATA/admin.sock" ] && break; sleep 0.5; done
+          /tmp/wrtc-relay/wrtc-relay hostkey
+
       - name: Cliente de pruebas en el router
         run: |
           ssh $WRTCONTROL_SSH_OPTS root@$WRTCONTROL_VM "cat > /tmp/netns-client.sh && PING_TARGET=$WRTCONTROL_PING_TARGET sh /tmp/netns-client.sh up" < tools/vm/netns-client.sh
@@ -129,6 +148,7 @@ jobs:
         if: always()
         run: |
           ssh $WRTCONTROL_SSH_OPTS root@$WRTCONTROL_VM 'logread' > vm/logread.txt 2>&1 || true
+          cp /tmp/wrtc-relay/relay.log vm/ 2>/dev/null || true
           cp /tmp/wrtc-qemu/console.log vm/ 2>/dev/null || true
           sh tools/vm/openwrt-qemu.sh down
 
@@ -141,6 +161,7 @@ jobs:
             app/build/reports/tests/
             app/build/test-results/
             vm/logread.txt
+            vm/relay.log
             vm/console.log
             vm/version
           if-no-files-found: ignore

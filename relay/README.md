@@ -76,7 +76,13 @@ docker exec wrtc-relay wrtc-relay list               # routers, si están conect
 docker exec wrtc-relay wrtc-relay revoke ID          # quita un router con sus teléfonos
 docker exec wrtc-relay wrtc-relay revoke SHA256:…    # quita un teléfono
 docker exec wrtc-relay wrtc-relay hostkey            # llave y huella del relay
+docker exec -i wrtc-relay wrtc-relay add-router < llave.pub   # alta de un router por su llave, sin código
+docker exec wrtc-relay wrtc-relay probe ID           # ¿se llega a la web del router? (huella de su certificado)
 ```
+
+`probe` abre un canal hasta el router y hace el saludo TLS, sin mandar ninguna petición: sirve
+para ver que el túnel funciona de punta a punta. `add-router` da de alta un router sin teléfono
+(los teléfonos se añaden con un código de teléfono); lo usa `RelayVmTest`.
 
 La administración va por un socket Unix en el volumen: solo quien puede entrar en el contenedor.
 
@@ -87,4 +93,5 @@ go vet ./... && go test -race ./...
 ```
 
 `relay_test.go` levanta el relay y hace de router (como `dbclient -R`) y de teléfonos con el
-cliente SSH de Go. La CI (trabajo `relay`) pasa las pruebas y construye la imagen.
+cliente SSH de Go. La CI (trabajo `relay`) pasa las pruebas y construye la imagen. El lado del
+router lo prueba `RelayVmTest` (app/) contra OpenWrt en QEMU, con el relay en marcha en el PC.

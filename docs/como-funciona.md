@@ -713,6 +713,29 @@ interfaz TUN ni VPN de Android, así que no choca con otra VPN del teléfono y s
 - El acceso remoto guardado va con el router para el que se creó (modelo y MAC de la LAN), no solo
   con su dirección: otro router en 192.168.1.1 tiene su propia clave.
 
+**Acceso por el relay (en construcción, sustituirá a WireGuard).** El router sale hacia el servidor
+intermedio (`relay/`) con `dbclient -R` y el teléfono entra por él hasta la web HTTPS del router: sin
+instalar nada ni abrir puertos en casa. El ACL de LuCI no deja ejecutar `dbclient`, pero sí escribir
+en `/etc/luci-uploads/` y en el crontab, así que `RelayApi` deja:
+- `/etc/luci-uploads/wrtc-relay.key`: la llave del router en el formato de Dropbear (no lee la de
+  OpenSSH), en binario por `file write` con `base64`. Modo 0600.
+- `/etc/luci-uploads/wrtc-relay.sh`: abre el túnel si no lo está (`pgrep`), con la llave del relay
+  fijada en `/root/.ssh/known_hosts` (con un puerto que no es el 22, dbclient la busca por el
+  nombre a secas; sysupgrade no guarda `/root/.ssh` y el script la vuelve a escribir). El túnel
+  lleva lo que llega a la web HTTPS según `uhttpd.listen_https` (`127.0.0.1:443` casi siempre).
+- Un bloque `# wrtcontrol: acceso remoto por el relay` en el crontab que lanza el script cada
+  minuto, junto al del horario del Wi-Fi y respetando lo demás. Si el enlace se queda mudo,
+  dbclient lo nota a los ~90 s (`-K 30`) y cron lo vuelve a abrir.
+
+Al activarlo, la app espera (hasta 100 s: cron lo lanza al minuto siguiente) a que el registro del
+router (`log read`) diga `Authentication succeeded` y el túnel esté en la lista de procesos
+(`luci.getProcessList`). Si no, lee del registro por qué (la llave del relay no coincide, el relay
+no reconoce al router, no lo encuentra por su nombre o no llega), lo explica y deja el router como
+estaba: crontab byte a byte, sin ficheros y cron como lo encontró. Al quitarlo, borra el bloque,
+cierra el túnel con `/bin/kill` (solo procesos que empiezan por `dbclient` y llevan su llave) y
+borra los ficheros. `RelayVmTest` lo comprueba contra un relay de verdad, que llega a la web del
+router por el túnel con la misma huella de certificado.
+
 **Permiso de red local (Android 17).** Con `targetSdk` 37, Android no deja hablar con IPs privadas
 (el router en 192.168.x) sin `ACCESS_LOCAL_NETWORK`, que se pide en tiempo de ejecución y Android
 presenta como "Dispositivos cercanos": sin él, UDP da EPERM y TCP no llega a conectar. La app lo pide

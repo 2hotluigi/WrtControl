@@ -237,14 +237,38 @@ func (s *Store) Enroll(code, routerKey, phoneKey, name string) (string, error) {
 	name = cleanName(name)
 	id := inv.Router
 	if id == "" {
-		for id == "" || s.routerIndex(id) >= 0 {
-			id = strings.ToLower(randomChars(routerIDLen))
-		}
+		id = s.newRouterID()
 		s.st.Routers = append(s.st.Routers, Router{ID: id, Name: name, Key: rk, Created: now})
 	}
 	s.st.Phones = append(s.st.Phones, Phone{Key: pk, Router: id, Name: name, Created: now})
 	s.st.Invites = slices.Delete(s.st.Invites, i, i+1)
 	return id, s.save()
+}
+
+// AddRouter da de alta un router por su llave, sin código ni teléfono: para quien administra el
+// relay (y las pruebas de VM). Los teléfonos se añaden luego con un código de teléfono.
+func (s *Store) AddRouter(routerKey, name string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, rk, err := ParseKey(routerKey)
+	if err != nil {
+		return "", err
+	}
+	if s.keyInUse(rk) {
+		return "", ErrKeyInUse
+	}
+	id := s.newRouterID()
+	now := s.now().UTC().Truncate(time.Second)
+	s.st.Routers = append(s.st.Routers, Router{ID: id, Name: cleanName(name), Key: rk, Created: now})
+	return id, s.save()
+}
+
+func (s *Store) newRouterID() string {
+	id := ""
+	for id == "" || s.routerIndex(id) >= 0 {
+		id = strings.ToLower(randomChars(routerIDLen))
+	}
+	return id
 }
 
 func (s *Store) routerIndex(id string) int {

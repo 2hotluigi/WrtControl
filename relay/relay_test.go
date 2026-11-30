@@ -3,10 +3,14 @@ package relay
 import (
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -462,4 +466,52 @@ func TestDeadPeerIsDropped(t *testing.T) {
 	}{"127.0.0.1", 18443}))
 	waitOnline(t, e, id, true)
 	waitOnline(t, e, id, false)
+}
+
+func TestAddRouterAndProbe(t *testing.T) {
+	e := newEnv(t, nil)
+	router := newKey(t)
+	r, err := Admin(e.socket, AdminRequest{Cmd: "add-router", Key: router.pub, Name: "VM"})
+	if err != nil || r.RouterID == "" {
+		t.Fatalf("add-router: %+v %v", r, err)
+	}
+	if _, err := Admin(e.socket, AdminRequest{Cmd: "add-router", Key: router.pub}); err == nil {
+		t.Fatal("la misma llave se dio de alta dos veces")
+	}
+	if _, err := Admin(e.socket, AdminRequest{Cmd: "probe", ID: r.RouterID}); err == nil {
+		t.Fatal("probe con el router desconectado no falló")
+	}
+	// Un "router" con una web HTTPS detrás de su túnel.
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+	c, err := e.dial(UserRouter, ssh.PublicKeys(router.signer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	ln, err := c.Listen("tcp", "127.0.0.1:18443")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		for {
+			in, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			out, err := net.Dial("tcp", srv.Listener.Addr().String())
+			if err != nil {
+				in.Close()
+				continue
+			}
+			go func() { io.Copy(out, in); out.Close() }()
+			go func() { io.Copy(in, out); in.Close() }()
+		}
+	}()
+	waitOnline(t, e, r.RouterID, true)
+	p, err := Admin(e.socket, AdminRequest{Cmd: "probe", ID: r.RouterID})
+	want := sha256.Sum256(srv.Certificate().Raw)
+	if err != nil || p.CertSHA256 != hex.EncodeToString(want[:]) {
+		t.Fatalf("probe: %+v %v", p, err)
+	}
 }
