@@ -40,7 +40,15 @@ up)
 	$IPF netns exec $NS $IPF link set wrtc_v1 address $MAC up
 	$IPF netns exec $NS $IPF addr add $IP/24 dev wrtc_v1
 	$IPF netns exec $NS $IPF route add default via $GW
-	$IPF netns exec $NS ping -c 2 -W 2 "$PING_TARGET" >/dev/null && echo "cliente $MAC ($IP) con salida a $PING_TARGET"
+	# El puerto nuevo del puente tarda un par de segundos en reenviar (learning → forwarding):
+	# un solo ping justo después falla a veces y la CI se para aquí.
+	for i in 1 2 3 4 5 6 7 8 9 10; do
+		$IPF netns exec $NS ping -c 1 -W 1 "$PING_TARGET" >/dev/null &&
+			{ echo "cliente $MAC ($IP) con salida a $PING_TARGET"; exit 0; }
+		sleep 1
+	done
+	echo "el cliente no llega a $PING_TARGET"
+	exit 1
 	;;
 down)
 	$IPF link del wrtc_v0 2>/dev/null
