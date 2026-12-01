@@ -26,7 +26,9 @@ val releaseKeystore = signingValue("WRTC_KEYSTORE")
 
 android {
     namespace = "dev.angel.wrtcontrol"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "dev.angel.wrtcontrol"
