@@ -29,8 +29,8 @@ import java.util.Base64
 /** rw------- : la llave, el script y el crontab, solo para root. */
 private const val PRIVATE_MODE = 0x180
 
-/** Cron lanza el script en el próximo minuto; luego, el saludo con el relay. */
-internal const val RELAY_WAIT_MS = 100_000L
+/** Cron lanza el script en el minuto siguiente (uno más si el reloj del router acaba de saltar); luego, el saludo. */
+internal const val RELAY_WAIT_MS = 150_000L
 internal const val RELAY_POLL_MS = 2_000L
 
 /** Lo que hace falta del router para dar de alta el acceso por el relay (ver data/RelaySetup.kt). */

@@ -19,4 +19,24 @@
     <string name="relay_error_cert">A website that isn\'t your router\'s answers through the relay server. Nothing was turned on.</string>
     <string name="relay_error_unknown_router">It isn\'t known yet which router this is (model and address). Wait a moment for the app to finish reading it and try again.</string>
     <string name="relay_error_home_only">This can only be done from home, with the phone on the router\'s Wi-Fi: through the relay server it would cut the very connection it uses.</string>
+    <!-- The relay server card (ui/addons/RelayCard.kt) -->
+    <string name="relay_title">Relay server</string>
+    <string name="relay_summary">Reach the router from outside home through a server of your own (or someone you trust), without installing anything on the router or opening ports at home. Works with any connection.</string>
+    <string name="relay_status_on">On</string>
+    <string name="relay_how_to">To turn it on, open your server\'s sign-up code with the phone\'s camera (wrtc-relay invite gives it). Do it at home, on the router\'s Wi-Fi.</string>
+    <string name="relay_unavailable_device">This phone can\'t use the relay server: the part of the app for its processor type is missing.</string>
+    <string name="relay_offer_server">The router will connect to this server:</string>
+    <string name="relay_offer_trust">Only continue if the server is yours or belongs to someone you trust. It can\'t see what you do on the router (it\'s encrypted), but it could reach its login page.</string>
+    <string name="relay_enable">Turn on</string>
+    <string name="relay_dismiss">Dismiss</string>
+    <string name="relay_server">Server: %1$s</string>
+    <string name="relay_now_direct">The app is talking to the router directly right now (you\'re at home).</string>
+    <string name="relay_now_relay">The app is reaching the router through the relay server right now.</string>
+    <string name="relay_check">Check</string>
+    <string name="relay_checking">Checking…</string>
+    <string name="relay_check_ok">The router is connected to the server and can be reached.</string>
+    <string name="relay_busy_enabling">Connecting the router to %1$s…</string>
+    <string name="relay_busy_disabling">Removing access through the relay server…</string>
+    <string name="relay_remove_title">Remove the relay server?</string>
+    <string name="relay_remove_text">The router will stop connecting to the server and you won\'t be able to reach it from outside home. You can turn it on again with a new code.</string>
 </resources>

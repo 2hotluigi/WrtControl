@@ -574,7 +574,15 @@ marcha guiada. Cada uno se apoya en los anteriores.
         `RouterTransport` y `RelaySetup` (alta de punta a punta, deshace si falla). Probado con
         `RelayLinkTest`, `RelayRouteTest` y `RelaySetupTest` (con un servidor TLS de verdad y su
         certificado de prueba: fija la huella, rechaza otra web por el relay y lo deshace).
-      - *3b-2, la pantalla:* en Más → Acceso remoto, junto a WireGuard; probarlo en el teléfono. Antes de activarlo, comprobar desde casa que la web del router
+      - ~~*3b-2, la pantalla.*~~ Hecho: tarjeta "Servidor intermedio" en Acceso remoto, junto a
+        WireGuard; el enlace `wrtc-relay://` lo abre la cámara y lleva a ella para confirmar el
+        servidor. Probado en el emulador contra la VM y el relay de verdad: alta desde la app,
+        en Wi-Fi directa al router y sin Wi-Fi (5G) por el relay (Dispositivos cargando "por el
+        acceso remoto"), "Comprobar" y quitarlo, que deja el router limpio. Por el camino: el
+        script conecta a la IPv4 del relay (el nombre de la Firewalla publica una IPv6 que no
+        llega), la espera sube a 150 s (cron puede saltarse un minuto si el reloj del router
+        salta) y el cliente copia la llave (#101: el runtime de Go abortaba en Android).
+      - *Falta:* probarlo en el teléfono de verdad con el router de casa, desde casa y por datos. Antes de activarlo, comprobar desde casa que la web del router
     contesta por HTTPS: `listen_https` en uhttpd no basta (sin `libustream`, uhttpd no escucha en
     el 443 aunque lo diga su configuración; pasó en la imagen de la CI, sin luci-ssl).
   - *Fase 4:* quitar WireGuard y `labvpn`.

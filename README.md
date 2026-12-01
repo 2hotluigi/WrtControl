@@ -75,6 +75,11 @@ anything on the router.
 - **Features by outcome.** "Reach home from outside" (WireGuard, with the tunnel built into the
   app: no Android VPN slot used), "A fixed name for your home" (dynamic DNS), "Games and calls
   without lag" (SQM) and UPnP. The app installs and sets up the packages for you.
+- **Remote access through your own relay server** (new, alongside WireGuard): the router connects
+  out to a small server you run (`relay/`, a Docker image), so nothing is installed on the router
+  and no port is opened at home; it works behind CGNAT. Sign up by opening the server's code with
+  the camera. At home the app talks to the router directly; away, through the relay. Both over
+  HTTPS with the router's certificate pinned: the relay never sees the content.
 - **Restart and reset.** Restart the router and wait for it to come back, or take it back to
   factory settings, each with its own confirmation and an explanation of what will happen.
 

@@ -6,6 +6,11 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+### Añadido
+- Acceso remoto por un servidor intermedio propio, junto a WireGuard: el router se conecta a tu
+  servidor sin instalar nada ni abrir puertos en casa, y la app entra por él desde fuera (en casa,
+  directa). Se activa abriendo con la cámara el código del servidor, en Acceso remoto.
+
 ## [0.7.0]
 
 Reiniciar y restablecer el router desde Ajustes, y el consumo de cada aparato también por IPv6.

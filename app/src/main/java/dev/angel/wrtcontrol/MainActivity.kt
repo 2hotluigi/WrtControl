@@ -9,6 +9,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
 import dev.angel.wrtcontrol.data.parsePairingLink
+import dev.angel.wrtcontrol.data.parseRelayLink
 import dev.angel.wrtcontrol.ui.AppLockGate
 import dev.angel.wrtcontrol.ui.AppRoot
 import dev.angel.wrtcontrol.ui.LocalNetworkGate
@@ -44,6 +45,11 @@ class MainActivity : FragmentActivity() {
 
     /** La app se abrió con el código QR de otro teléfono (ver data/Pairing.kt): se propone ese router. */
     private fun offerPairing(intent: Intent?) {
+        // El enlace de alta del servidor intermedio (data/RelayLink.kt): se ofrece en Acceso remoto.
+        parseRelayLink(intent?.dataString)?.let {
+            (application as WrtApp).repository.offerRelay(it)
+            return
+        }
         val link = parsePairingLink(intent?.dataString) ?: return
         (application as WrtApp).repository.offerPairing(link)
     }
