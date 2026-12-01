@@ -9,6 +9,7 @@ package wrtcvpn
 // la web del router, así que la app lo usa del mismo modo.
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/json"
@@ -56,11 +57,15 @@ func NewRelayKey() []byte {
 	return priv
 }
 
+// relaySigner hace el firmante SSH de una llave de NewRelayKey. La copia: gomobile pasa los []byte
+// de Java sin copiarlos (memoria que no es de Go y que Java puede soltar al volver la llamada), y
+// la llave se queda en el firmante. Sin copiarla, ed25519 la usa al firmar (entrar en el relay) y
+// el runtime de Go aborta con "getWeakHandle on invalid pointer": se vio en el emulador.
 func relaySigner(key []byte) (ssh.Signer, error) {
 	if len(key) != ed25519.PrivateKeySize {
 		return nil, errors.New(RelayErrKey)
 	}
-	return ssh.NewSignerFromKey(ed25519.PrivateKey(key))
+	return ssh.NewSignerFromKey(ed25519.PrivateKey(bytes.Clone(key)))
 }
 
 // RelayAuthorizedKey es la parte pública de una llave de NewRelayKey, como en authorized_keys
