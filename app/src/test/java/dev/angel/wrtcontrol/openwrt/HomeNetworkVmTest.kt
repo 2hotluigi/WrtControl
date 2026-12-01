@@ -89,8 +89,13 @@ class HomeNetworkVmTest {
             assertEquals(id, api.routerId())
 
             if (ssh("/usr/libexec/ip-full netns list").contains("wrtc_client")) {
-                // Que el router lo vea (la recarga vacía la tabla de vecinos).
-                ssh("/usr/libexec/ip-full netns exec wrtc_client ping -c 2 -W 2 ${vm!!} >/dev/null 2>&1; true")
+                // Que el router lo vea (la recarga vacía la tabla de vecinos). El puerto del cliente
+                // se acaba de volver a meter en el puente y tarda un par de segundos en reenviar:
+                // un solo ping se pierde a veces (pasaba en snapshot), así que se repite hasta 10 s.
+                ssh(
+                    "for i in 1 2 3 4 5 6 7 8 9 10; do /usr/libexec/ip-full netns exec wrtc_client " +
+                        "ping -c 1 -W 1 ${vm!!} >/dev/null 2>&1 && break; sleep 1; done; true",
+                )
                 val macs = api.devices().map { it.mac }
                 assertTrue("el cliente de pruebas sigue en Dispositivos: $macs", CLIENT_MAC in macs)
             }
