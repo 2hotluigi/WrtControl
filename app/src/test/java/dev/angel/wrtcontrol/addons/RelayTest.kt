@@ -94,6 +94,9 @@ class RelayTest {
         assertTrue(script.contains("-R 443:127.0.0.1:443"))
         assertTrue(script.contains("-i \"\$K\""))
         assertTrue(script.startsWith("#!/bin/sh\n"))
+        // Por IPv4 si el relay la tiene (ver el script), y a esa dirección conecta dbclient.
+        assertTrue(script.contains("nslookup -type=a \"\$H\""))
+        assertTrue(script.contains("\"router@\$T/\$P\""))
     }
 
     private fun uhttpd(vararg https: String) =

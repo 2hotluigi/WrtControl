@@ -149,6 +149,7 @@ fun AddonsScreen(address: String) {
                         WireGuardContent(s.wireguard.orEmpty().filter { it.name != VPN_INTERFACE })
                     }
                 }
+                item { RelayCard(address, phoneName()) }
                 item {
                     AddonCard(Addon.Ddns, status(Addon.Ddns), canInstall = tool != null, busy = busy,
                         onInstall = { installing = Addon.Ddns }, onFinish = {}) {

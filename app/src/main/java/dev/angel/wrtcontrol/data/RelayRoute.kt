@@ -105,6 +105,16 @@ class RelayRoute(
         h
     }
 
+    /**
+     * ¿Se llega a la web del router por el relay? Abre la conexión con el relay si no la hay y
+     * falla con el motivo si no (ver RelayHandle.check). Sin relay configurado, no hace nada.
+     */
+    fun check() {
+        val cfg = config ?: return
+        lastUse = now()
+        start(cfg).check()
+    }
+
     /** Se olvida si el router estaba en casa (p. ej. cambió la red del teléfono). */
     fun forgetHome() {
         home = null

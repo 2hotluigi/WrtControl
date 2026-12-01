@@ -2,6 +2,7 @@ package dev.angel.wrtcontrol.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,6 +42,9 @@ fun HomeScreen(connection: Connection.SignedIn) {
     // La ficha abierta en Dispositivos (su MAC), encima de la lista.
     var device by rememberSaveable { mutableStateOf<String?>(null) }
     val link = repo.transport?.link?.collectAsStateWithLifecycle()?.value ?: Link.Direct
+    // Se abrió un enlace de alta del servidor intermedio: a Acceso remoto, donde se confirma.
+    val relayOffer by repo.relayOffer.collectAsStateWithLifecycle()
+    LaunchedEffect(relayOffer) { if (relayOffer != null) page = MorePage.Features }
 
     // Atrás: de una página de Ajustes, a Ajustes; de las demás, y de una ficha, a la pestaña.
     BackHandler(enabled = page != null) { page = page?.parent }

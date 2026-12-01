@@ -753,6 +753,14 @@ ed25519, alta con el código y un puerto en 127.0.0.1 hasta la web del router. E
   en 1,2 s o el teléfono no está en una red local, por el relay. Lo de casa se recuerda 30 s y la
   conexión con el relay se quita tras 90 s sin usarse.
 - Activarlo y quitarlo, solo desde casa: por el relay se cortaría la conexión con la que se hace.
+- La tarjeta "Servidor intermedio" en Acceso remoto (ui/addons/RelayCard.kt): al abrir el enlace,
+  la app va ahí y enseña el servidor para confirmarlo; activado, dice si va directa o por el relay
+  y "Comprobar" abre la conexión con el relay y mira que se llega a la web del router.
+- El script del router conecta a la IPv4 del relay si la tiene (`nslookup -type=a`): hay nombres de
+  DNS dinámico que publican una IPv6 que no llega al relay (la del router de delante) y Dropbear
+  prueba las direcciones de una en una, minutos en cada una que no contesta.
+- gomobile pasa los `[]byte` de Java sin copiarlos: el cliente del relay copia la llave del
+  teléfono (al firmar con ella, el runtime de Go abortaba al no ser memoria suya).
 
 **Permiso de red local (Android 17).** Con `targetSdk` 37, Android no deja hablar con IPs privadas
 (el router en 192.168.x) sin `ACCESS_LOCAL_NETWORK`, que se pide en tiempo de ejecución y Android

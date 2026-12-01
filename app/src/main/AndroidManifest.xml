@@ -44,6 +44,17 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="wrtcontrol" android:host="connect" />
             </intent-filter>
+            <!--
+                El enlace de alta del servidor intermedio (wrtc-relay://relay:443?c=…&k=…, lo da
+                `wrtc-relay invite`). Solo se ofrece en Acceso remoto: hay que confirmarlo, desde casa
+                (data/RelayLink.kt).
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="wrtc-relay" />
+            </intent-filter>
         </activity>
         <!-- El informe del router se comparte como archivo (ver ui/home/ReportUi.kt). -->
         <provider

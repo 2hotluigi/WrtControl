@@ -19,4 +19,24 @@
     <string name="relay_error_cert">Por el servidor intermedio contesta una web que no es la de tu router. No se ha activado nada.</string>
     <string name="relay_error_unknown_router">Todavía no se sabe qué router es este (modelo y dirección). Espera un momento a que la app termine de leerlo e inténtalo otra vez.</string>
     <string name="relay_error_home_only">Esto solo se puede hacer desde casa, con el teléfono en el Wi-Fi del router: por el servidor intermedio se cortaría la conexión con la que se hace.</string>
+    <!-- La tarjeta del servidor intermedio (ui/addons/RelayCard.kt) -->
+    <string name="relay_title">Servidor intermedio</string>
+    <string name="relay_summary">Entra al router desde fuera de casa a través de un servidor tuyo (o de alguien de confianza), sin instalar nada en el router ni abrir puertos en casa. Funciona con cualquier conexión.</string>
+    <string name="relay_status_on">Activado</string>
+    <string name="relay_how_to">Para activarlo, abre con la cámara del teléfono el código de alta de tu servidor (lo da wrtc-relay invite). Hazlo en casa, conectado al Wi-Fi del router.</string>
+    <string name="relay_unavailable_device">Este teléfono no puede usar el servidor intermedio: falta la parte de la app para su tipo de procesador.</string>
+    <string name="relay_offer_server">El router se conectará a este servidor:</string>
+    <string name="relay_offer_trust">Sigue solo si el servidor es tuyo o de alguien de confianza. No ve lo que haces en el router (va cifrado), pero sí podría llegar a su página de entrada.</string>
+    <string name="relay_enable">Activar</string>
+    <string name="relay_dismiss">Descartar</string>
+    <string name="relay_server">Servidor: %1$s</string>
+    <string name="relay_now_direct">Ahora la app habla con el router directamente (estás en casa).</string>
+    <string name="relay_now_relay">Ahora la app entra al router por el servidor intermedio.</string>
+    <string name="relay_check">Comprobar</string>
+    <string name="relay_checking">Comprobando…</string>
+    <string name="relay_check_ok">El router está conectado al servidor y se llega a él.</string>
+    <string name="relay_busy_enabling">Conectando el router a %1$s…</string>
+    <string name="relay_busy_disabling">Quitando el acceso por el servidor intermedio…</string>
+    <string name="relay_remove_title">¿Quitar el servidor intermedio?</string>
+    <string name="relay_remove_text">El router dejará de conectarse al servidor y no podrás entrar por él desde fuera de casa. Se puede volver a activar con un código nuevo.</string>
 </resources>
