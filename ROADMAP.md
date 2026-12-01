@@ -567,7 +567,14 @@ marcha guiada. Cada uno se apoya en los anteriores.
       de los fallos del relay. Probado con `relay_test.go` (contra un relay falso, también con
       `-race`) y de punta a punta: alta con el relay de verdad, el router de la VM saliendo con esa
       llave y `/ubus` del router por HTTPS a través del relay (≈180 ms por petición).
-    - *3b, la app:* alta con el enlace del relay (QR) y el certificado del router fijado. Antes de activarlo, comprobar desde casa que la web del router
+    - *3b, la app*, en dos partes:
+      - ~~*3b-1, datos, transporte y alta, sin pantalla.*~~ Hecho: enlace de alta validado
+        (`RelayLink`), configuración cifrada por router (`RelayConfig`), HTTPS con el certificado
+        fijado (`PinnedTrust`), `RelayRoute` (en casa directo, fuera por el relay) dentro de
+        `RouterTransport` y `RelaySetup` (alta de punta a punta, deshace si falla). Probado con
+        `RelayLinkTest`, `RelayRouteTest` y `RelaySetupTest` (con un servidor TLS de verdad y su
+        certificado de prueba: fija la huella, rechaza otra web por el relay y lo deshace).
+      - *3b-2, la pantalla:* en Más → Acceso remoto, junto a WireGuard; probarlo en el teléfono. Antes de activarlo, comprobar desde casa que la web del router
     contesta por HTTPS: `listen_https` en uhttpd no basta (sin `libustream`, uhttpd no escucha en
     el 443 aunque lo diga su configuración; pasó en la imagen de la CI, sin luci-ssl).
   - *Fase 4:* quitar WireGuard y `labvpn`.

@@ -3,7 +3,13 @@ package dev.angel.wrtcontrol.addons
 import dev.angel.wrtcontrol.R
 import dev.angel.wrtcontrol.Txt
 import dev.angel.wrtcontrol.openwrt.LogJson
+import dev.angel.wrtcontrol.openwrt.exec
 import dev.angel.wrtcontrol.txt
+import dev.angel.wrtcontrol.ubus.UbusCaller
+import dev.angel.wrtcontrol.ubus.UbusException
+import dev.angel.wrtcontrol.ubus.callAs
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -18,6 +24,31 @@ import java.util.Locale
 
 /** El registro en texto, tal como lo da logread (lo deja ejecutar el ACL de LuCI en 24.10 y 25.12). */
 internal const val SYSLOG_WRAPPER = "/usr/libexec/syslog-wrapper"
+
+/** Líneas del registro que se miran: de sobra para lo que escribe dbclient en un par de minutos. */
+private const val LOG_LINES = 200
+
+/**
+ * El registro del router: con `log read` y, si el ACL no lo deja (24.10), con syslog-wrapper. null
+ * si no deja ninguno; si no se llega al router, falla.
+ */
+internal suspend fun UbusCaller.routerLog(): List<LogJson.Line>? = try {
+    callAs<LogJson>("log", "read", buildJsonObject {
+        put("lines", LOG_LINES)
+        put("stream", false)
+        put("oneshot", true)
+    }).log
+} catch (e: UbusException.Network) {
+    throw e
+} catch (_: UbusException) {
+    try {
+        parseSyslog(exec(SYSLOG_WRAPPER, emptyList()).stdout)
+    } catch (e: UbusException.Network) {
+        throw e
+    } catch (_: UbusException) {
+        null
+    }
+}
 
 /** Por qué no se abrió el túnel, para explicarlo. */
 enum class RelayFailure(val text: Txt) {

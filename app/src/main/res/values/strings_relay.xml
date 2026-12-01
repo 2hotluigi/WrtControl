@@ -9,4 +9,14 @@
     <string name="relay_error_no_name">El router no encuentra el servidor intermedio por su nombre. Comprueba que el router tiene internet.</string>
     <string name="relay_error_unreachable">El router no llega al servidor intermedio. Comprueba que el router tiene internet y que el servidor está en marcha.</string>
     <string name="relay_error_timeout">El router no abrió la conexión con el servidor intermedio a tiempo. No se ha activado nada.</string>
+    <!-- El teléfono y el relay (data/RelayRoute.kt, RelaySetup.kt) -->
+    <string name="relay_unavailable">No se pudo entrar por el servidor intermedio. Comprueba que el teléfono tiene internet.</string>
+    <string name="relay_error_phone_host_key">El servidor intermedio no es el de siempre: su llave cambió. Por seguridad no se usa; vuelve a dar de alta el acceso desde casa.</string>
+    <string name="relay_error_phone_rejected">El servidor intermedio ya no reconoce a este teléfono. Vuelve a dar de alta el acceso desde casa.</string>
+    <string name="relay_error_router_offline">El router no está conectado al servidor intermedio ahora mismo (sin internet en casa, o apagado).</string>
+    <string name="relay_error_code">El código de alta no vale: caducó, ya se usó o está mal copiado. Pide uno nuevo.</string>
+    <string name="relay_error_key">El servidor intermedio no aceptó las llaves de este alta. Pide un código nuevo e inténtalo otra vez.</string>
+    <string name="relay_error_cert">Por el servidor intermedio contesta una web que no es la de tu router. No se ha activado nada.</string>
+    <string name="relay_error_unknown_router">Todavía no se sabe qué router es este (modelo y dirección). Espera un momento a que la app termine de leerlo e inténtalo otra vez.</string>
+    <string name="relay_error_home_only">Esto solo se puede hacer desde casa, con el teléfono en el Wi-Fi del router: por el servidor intermedio se cortaría la conexión con la que se hace.</string>
 </resources>

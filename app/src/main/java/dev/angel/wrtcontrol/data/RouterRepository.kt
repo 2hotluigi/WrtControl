@@ -2,6 +2,7 @@ package dev.angel.wrtcontrol.data
 
 import dev.angel.wrtcontrol.R
 import dev.angel.wrtcontrol.Txt
+import dev.angel.wrtcontrol.UserFacingException
 import dev.angel.wrtcontrol.describeError
 import dev.angel.wrtcontrol.openwrt.Feature
 import dev.angel.wrtcontrol.openwrt.OpenWrtApi
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import kotlin.time.Duration
 
@@ -70,6 +72,16 @@ class RouterRepository(
     /** Acceso remoto de este teléfono al router conectado, si lo tiene y ya se sabe qué router es. */
     val tunnel: StateFlow<TunnelConfig?> = _tunnel.asStateFlow()
 
+    private val _relay = MutableStateFlow<RelayConfig?>(null)
+
+    /** Acceso por el servidor intermedio de este teléfono al router conectado, si lo tiene. */
+    val relay: StateFlow<RelayConfig?> = _relay.asStateFlow()
+
+    private val _relayOffer = MutableStateFlow<RelayLink?>(null)
+
+    /** Un enlace de alta del relay que se abrió con la app, mientras no se use ni se descarte. */
+    val relayOffer: StateFlow<RelayLink?> = _relayOffer.asStateFlow()
+
     private val _pairing = MutableStateFlow<PairingLink?>(null)
 
     /** El router que otro teléfono le pasó a este con su código QR, mientras no se haya entrado en él. */
@@ -111,7 +123,8 @@ class RouterRepository(
         // Ya hay un router guardado: un código escaneado no lo sustituye.
         _pairing.value = null
         useTunnel(tunnelFor(saved.address, saved.routerId))
-        open(UbusClient(RouterAddress.endpoint(saved.address), http, Credentials(saved.username, saved.password)))
+        val relay = relayFor(saved.address, saved.routerId).also(::useRelay)
+        open(UbusClient(endpointFor(saved.address, relay), http, Credentials(saved.username, saved.password)))
         // Quien ya venía usando la app con este router no necesita que se lo presenten.
         store.setSetupDone(saved.address)
         _state.value = Connection.SignedIn(saved.address, saved.username, saved.password.isEmpty())
@@ -127,10 +140,10 @@ class RouterRepository(
 
     /** Prueba las credenciales contra el router y, si funcionan, las guarda. */
     suspend fun connect(address: String, username: String, password: String) {
-        val endpoint = RouterAddress.endpoint(address)
         // Si ya se conocía este router, se entra por su acceso remoto (que comprueba que es él).
         val known = store.load()?.takeIf { it.address == address.trim() }?.routerId
         useTunnel(tunnelFor(address.trim(), known))
+        val endpoint = endpointFor(address, relayFor(address.trim(), known).also(::useRelay))
         val newClient = UbusClient(endpoint, http)
         newClient.login(Credentials(username, password))
         val id = try {
@@ -159,6 +172,7 @@ class RouterRepository(
 
     suspend fun signOut(notice: Txt? = null) {
         useTunnel(null)
+        useRelay(null)
         routerId = null
         client?.forget()
         client = null
@@ -179,6 +193,7 @@ class RouterRepository(
         val signed = _state.value as? Connection.SignedIn ?: return
         val id = routerId
         if (id != null) store.saveTunnel(signed.address, id, null)
+        if (id != null) store.saveRelay(signed.address, id, null)
         store.forgetAfterReset(signed.address, verifiedKey = signed.address + "|" + id)
         signOut(notice)
     }
@@ -305,6 +320,61 @@ class RouterRepository(
             hostname = if (hostnameKnown) hostname else tunnel.hostname,
         )
         if (updated != tunnel) saveTunnel(id, updated)
+    }
+
+    /** Se abrió un enlace de alta del relay (ver RelayLink.kt): se ofrece en la pantalla del acceso remoto. */
+    fun offerRelay(link: RelayLink?) {
+        _relayOffer.value = link
+    }
+
+    /**
+     * Da de alta el acceso por el relay con [link] (ver RelaySetup) y pasa a usarlo: desde casa,
+     * porque fija el certificado del router pidiéndolo a su dirección de casa.
+     */
+    suspend fun enableRelay(link: RelayLink, client: RelayClient, engine: RelayEngine, name: String) {
+        val signed = signedInAtHome()
+        val id = routerId ?: throw UserFacingException(txt(R.string.relay_error_unknown_router))
+        val home = RouterAddress.endpoint(signed.address).host
+        val config = use { RelaySetup(client, engine, it.relay).run(link, id, home, name) }
+        store.saveRelay(signed.address, id, config.toJson())
+        _relayOffer.value = null
+        reopenWith(config)
+    }
+
+    /** Quita el acceso por el relay (el router deja de salir hacia él). Desde casa: si no, se cortaría a sí mismo. */
+    suspend fun disableRelay() {
+        val signed = signedInAtHome()
+        use { it.relay.disable() }
+        routerId?.let { store.saveRelay(signed.address, it, null) }
+        reopenWith(null)
+    }
+
+    /** La sesión de ahora, si el teléfono habla con el router directamente (no por el acceso remoto). */
+    private fun signedInAtHome(): Connection.SignedIn {
+        val signed = _state.value as? Connection.SignedIn ?: throw UbusException.SessionExpired()
+        if (transport?.link?.value == Link.Tunnel) throw UserFacingException(txt(R.string.relay_error_home_only))
+        return signed
+    }
+
+    /** Vuelve a abrir la sesión con el camino nuevo: HTTPS con el relay, el de siempre sin él. */
+    private suspend fun reopenWith(config: RelayConfig?) {
+        val saved = store.load() ?: return
+        useRelay(config)
+        open(UbusClient(endpointFor(saved.address, config), http, Credentials(saved.username, saved.password.orEmpty())))
+    }
+
+    private suspend fun relayFor(address: String, id: String?): RelayConfig? =
+        id?.let { parseRelayConfig(store.loadRelay(address, it))?.takeIf { r -> r.routerId == id } }
+
+    private fun useRelay(config: RelayConfig?) {
+        transport?.relay?.config = config
+        _relay.value = config
+    }
+
+    /** La dirección de la API del router: con el relay, por HTTPS al puerto de su web. */
+    private fun endpointFor(address: String, relay: RelayConfig?): HttpUrl {
+        val base = RouterAddress.endpoint(address)
+        return if (relay == null) base else base.newBuilder().scheme("https").port(relay.httpsPort).build()
     }
 
     private suspend fun tunnelFor(address: String, id: String?): TunnelConfig? =

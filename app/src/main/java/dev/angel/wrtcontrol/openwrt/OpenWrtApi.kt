@@ -2,6 +2,7 @@ package dev.angel.wrtcontrol.openwrt
 
 import android.util.Log
 import dev.angel.wrtcontrol.addons.AddonsApi
+import dev.angel.wrtcontrol.addons.RelayApi
 import dev.angel.wrtcontrol.parental.ParentalApi
 import dev.angel.wrtcontrol.ubus.UbusClient
 import dev.angel.wrtcontrol.ubus.UbusException
@@ -40,6 +41,9 @@ class OpenWrtApi(
 
     /** El horario del Wi-Fi (escribe en el crontab del router). */
     val wifiSchedule = WifiScheduleApi(ubus, writeLock)
+
+    /** El acceso por el servidor intermedio: el lado del router (escribe en el crontab, como el horario). */
+    val relay = RelayApi(ubus, writeLock)
 
     /** El Wi-Fi de invitados: una red aparte, aislada de la casa (escribe en network, dhcp, firewall y wireless). */
     val guestWifi = GuestWifiApi(ubus, writeLock)

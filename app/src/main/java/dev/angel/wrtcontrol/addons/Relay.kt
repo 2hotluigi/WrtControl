@@ -34,7 +34,7 @@ private const val ED25519 = "ssh-ed25519"
 private const val ED25519_LEN = 32
 private const val MAX_PORT = 65535
 private const val MAX_HOST = 253
-private val HOST = Regex("^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$")
+private val HOST = Regex("^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\\.)*[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$")
 private val BASE64 = Regex("^[A-Za-z0-9+/]+={0,2}$")
 
 /** Dónde está el relay y su llave (la línea `ssh-ed25519 AAAA…`), tal como la da el enlace de alta. */
