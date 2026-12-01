@@ -6,11 +6,13 @@ import android.net.NetworkCapabilities
 import android.os.SystemClock
 import dev.angel.wrtcontrol.data.AppSettings
 import dev.angel.wrtcontrol.data.OkHttpDdns
+import dev.angel.wrtcontrol.data.PinnedTrust
 import dev.angel.wrtcontrol.data.RouterRepository
 import dev.angel.wrtcontrol.data.RouterStore
 import dev.angel.wrtcontrol.data.RouterTransport
 import dev.angel.wrtcontrol.data.SecretBox
 import dev.angel.wrtcontrol.data.outsideNetwork
+import dev.angel.wrtcontrol.data.relayClient
 import dev.angel.wrtcontrol.data.tunnelEngine
 import dev.angel.wrtcontrol.openwrt.VendorTable
 import dev.angel.wrtcontrol.ui.userMessage
@@ -39,6 +41,7 @@ class WrtApp : Application() {
     override fun onCreate() {
         super.onCreate()
         val connectivity = getSystemService(ConnectivityManager::class.java)
+        val relayClient = relayClient()
         val transport = RouterTransport(
             tunnelEngine(),
             // En Wi-Fi o cable el router puede estar en esta red: primero se prueba su IP de casa.
@@ -47,7 +50,10 @@ class WrtApp : Application() {
                 caps == null || caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
                     caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
             },
+            relayEngine = relayClient,
         )
+        // Con el acceso por el relay, HTTPS con el certificado del router fijado (ver PinnedTls.kt).
+        val trust = PinnedTrust { transport.relay.config?.certSha256 }
         val http = OkHttpClient.Builder()
             .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
@@ -56,6 +62,8 @@ class WrtApp : Application() {
             .socketFactory(transport.socketFactory)
             .dns(transport.dns)
             .addInterceptor(transport.interceptor)
+            .sslSocketFactory(trust.socketFactory, trust)
+            .hostnameVerifier(trust.hostnameVerifier)
             .build()
         // Directo a internet, sin el túnel: para el proveedor del DNS dinámico.
         val direct = OkHttpClient.Builder()

@@ -69,6 +69,7 @@ class RelayTest {
         val bad = listOf(
             endpoint.copy(host = "relay.example.org;reboot"),
             endpoint.copy(host = "relay'.example.org"),
+            endpoint.copy(host = "relay..example.org"),
             endpoint.copy(host = "-oProxyCommand=x"),
             endpoint.copy(host = "2001:db8::1"),
             endpoint.copy(host = ""),

@@ -103,6 +103,16 @@ class RouterStore(private val context: Context, private val box: SecretBox) {
         }
     }
 
+    /** El acceso por el relay del router [routerId] en [address] (cifrado: lleva la llave del teléfono). */
+    suspend fun loadRelay(address: String, routerId: String): String? =
+        context.routerDataStore.data.first()[relayKey(address, routerId)]?.let(box::decrypt)
+
+    suspend fun saveRelay(address: String, routerId: String, json: String?) {
+        val encrypted = json?.let(box::encrypt)
+        val key = relayKey(address, routerId)
+        context.routerDataStore.edit { prefs -> if (encrypted == null) prefs.remove(key) else prefs[key] = encrypted }
+    }
+
     /** Olvida la contraseña pero conserva dirección y usuario para rellenar el formulario. */
     suspend fun forgetPassword() {
         context.routerDataStore.edit { it.remove(PASSWORD) }
@@ -112,6 +122,7 @@ class RouterStore(private val context: Context, private val box: SecretBox) {
         fun backupKey(key: String) = stringPreferencesKey("parental_backup:" + key.trim().lowercase())
         fun pendingKey(key: String) = booleanPreferencesKey("parental_backup_pending:" + key.trim().lowercase())
         fun tunnelKey(address: String, routerId: String) = stringPreferencesKey("tunnel:" + address.trim().lowercase() + "|" + routerId)
+        fun relayKey(address: String, routerId: String) = stringPreferencesKey("relay:" + address.trim().lowercase() + "|" + routerId)
         fun verifiedKey(key: String) = stringSetPreferencesKey("verified:" + key.trim().lowercase())
         fun setupKey(address: String) = booleanPreferencesKey("setup_done:" + address.trim().lowercase())
         val ROUTER_ID = stringPreferencesKey("router_id")

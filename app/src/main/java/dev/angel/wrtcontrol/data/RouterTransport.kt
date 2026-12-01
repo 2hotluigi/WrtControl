@@ -69,7 +69,12 @@ class RouterTransport(
     private val lanHandshakeWaitMs: Long = 1_500,
     private val idleMs: Long = 90_000,
     private val now: () -> Long = System::currentTimeMillis,
+    /** El cliente del relay; con él, el acceso por el relay (ver [relay]). */
+    relayEngine: RelayEngine? = null,
 ) {
+    /** El acceso por el relay del router conectado (lo pone RouterRepository en su `config`). */
+    val relay = RelayRoute(relayEngine, onLocalNetwork, now = now)
+
     /** Acceso remoto del router conectado (lo pone RouterRepository); null: sin acceso remoto. */
     @Volatile
     var config: TunnelConfig? = null
@@ -135,8 +140,21 @@ class RouterTransport(
         override fun createSocket(address: InetAddress, port: Int, localAddress: InetAddress?, localPort: Int): Socket = createSocket(address, port)
     }
 
-    /** Con el túnel, los nombres (router.lan) no se resuelven: el socket va igualmente al túnel. */
-    val dns: Dns = Dns { host -> if (tunnel != null) listOf(LOOPBACK_V4) else Dns.SYSTEM.lookup(host) }
+    /**
+     * Con el túnel, los nombres (router.lan) no se resuelven: el socket va igualmente al túnel. Con
+     * el relay, fuera de casa tampoco: el socket irá al relay ([RelayRoute.route]).
+     */
+    val dns: Dns = Dns { host ->
+        when {
+            tunnel != null -> listOf(LOOPBACK_V4)
+            relay.config != null -> try {
+                Dns.SYSTEM.lookup(host)
+            } catch (_: UnknownHostException) {
+                listOf(LOOPBACK_V4)
+            }
+            else -> Dns.SYSTEM.lookup(host)
+        }
+    }
 
     val interceptor: Interceptor = Interceptor { chain ->
         val request = chain.request()
@@ -263,9 +281,10 @@ class RouterTransport(
         return hosts.distinct().map { if (':' in it) "[$it]:${cfg.port}" else "$it:${cfg.port}" }
     }
 
-    /** Quita el túnel si lleva [idleMs] sin usarse y no hay nada en marcha por él. */
+    /** Quita el túnel (o la conexión con el relay) si lleva [idleMs] sin usarse y no hay nada en marcha. */
     fun stopIfIdle() {
         if (tunnel != null && inFlight.get() == 0 && now() - lastUse > idleMs) dropTunnel()
+        if (inFlight.get() == 0) relay.stopIfIdle()
     }
 
     /**
@@ -279,8 +298,11 @@ class RouterTransport(
         if (last > 0 && now() / 1000 - last > STALE_HANDSHAKE_S && inFlight.get() == 0) dropTunnel()
     }
 
-    /** Quita el túnel (las conexiones siguientes lo vuelven a levantar o van directas). */
-    fun stop() = dropTunnel()
+    /** Quita el túnel y el relay (las conexiones siguientes lo vuelven a levantar o van directas). */
+    fun stop() {
+        dropTunnel()
+        relay.stop()
+    }
 
     private fun dropTunnel() {
         val t = synchronized(stateLock) {
@@ -298,6 +320,11 @@ class RouterTransport(
             val t = tunnel
             when {
                 t != null -> super.connect(InetSocketAddress(LOOPBACK_V4, t.localPort), timeout)
+                relay.config != null && endpoint is InetSocketAddress -> {
+                    val target = relay.route(endpoint, directOnly)
+                    _link.value = if (relay.viaRelay && target.address == LOOPBACK_V4) Link.Tunnel else Link.Direct
+                    super.connect(target, timeout)
+                }
                 // Con acceso remoto y el túnel caído, no se espera mucho a la conexión directa.
                 config?.enabled == true -> super.connect(endpoint, if (timeout == 0) DIRECT_TIMEOUT_MS else minOf(timeout, DIRECT_TIMEOUT_MS))
                 else -> super.connect(endpoint, timeout)

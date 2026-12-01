@@ -3,7 +3,6 @@ package dev.angel.wrtcontrol.addons
 import dev.angel.wrtcontrol.R
 import dev.angel.wrtcontrol.UserFacingException
 import dev.angel.wrtcontrol.openwrt.CRONTAB
-import dev.angel.wrtcontrol.openwrt.LogJson
 import dev.angel.wrtcontrol.openwrt.exec
 import dev.angel.wrtcontrol.openwrt.fileList
 import dev.angel.wrtcontrol.openwrt.fileRead
@@ -25,19 +24,26 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import java.util.Base64
 
 /** rw------- : la llave, el script y el crontab, solo para root. */
 private const val PRIVATE_MODE = 0x180
 
-/** Líneas del registro que se miran: de sobra para lo que escribe dbclient en un par de minutos. */
-private const val LOG_LINES = 200
-
 /** Cron lanza el script en el próximo minuto; luego, el saludo con el relay. */
 internal const val RELAY_WAIT_MS = 100_000L
 internal const val RELAY_POLL_MS = 2_000L
+
+/** Lo que hace falta del router para dar de alta el acceso por el relay (ver data/RelaySetup.kt). */
+interface RelayRouterSide {
+    /** Puerto de su web HTTPS, o null si no tiene. */
+    suspend fun httpsPort(): Int?
+
+    /** Deja el router saliendo hacia el relay y espera a que se abra el túnel. */
+    suspend fun enable(endpoint: RelayEndpoint, key: RelayRouterKey)
+
+    /** Quita el acceso por el relay del router. */
+    suspend fun disable()
+}
 
 /** Cómo está el acceso por el relay en el router. */
 data class RelayState(
@@ -56,7 +62,11 @@ class RelayApi(
     private val writeLock: Mutex = Mutex(),
     private val waitMs: Long = RELAY_WAIT_MS,
     private val pollMs: Long = RELAY_POLL_MS,
-) {
+) : RelayRouterSide {
+
+    /** Puerto de la web HTTPS del router según uhttpd (IPv4), o null si no escucha por HTTPS. */
+    override suspend fun httpsPort(): Int? =
+        relayTarget(optional { ubus.uciSections("uhttpd") }.orEmpty())?.substringAfterLast(':')?.toIntOrNull()
 
     /** Cómo está, o null si el router no deja leer el crontab. */
     suspend fun read(): RelayState? {
@@ -69,7 +79,7 @@ class RelayApi(
      * relay) y espera a que el túnel se abra. Si no se abre, lo deja todo como estaba y explica por
      * qué. Si ya salía hacia otro relay, lo sustituye (y si falla, queda sin ninguno).
      */
-    suspend fun enable(endpoint: RelayEndpoint, key: RelayRouterKey) = writeLock.withLock {
+    override suspend fun enable(endpoint: RelayEndpoint, key: RelayRouterKey) = writeLock.withLock {
         if (!endpoint.isValid) throw UserFacingException(txt(R.string.relay_error_invalid))
         val target = relayTarget(optional { ubus.uciSections("uhttpd") }.orEmpty())
             ?: throw UserFacingException(txt(R.string.relay_error_no_https))
@@ -77,7 +87,7 @@ class RelayApi(
         // Que no exista no es lo mismo que vacío: con un crontab, aunque esté vacío, cron arranca con el router.
         val existed = ubus.fileList(CRONTAB.substringBeforeLast('/'))?.contains(CRONTAB.substringAfterLast('/')) ?: true
         val cronWasRunning = ubus.serviceRunning("cron") == true
-        val since = lastLogTime()
+        val since = ubus.routerLog()?.maxOfOrNull { it.time } ?: 0L
         stopTunnels()
         var done = false
         try {
@@ -97,7 +107,7 @@ class RelayApi(
     }
 
     /** Quita el acceso por el relay: el bloque del crontab, el túnel abierto, la llave y el script. */
-    suspend fun disable() = writeLock.withLock {
+    override suspend fun disable() = writeLock.withLock {
         val current = ubus.fileRead(CRONTAB) ?: throw UserFacingException(txt(R.string.relay_error_denied))
         val after = withRelay(current, null)
         if (after != current) {
@@ -115,7 +125,7 @@ class RelayApi(
         withTimeoutOrNull(waitMs) {
             while (done == null) {
                 delay(pollMs)
-                last = relayLog(logSince(since))
+                last = relayLog(ubus.routerLog().orEmpty().filter { it.time > since }.map { it.msg })
                 done = when (val state = last) {
                     RelayLog.Connected -> if (tunnels()?.isNotEmpty() != false) true else null
                     // Sin camino puede ser algo pasajero (cron lo vuelve a intentar); lo demás no cambia solo.
@@ -163,20 +173,6 @@ class RelayApi(
     private suspend fun stopTunnels() {
         tunnels().orEmpty().forEach { pid -> optional { ubus.exec("/bin/kill", listOf(pid)) } }
     }
-
-    /** Hora (ms) de la última línea del registro: lo que venga después es de este intento. */
-    private suspend fun lastLogTime(): Long = readLog()?.maxOfOrNull { it.time } ?: 0L
-
-    private suspend fun logSince(since: Long): List<String> = readLog().orEmpty().filter { it.time > since }.map { it.msg }
-
-    /** El registro: con `log read` y, si el ACL no lo deja (24.10), con syslog-wrapper. */
-    private suspend fun readLog(): List<LogJson.Line>? = optional {
-        ubus.callAs<LogJson>("log", "read", buildJsonObject {
-            put("lines", LOG_LINES)
-            put("stream", false)
-            put("oneshot", true)
-        }).log
-    } ?: optional { parseSyslog(ubus.exec(SYSLOG_WRAPPER, emptyList()).stdout) }
 }
 
 private const val UBUS_NOT_FOUND = 4

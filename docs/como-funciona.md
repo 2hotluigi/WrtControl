@@ -737,6 +737,23 @@ cierra el túnel con `/bin/kill` (solo procesos que empiezan por `dbclient` y ll
 borra los ficheros. `RelayVmTest` lo comprueba contra un relay de verdad, que llega a la web del
 router por el túnel (y no llega con la web parada: dbclient solo confirma el canal si conecta).
 
+**El teléfono con el relay.** `tunnel/relay.go` (en el AAR, junto a WireGuard) es el cliente: llaves
+ed25519, alta con el código y un puerto en 127.0.0.1 hasta la web del router. En la app:
+- El enlace de alta (`wrtc-relay://relay:443?c=CÓDIGO&k=HUELLA`, data/RelayLink.kt) lo abre la
+  cámara del sistema, como el de emparejar. Puede venir de cualquiera: se valida y la pantalla pide
+  confirmar a qué servidor se va a conectar el router, desde casa.
+- `RelaySetup`: pide a la dirección de casa el certificado de la web HTTPS del router y fija su
+  huella (sin HTTPS no se sigue: que uhttpd lo diga en su configuración no basta), crea las dos
+  llaves, da de alta en el relay (que antes comprueba la huella del enlace), deja el router saliendo
+  (`RelayApi.enable`) y comprueba que por el relay contesta la web con ese mismo certificado. Si
+  algo falla después de tocar el router, lo deshace.
+- Con el relay, la app habla con el router por HTTPS con el certificado fijado (`PinnedTrust`: solo
+  vale ese certificado exacto). `RelayRoute` decide a dónde va cada conexión: en casa, directa (el
+  certificado comprueba que es nuestro router); si el router no contesta en su dirección de casa
+  en 1,2 s o el teléfono no está en una red local, por el relay. Lo de casa se recuerda 30 s y la
+  conexión con el relay se quita tras 90 s sin usarse.
+- Activarlo y quitarlo, solo desde casa: por el relay se cortaría la conexión con la que se hace.
+
 **Permiso de red local (Android 17).** Con `targetSdk` 37, Android no deja hablar con IPs privadas
 (el router en 192.168.x) sin `ACCESS_LOCAL_NETWORK`, que se pide en tiempo de ejecución y Android
 presenta como "Dispositivos cercanos": sin él, UDP da EPERM y TCP no llega a conectar. La app lo pide
