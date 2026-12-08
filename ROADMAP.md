@@ -431,6 +431,40 @@ marcha guiada. Cada uno se apoya en los anteriores.
     menos: comprobarlo en un Filogic. Con SQM no pasa (SQM ya obliga a no usarla, ver *Descarga de
     flujos* arriba); sin SQM y con `flow_offloading_hw`, avisar de que las cifras pueden quedarse
     cortas.
+  - *Flujos por dispositivo:* a qué direcciones habla cada aparato y cuánto gasta con cada una, para
+    poder seguirle la pista a una app que no conecta. **Sin instalar nada:** el ACL
+    `luci-mod-status`, que ya viene en el router, deja llamar a `luci getConntrackList` (cada flujo
+    vivo con `src`, `dst`, `sport`, `dport`, `layer3`, `layer4`, `bytes` y `packets`),
+    `network.rrdns lookup` (dirección → nombre inverso) y `luci-rpc getDHCPLeases` / `getHostHints`
+    (dirección → aparato), que la app ya usa. Comprobado a mano en el GL-MT6000 el 2026-12-08: las
+    tres responden, con `nf_conntrack_acct = 1` los bytes de cada flujo son de verdad, y había 251
+    flujos de los 63.488 que caben. Lo que hay que resolver al hacerlo:
+    - conntrack solo tiene los flujos **vivos**: muestrear cada pocos segundos y acumular por
+      (aparato, dirección, puerto) mientras la pantalla esté abierta. No hay historial si la app se
+      cierra, y los flujos que empiezan y acaban entre dos muestreos se pierden: decirlo en la
+      pantalla, sin dar a entender que es una cuenta exacta.
+    - Con la descarga de flujos por hardware los contadores se quedan cortos, igual que en *Descarga
+      de flujos* (arriba): el mismo aviso.
+    - Nombres: `rrdns` da el inverso, que en las redes de distribución no dice nada útil. Con el
+      filtro de un perfil activo, el log de consultas de su instancia de dnsmasq sí da los dominios
+      exactos, porque el filtro ya le fuerza el 53 al router.
+    - Un aparato con **DNS cifrado propio** (DoT o DoH) no deja ver ni un dominio, solo direcciones.
+      Pasó en la casa el 2026-12-08 con un aparato que resuelve por DoT contra cinco servidores a la
+      vez: o se le filtra el contenido o se ve a dónde va, no las dos cosas. Decirlo en su ficha,
+      que el contador de intentos bloqueados ya existe (`dnsBypassBlocked`, `parental/ParentalApi.kt`).
+    - Son los sitios que visita la gente de la casa: no sacarlos del teléfono, ni al informe, ni a
+      las capturas.
+  - *softflowd* (`softflowd` 1.1.0, opcional y solo para routers con holgura): NetFlow/IPFIX de
+    verdad, con **todos** los flujos y no solo los vivos, para tener historial sin depender de que
+    la app esté abierta. Ocupa 0,3 MB con `libpcap1` (medido con `apk add --simulate` en 25.12.6
+    aarch64). Necesita un colector, y el sitio natural es `relay/` (Go), no el teléfono. Ofrecerlo
+    según el espacio y la memoria como vnStat y nlbwmon, y que la pantalla funcione igual sin él.
+  - Descartados para esto, con su medida: *netifyd* (6,9 MB) saca el dominio del SNI de TLS incluso
+    con DNS cifrado, pero es inspección del tráfico y pesa veintitrés veces más que softflowd;
+    *adguardhome* (32,2 MB) da un panel de consultas por aparato pero sustituye a dnsmasq como
+    resolutor y choca con las instancias por perfil del control parental; `ntopng` no está en el
+    feed de 25.12.6 para aarch64. nlbwmon, que ya está, **no sirve**: agrupa por aparato, familia,
+    protocolo y puerto, y no guarda la dirección remota (comprobado con `nlbw -c show`).
   - Pruebas de VM (`*VmTest`): instalar, generar tráfico con el cliente de pruebas y comprobar que
     se lee, también después de reiniciar.
 - **Más paquetes opcionales**, elegidos de las 106 apps de LuCI de 25.12 (101 en 24.10) por lo que
