@@ -86,6 +86,7 @@ Corto y antes que nada: que la calidad no dependa de acordarse de lanzar las pru
 | ~~Compilación reproducible del AAR del túnel (Go + gomobile en CI)~~ | P0 | Hecho: trabajo `tunnel-aar`. Versiones fijadas (Go y gomobile de `go.mod`, NDK, JDK) y, sin rutas, `buildid`, `modinfo` ni la firma del clang, el AAR de Windows y el de Linux coinciden fichero a fichero |
 | ~~Versión del esquema en el router (`schema_version`), conservar opciones desconocidas y bloquear la escritura si lo configuró una versión más nueva~~ | P0 | Hecho: `option schema` en `wrtc_settings` (sin ella, la 1). Se conservan las opciones y las secciones de datos desconocidas. Con un esquema más nuevo, solo lectura (ni guardar, ni zona horaria, ni restaurar copias) y un aviso para actualizar. Pruebas N−1 / N / N+1 en `SchemaTest`. Falta lo mismo para los complementos (DNS dinámico, acceso remoto, SQM, UPnP) |
 | ~~Errores legibles: traducir `UbusException` y los fallos de paquetes a mensaje + causa + acción~~ | P0 | Hecho: un único traductor (`describeError`) para los errores de ubus, de red (por causa: no responde, rechaza, sin camino, nombre, TLS) y de la app. Los que ya hablan al usuario se marcan con `UserFacing`. Una prueba recorre todos y falla si aparece un nombre de clase, un objeto de ubus o un código |
+| Distinguir "no se puede leer el gestor de paquetes" de "no hay paquetes": si `list-installed` devuelve algo que no es un listado (p. ej. `apk` desaparecido del router y `package-manager-call` cae a `cat /usr/lib/opkg/status`), `installedPackages`/`parseInstalled` debe devolver null o un error claro, no un mapa vacío que hace ver todos los addons como ausentes | P1 | Encontrado en el GL-MT6000 el 2026-12-08 (binario `apk` borrado al actualizar a mano). Prueba de que una salida de error no se parsea como lista y la UI dice "no se pueden leer los paquetes" en vez de "no instalado" |
 | ~~Textos a `strings.xml` (español e inglés)~~ | P0 | Hecho en dos fases: las pantallas, y la lógica, los ViewModels y los formatos con `Txt` (recurso y datos, sin `Context`). `HardcodedTextTest` vigila las pantallas; las pruebas JVM leen los textos con `TestStrings`. Quedan en español, a propósito, los nombres de las reglas que la app escribe en el router (se ven en LuCI) |
 | ~~Versión mínima: soporte probado desde 24.10; 23.05 "puede funcionar"; retirar 22.03 cuando no haya más remedio. En 24.10 el ACL de LuCI no deja ver `service list`: saber si un servicio está en marcha por otro camino (p. ej. `rc list`) y deshacer UPnP si miniupnpd no arranca~~ | P0 | Hecho: tabla en el README; la pantalla de conexión pide 24.10 y Estado avisa con 22.03/23.05 o anteriores. UPnP usa `rc list` si no hay `service list`, y su prueba de VM ya no se salta en 24.10 |
 | ~~Permiso de red local de Android 17 (`ACCESS_LOCAL_NETWORK`, en tiempo de ejecución, para apps con `targetSdk` 37): sin él, Android corta toda conexión a IPs privadas (EPERM en UDP, TCP que no conecta), así que la app no llega al router en casa. Pedirlo antes de conectar y explicar para qué~~ | P0 | Hecho: pantalla antes de la app (dar permiso, ir a los ajustes si Android ya no pregunta, o seguir sin él), y los fallos de conexión lo explican. Probado en el emulador API 37 y en un teléfono con Android 17 |
@@ -524,8 +525,55 @@ marcha guiada. Cada uno se apoya en los anteriores.
   avisos de consumo (el consumo en sí va en el Hito 2, *Uso de la red*) y **notificaciones** (dispositivo nuevo, internet caído) por
   ntfy, UnifiedPush o FCM. Con el agente, el aviso de dispositivos nuevos deja de depender de abrir
   la app.
-- **Actualizar el firmware** desde la app (Attended SysUpgrade) conservando los paquetes, y volver a
-  instalar solo lo que borró la actualización (WireGuard, ddns…).
+- **Actualizar el firmware** desde la app (Attended SysUpgrade), en dos casos: (a) **subir a una
+  versión nueva** de OpenWrt cuando salga, y (b) **rehacer una imagen de la misma versión con los
+  paquetes al día** —la vía limpia (y la única segura) para refrescar `kernel`, `kmod-*`, `*-firmware`
+  y el propio `apk`: el **nivel C** de *Actualizaciones de paquetes*, que no deben tocarse sueltos—.
+  ASU conserva los paquetes instalados y la config; aun así, volver a instalar lo que la
+  actualización pudiera borrar (WireGuard, ddns…) y comprobar que el router vuelve.
+- **Actualizaciones de paquetes** desde la app, sin SSH ni línea de comandos: una pantalla que
+  **enseña qué paquetes tienen actualización** y deja al usuario **elegir cuáles aplicar** (como la
+  pestaña de actualizaciones de la página "Software" de LuCI, pero en lenguaje llano: qué es cada
+  uno y si es seguridad o mejora). Diseño afinado con el incidente del 2026-12-08 (GL-MT6000).
+  - *Qué está actualizable*: comparar `list-installed` con `list-available` (las dos ya las deja el
+    ACL de LuCI en `package-manager-call`/`opkg-call`; su `Usage` es
+    `{list-installed|list-available|update}`), sin ACL nuevo. `update` primero para refrescar listas.
+  - *Clasificar por riesgo en tres niveles.* `apk info -L`/`-r` (ficheros, dependencias inversas)
+    darían la señal fina (¿trae `init.d`/`kmod`?, ¿está debajo de uhttpd/rpcd/firewall?), pero el
+    ACL de LuCI **no** expone `apk info`: tendrá que salir de un **mapa interno por rol** (patrones
+    de nombre, genérico de OpenWrt, no de un router concreto) respaldado por el `{origin feed}` + la
+    arquitectura que ya vienen en la lista (`feeds/base/kernel/*`, `*-firmware`, `noarch` vs
+    compilado). Lo que no se reconozca → nivel B por defecto (cauto).
+    - **A — se ofrece normal** (hoja/UI): feed `luci`, o ficheros solo en `www/`, `usr/share/luci`,
+      `acl.d`, sin `init.d`/`kmod`. Casilla simple.
+    - **B — se ofrece con aviso fuerte y confirmación extra**: servicios y libs en el camino con el
+      que la app llega y manda al router —`uhttpd`, `rpcd`, la TLS de ese HTTPS
+      (`libmbedtls`/`libustream-*`), `firewall4`/`nftables`, `dnsmasq`/`odhcpd`, `netifd`,
+      `dropbear`, `libubox`/`ubus`—. Aviso: "no está probado y podría dejarte sin acceso al router".
+      Cada uno por `applySafely`.
+    - **C — bloqueado, no es casilla**: `kernel`, `kmod-*`, `apk-tools`/`apk-*`, `base-files`,
+      `libc`/`musl`, `busybox`, `procd`. Se muestran con su motivo y se derivan a *Actualizar el
+      firmware*.
+  - *Los `*-firmware` (blobs de periférico: `eip197-*`, `mt7986-wo-firmware`…) son un caso aparte*:
+    los instala el gestor de paquetes como cualquier otro (no necesitan sysupgrade), pero van
+    **emparejados con sus `kmod-*`**, así que se tratan como B (aviso), no como A.
+  - *El nivel C sin versión nueva.* El kernel/base/apk se actualizan con la **siguiente versión** de
+    OpenWrt por sysupgrade; mientras no haya release más nueva (p. ej. el router ya en la última,
+    25.12.6), se dejan como están. Attended SysUpgrade puede además **rehacer una imagen de la misma
+    versión** incorporando los paquetes al día (su `attendedsysupgrade-common` ya lo contempla), que
+    es la vía limpia si de verdad hace falta refrescar kernel/kmod/firmware.
+  - *Una actualización de paquete no se deshace sola* (a diferencia de un ajuste UCI):
+    `applySafely` (`parental/SafeApply.kt`)
+    detecta "el router dejó de responder" pero no devuelve el binario viejo. Para el nivel B,
+    activar `--cache-packages` de apk para guardar copia del `.apk` anterior y poder ofrecer
+    "reinstalar la versión de antes"; el aviso tiene que ser real. Para C no hay recuperación desde
+    la app → sysupgrade.
+  - *No dar la lata.* Dentro de una misma versión el feed se recompila y sube revisiones (`-rN`,
+    `~hash` de luci) sin novedad real; destacar las de **seguridad** y no empujar a "actualizar
+    todo".
+  - Reutiliza `package-manager-call` (apk, 25.12) y `opkg-call` (opkg, 24.10). Prueba de VM
+    (`*VmTest`) contra 24.10, 25.12 y snapshot, incluido el caso de un paquete cuya actualización
+    deja config `.apk-new`/`-opkg` (preservar la del usuario).
 - **Control parental:** un perfil "todos los dispositivos" para filtrar toda la red, y reportes.
 - **Acceso remoto por servidor intermedio** (`relay/`), que sustituirá a WireGuard: sin instalar
   nada en el router (WireGuard necesita paquetes que no todos los routers pueden tener) y sin
