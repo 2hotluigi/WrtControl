@@ -83,6 +83,9 @@ private suspend fun UbusCaller.etherwake(args: List<String>): Int {
         null
     } catch (_: UbusException.Status) {
         null
+    } catch (_: UbusException.Protocol) {
+        // 24.10: rpcd contesta "Object not found" como error de JSON-RPC.
+        null
     }
     if (viaLuci != null) return viaLuci["code"]?.toString()?.toIntOrNull() ?: -1
     return exec(ETHERWAKE, args).code

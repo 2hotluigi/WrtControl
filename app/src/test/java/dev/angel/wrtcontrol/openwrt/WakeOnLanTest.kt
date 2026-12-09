@@ -3,6 +3,7 @@ package dev.angel.wrtcontrol.openwrt
 import dev.angel.wrtcontrol.UserFacingException
 import dev.angel.wrtcontrol.ubus.Credentials
 import dev.angel.wrtcontrol.ubus.FakeRouter
+import dev.angel.wrtcontrol.ubus.Reply
 import dev.angel.wrtcontrol.ubus.ok
 import dev.angel.wrtcontrol.ubus.status
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -27,7 +28,8 @@ class WakeOnLanTest {
         val router = FakeRouter { call ->
             when (call.name) {
                 "session.login" -> ok("""{"ubus_rpc_session":"s1","timeout":300,"expires":300}""")
-                "luci.wol.exec" -> if (!luciWol) status(3) else {
+                // Como rpcd en 24.10, sin el objeto: error de JSON-RPC, no un estado de ubus.
+                "luci.wol.exec" -> if (!luciWol) Reply.Result("""{"error":{"code":-32000,"message":"Object not found"}}""") else {
                     calls += "luci.wol " + call.args["name"]!!.jsonPrimitive.content + " " +
                         call.args["args"]!!.jsonArray.joinToString(" ") { it.jsonPrimitive.content }
                     ok("""{"stdout":"","stderr":"","code":$code}""")
