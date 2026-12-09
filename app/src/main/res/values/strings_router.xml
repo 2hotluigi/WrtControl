@@ -19,4 +19,11 @@
     <string name="report_busy">Preparando el informe…</string>
     <string name="report_share_subject">Informe de router de WrtControl</string>
     <string name="report_error_leak">No se pudo quitar todo lo personal del informe, así que no se comparte. Avisa del problema sin adjuntarlo.</string>
+    <string name="lights_title">Luces del router</string>
+    <string name="lights_on">Encendidas</string>
+    <string name="lights_off">Apagadas</string>
+    <string name="lights_footer">Apágalas si molestan de noche, por ejemplo en un dormitorio. El router funciona igual; solo dejan de verse. Al encenderlas vuelven a hacer lo de antes.</string>
+    <string name="lights_busy_off">Apagando las luces del router…</string>
+    <string name="lights_busy_on">Encendiendo las luces del router…</string>
+    <string name="lights_error_not_applied">El router dejó de contestar al cambiar las luces, así que se dejó como estaba.</string>
 </resources>

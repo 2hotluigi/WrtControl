@@ -57,6 +57,9 @@ class OpenWrtApi(
     /** Con quién habla cada aparato de casa ahora mismo: una foto de los flujos vivos (ver Flows.kt). */
     val flows = FlowsApi(ubus)
 
+    /** Las luces del router: apagarlas de noche (escribe en system). */
+    val leds = LedsApi(ubus, writeLock)
+
     /** Reiniciarlo y restablecerlo de fábrica (solo cuando el usuario lo confirma). */
     val power = RouterPower(ubus)
 

@@ -457,6 +457,21 @@ Nada de esto toca el router, salvo poner la contraseña si el usuario quiere. Qu
 apunta en el teléfono, por dirección del router: no se repite al volver a entrar, y quien ya usaba
 la app con ese router no la ve.
 
+## Luces del router: qué hace en el router
+
+Lo mismo que la página de LEDs de LuCI (`luci-mod-system`): `luci getLEDs` dice qué luces hay
+(`/sys/class/leds`) y las secciones `led` de `/etc/config/system` dicen qué hace cada una.
+
+- **Apagarlas:** una sección `wrtc_led_N` por luz, sin disparador (`trigger none`) y a 0
+  (`default 0`), y `/etc/init.d/led start`. Ese script carga las secciones en orden, así que las de
+  la app, que van después, mandan sobre las del router, que no se tocan.
+- **Encenderlas:** se quitan las `wrtc_led_N` y se vuelve a arrancar el script. Al empezar, restaura
+  lo que guardó en `/var/run/led.state` de cada luz antes de tocarla (su disparador y su brillo), y
+  después vuelve a cargar las secciones del router: cada luz hace lo de antes, también las que no
+  tienen sección y siguen lo que les pone el kernel.
+- Va por `applySafely`, aunque no puede dejar a nadie sin internet: basta con que el router siga
+  contestando. Apagadas siguen apagadas al reiniciar, porque las secciones se quedan.
+
 ## Reiniciar y restablecer: qué hace en el router
 
 En Ajustes, con los mismos permisos que LuCI (`openwrt/RouterPower.kt`). Son lo único que deja la
