@@ -19,4 +19,11 @@
     <string name="report_busy">Preparing the report…</string>
     <string name="report_share_subject">WrtControl router report</string>
     <string name="report_error_leak">Not everything personal could be removed from the report, so it won\'t be shared. Report the problem without attaching it.</string>
+    <string name="lights_title">Router lights</string>
+    <string name="lights_on">On</string>
+    <string name="lights_off">Off</string>
+    <string name="lights_footer">Turn them off if they bother you at night, in a bedroom for example. The router works the same; they just stop showing. Turned back on, they go back to what they did before.</string>
+    <string name="lights_busy_off">Turning off the router lights…</string>
+    <string name="lights_busy_on">Turning on the router lights…</string>
+    <string name="lights_error_not_applied">The router stopped answering when the lights were changed, so it was left as it was.</string>
 </resources>

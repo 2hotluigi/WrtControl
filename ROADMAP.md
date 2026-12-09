@@ -345,8 +345,14 @@ marcha guiada. Cada uno se apoya en los anteriores.
     (opcional) con `luci.dashboard.temperature`, y únicamente en snapshot: en 24.10 y 25.12 no está.
     Sin instalar nada no se puede: esperar a que llegue a una versión estable y leerla de ahí si
     está, o hacerlo con el agente (Hito 3). La carga ya sale en Router.
-  - *Luz del router:* apagarla o atenuarla ("modo noche"), con las secciones `led` de
-    `/etc/config/system`, que el ACL de LuCI ya deja escribir.
+  - ~~*Luz del router:* apagarla o atenuarla ("modo noche"), con las secciones `led` de
+    `/etc/config/system`, que el ACL de LuCI ya deja escribir.~~
+    Hecho: "Luces del router" en Ajustes, un interruptor que las apaga todas (`openwrt/Leds.kt`:
+    una sección `wrtc_led_N` por luz y `/etc/init.d/led start`, que al encenderlas restaura lo de
+    antes desde `/var/run/led.state`). Atenuarlas no: casi ninguna luz tiene más de un nivel de
+    brillo. Probado con `LedsTest` (contra el router simulado), la captura `ajustes` y
+    `LedsVmTest` (el ACL deja ver las luces y escribir `system`; apagarlas de verdad, solo con
+    `WRTCONTROL_VM_LEDS=1`, porque la VM no tiene luces). Falta verlo en un router con luces.
 - **Centro de seguridad:** contraseña del router, servicios abiertos hacia la WAN, puertos abiertos
   por UPnP, firmware antiguo, reglas activas. Una puntuación y acciones de un toque.
 - **Funciones por resultado** en lugar de paquetes: "Entrar desde fuera de casa" (WireGuard),

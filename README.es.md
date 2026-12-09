@@ -80,6 +80,8 @@ deshace solo si algo sale mal. Para empezar no hay que instalar nada en el route
   abriendo con la cámara el código del servidor. En casa la app habla con el router directamente;
   fuera, por el servidor. Las dos por HTTPS con el certificado del router fijado: el servidor no ve
   el contenido.
+- **Luces del router.** Apagarlas de noche (en un dormitorio, por ejemplo) y volver a encenderlas,
+  y que hagan lo de antes.
 - **Reiniciar y restablecer.** Reiniciar el router y esperar a que vuelva, o dejarlo como salió de
   fábrica, cada uno con su confirmación y explicando qué va a pasar.
 

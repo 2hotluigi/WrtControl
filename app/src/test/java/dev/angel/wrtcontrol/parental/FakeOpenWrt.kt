@@ -160,7 +160,7 @@ class FakeOpenWrt(
         (committed[section]?.get(key) as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty()
 
     private fun configOf(type: String) = when (type) {
-        "system" -> "system"
+        "system", "led" -> "system"
         "dnsmasq", "dhcp", "host", "odhcpd", "cname", "hostrecord" -> "dhcp"
         "uhttpd" -> "uhttpd"
         "dropbear" -> "dropbear"

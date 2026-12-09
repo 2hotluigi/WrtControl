@@ -16,6 +16,7 @@ import dev.angel.wrtcontrol.openwrt.InstalledPackages
 import dev.angel.wrtcontrol.openwrt.NetInterface
 import dev.angel.wrtcontrol.openwrt.OpenWrtApi
 import dev.angel.wrtcontrol.openwrt.Recorder
+import dev.angel.wrtcontrol.openwrt.RouterLights
 import dev.angel.wrtcontrol.openwrt.SystemInfo
 import dev.angel.wrtcontrol.openwrt.UsageHistory
 import dev.angel.wrtcontrol.openwrt.WanLink
@@ -227,6 +228,9 @@ class RouterMonitor(
 
     /** Acceso remoto, DNS dinámico, SQM y UPnP. */
     val addons: Feed<AddonsState> = feed { router.use { it.addons.state() } }
+
+    /** Las luces del router y si las apagó la app. */
+    val lights: Feed<RouterLights> = feed { router.use { it.leds.read() } }
 
     /** Los paquetes instalados. Pesa cientos de KB: se mira de tarde en tarde. */
     val packages: Feed<PackageListing> = feed { router.use { PackageListing(it.addons.packages()) } }

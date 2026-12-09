@@ -6,6 +6,9 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+### Añadido
+- En Ajustes, "Luces del router": apagarlas de noche y volver a encenderlas como estaban.
+
 ### Cambiado
 - Al pausar o bloquear internet, o al cambiar los aparatos de una persona, el aviso de "Aplicando…"
   se queda flotando arriba aunque hayas bajado por la pantalla, para que se vea que el cambio está
