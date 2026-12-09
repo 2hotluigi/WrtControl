@@ -633,6 +633,12 @@ tuviera); el Wi-Fi de casa todavía no tiene su QR.
 
 Tocando un aparato se le pone nombre, se le fija la dirección y se dice de quién es.
 
+- **Encenderlo** (Wake-on-LAN) con `luci-app-wol` (unos 20 KB con `etherwake`), que la ficha ofrece
+  instalar si falta y el gestor de paquetes lo deja. Sale si el aparato no está en línea. Manda
+  `etherwake -i <puente de casa> <MAC>`: en 25.12 por `luci.wol exec` y en 24.10, que no tiene ese
+  objeto, por `file exec` de `/usr/bin/etherwake`, los dos en el ACL del paquete. No cambia nada
+  en el router.
+
 - **Dónde se guarda.** En las secciones `host` de `/etc/config/dhcp`, las "concesiones estáticas"
   de LuCI: lo ven todos los teléfonos con la app. Las que crea la app se llaman `host_<mac>` (no
   `wrtc_…`: esas son del control parental, que borra las que no reconoce).

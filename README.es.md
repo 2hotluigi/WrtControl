@@ -56,7 +56,8 @@ deshace solo si algo sale mal. Para empezar no hay que instalar nada en el route
   conectados y qué pide tu atención.
 - **Dispositivos con identidad.** Fabricante por la MAC (sin conexión, sin consultar a nadie),
   nombres que tú eliges (guardados en el router), aviso de MAC privada, dirección fija, de quién
-  es y si está en línea. Pausar o bloquear cualquier aparato suelto.
+  es y si está en línea. Pausar o bloquear cualquier aparato suelto, o encender un ordenador desde
+  el router (Wake-on-LAN).
 - **Familia.** Un perfil por persona con pausas al momento, horarios con tiempo extra, filtros de
   contenido (adultos, estricto, servicios y sitios bloqueados), búsqueda segura, YouTube
   restringido y protección contra los trucos habituales: DNS cifrado, otros servidores DNS,

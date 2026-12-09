@@ -63,6 +63,9 @@ internal val DEVICE_USAGE_REFRESH = 1.minutes
 /** Con quién habla cada aparato: son las conexiones abiertas ahora, así que se mira a menudo. */
 internal val FLOWS_REFRESH = 5.seconds
 
+/** Los paquetes instalados (para saber si se puede encender un equipo): pesan, y casi nunca cambian. */
+internal val PACKAGES_REFRESH = 5.minutes
+
 /** La pestaña Dispositivos: quién hay en casa. Tocar uno abre su ficha ([onOpen], con su MAC). */
 @Composable
 fun DevicesScreen(onOpen: (String) -> Unit) {
