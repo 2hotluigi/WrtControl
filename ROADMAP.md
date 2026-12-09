@@ -230,6 +230,14 @@ marcha guiada. Cada uno se apoya en los anteriores.
   bloquearlo, zona horaria y contraseña del router. Lo que se enseña lo calcula la app con lo que
   ya leyó; falta que salga del plan real del router (el diff de UCI) y usarla en el Wi-Fi, donde
   el aviso es que el teléfono se desconecta.
+- **"Aplicando…" que se vea sin hacer scroll:** hoy `ApplyingBanner` sale solo arriba del todo de la
+  pantalla. Al bloquear o pausar el internet, o al cambiar las reglas de los dispositivos de un
+  perfil, quien está más abajo en la lista no ve que el cambio está en marcha hasta que sube, y
+  parece que no ha pasado nada (o que la app se ha colgado). Enseñar esa misma tarjeta flotando
+  (overlay) mientras dure el cambio, visible en cualquier posición del scroll, con las mismas fases
+  (aplicar, comprobar, confirmar, deshacer) y sin tapar los botones que haya debajo. Hacerlo una
+  vez en el componente, no pantalla a pantalla, para que valga igual en Familia, Seguridad,
+  Dispositivos y Funciones del router. Probar con captura (Roborazzi) con la lista desplazada.
 - ~~**Detección de capacidades:** objetos de ubus, ACL, paquetes, radios, RAM y flash. Cada función se
   muestra como disponible, "se instalará" o no compatible.~~
   Hecho: `Capabilities`, con los permisos de la sesión (los devuelve el login de rpcd), los objetos
