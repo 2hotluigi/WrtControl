@@ -148,6 +148,16 @@
     <string name="devices_kind_other">Other</string>
     <string name="device_gone">This device is no longer on the network.</string>
     <string name="device_stat_month">This month</string>
+    <string name="device_flows_title">What it\'s talking to now</string>
+    <string name="device_flows_detail">%1$s · port %2$d</string>
+    <plurals name="device_flows_connections">
+        <item quantity="one">%1$d connection</item>
+        <item quantity="other">%1$d connections</item>
+    </plurals>
+    <string name="device_flows_none">It isn\'t talking to anything outside right now.</string>
+    <string name="device_flows_not_allowed">This router won\'t let the app see what it talks to.</string>
+    <string name="device_flows_not_allowed_footer">Seeing this needs LuCI\'s status page on the router (luci-mod-status). Without it, the app can\'t read the open connections.</string>
+    <string name="device_flows_footer">These are the connections open right now, not a count of what it uses: whatever starts and ends between two looks won\'t show up. If the device encrypts its own DNS, only addresses show here.</string>
     <string name="device_section_details">Details</string>
     <string name="device_row_name">Name</string>
     <string name="device_row_person">Person</string>

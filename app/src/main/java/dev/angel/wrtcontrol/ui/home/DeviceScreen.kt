@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -36,6 +37,8 @@ import dev.angel.wrtcontrol.openwrt.Device
 import dev.angel.wrtcontrol.openwrt.DeviceIdentity
 import dev.angel.wrtcontrol.openwrt.DeviceRecorder
 import dev.angel.wrtcontrol.openwrt.DeviceUsage
+import dev.angel.wrtcontrol.openwrt.FlowReading
+import dev.angel.wrtcontrol.openwrt.FlowTarget
 import dev.angel.wrtcontrol.openwrt.Presence
 import dev.angel.wrtcontrol.openwrt.identify
 import dev.angel.wrtcontrol.openwrt.remembered
@@ -64,6 +67,9 @@ import dev.angel.wrtcontrol.ui.parental.phoneAddresses
 import dev.angel.wrtcontrol.ui.rememberVendors
 import dev.angel.wrtcontrol.ui.watchAsState
 
+/** Como mucho, cuántos destinos se enseñan de un aparato: los de más tráfico. */
+private const val TARGETS_SHOWN = 10
+
 /** Los ratos sin internet que se ofrecen, con su nombre corto. */
 private val PAUSE_MINUTES = listOf(30L to R.string.device_pause_30, 60L to R.string.device_pause_60, 120L to R.string.device_pause_120)
 
@@ -75,6 +81,7 @@ fun DeviceScreen(address: String, mac: String) {
     val state by repo.monitor.devices.watchAsState(DEVICES_REFRESH)
     val parental by repo.monitor.parental.watchAsState(PROFILES_REFRESH)
     val usage by repo.monitor.deviceUsage.watchAsState(DEVICE_USAGE_REFRESH)
+    val flows by repo.monitor.flows.watchAsState(FLOWS_REFRESH)
     val vendors = rememberVendors()
     val locked = LocalAppLocked.current
     val context = LocalContext.current
@@ -104,6 +111,7 @@ fun DeviceScreen(address: String, mac: String) {
             usage = (usage.data as? DeviceRecorder.Ready)?.takeIf { it.monthly }?.let { ready ->
                 ready.devices.firstOrNull { it.mac == device.mac.uppercase() } ?: DeviceUsage(device.mac, 0, 0)
             },
+            flows = flows.data,
             // Con el control parental a la vista y sin ser este teléfono: a sí mismo no se corta.
             internet = pauses?.takeIf { canAssign && !thisPhone }?.let { p ->
                 InternetControl(
@@ -125,9 +133,9 @@ fun DeviceScreen(address: String, mac: String) {
 }
 
 /**
- * La ficha con lo ya leído: cómo está, lo que ha gastado este mes, su internet y sus datos. El
- * nombre y la persona se cambian desde su fila; la dirección fija, con su interruptor. Cada cambio
- * se guarda al momento ([onSave]).
+ * La ficha con lo ya leído: cómo está, lo que ha gastado este mes, con qué habla ahora, su internet
+ * y sus datos. El nombre y la persona se cambian desde su fila; la dirección fija, con su
+ * interruptor. Cada cambio se guarda al momento ([onSave]).
  */
 @Composable
 fun DeviceDetail(
@@ -138,6 +146,7 @@ fun DeviceDetail(
     progress: ChangeProgress?,
     error: String?,
     usage: DeviceUsage?,
+    flows: FlowReading? = null,
     internet: InternetControl?,
     thisPhone: Boolean,
     enabled: Boolean = true,
@@ -159,6 +168,7 @@ fun DeviceDetail(
         Banners(error, progress)
         Header(device, identity, owner?.name)
         usage?.let { UsageStats(it) }
+        TalkingTo(flows, device.mac)
         if (internet != null || thisPhone) InternetSection(internet, free)
         Details(
             device,
@@ -209,6 +219,49 @@ private fun UsageStats(usage: DeviceUsage) {
             Stat(stringResource(R.string.usage_sent), formatBytes(usage.sentBytes)),
         ),
         Modifier.testTag("device-usage"),
+    )
+}
+
+/**
+ * Con qué habla ahora: los destinos de fuera de este aparato, de más tráfico a menos. Es la foto de
+ * las conexiones abiertas en este momento (ver Flows.kt), así que el pie lo dice: no es una cuenta
+ * de lo que gasta, y lo que empieza y acaba entre dos miradas no sale.
+ */
+@Composable
+private fun TalkingTo(reading: FlowReading?, mac: String) {
+    // Todavía no se ha leído: ni lista ni aviso, que no parpadee al abrir la ficha.
+    if (reading == null) return
+    Column {
+        SectionHeader(stringResource(R.string.device_flows_title))
+        GroupCard(Modifier.testTag("device-flows")) {
+            when (reading) {
+                FlowReading.NotAllowed -> GroupRow(stringResource(R.string.device_flows_not_allowed), divider = false)
+                is FlowReading.Ready -> {
+                    val targets = reading.devices.firstOrNull { it.mac == mac }?.targets.orEmpty().take(TARGETS_SHOWN)
+                    if (targets.isEmpty()) {
+                        GroupRow(stringResource(R.string.device_flows_none), divider = false)
+                    } else {
+                        targets.forEachIndexed { index, target -> TargetRow(target, divider = index < targets.lastIndex) }
+                    }
+                }
+            }
+        }
+        val footer = if (reading is FlowReading.NotAllowed) R.string.device_flows_not_allowed_footer else R.string.device_flows_footer
+        GroupFooter(stringResource(footer), Modifier.padding(top = 6.dp))
+    }
+}
+
+/** Un destino: su nombre (o su dirección), el protocolo y el puerto, y lo que llevan intercambiado. */
+@Composable
+private fun TargetRow(target: FlowTarget, divider: Boolean) {
+    val detail = stringResource(R.string.device_flows_detail, target.protocol, target.port)
+    val connections = pluralStringResource(R.plurals.device_flows_connections, target.flows, target.flows)
+    GroupRow(
+        target.name ?: target.address,
+        value = formatBytes(target.totalBytes),
+        // Con nombre, la dirección va debajo: es lo que hace falta para seguirle la pista.
+        supporting = listOfNotNull(target.name?.let { target.address }, detail, connections).joinToString(" · "),
+        divider = divider,
     )
 }
 
