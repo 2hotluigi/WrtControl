@@ -1,10 +1,13 @@
 package dev.angel.wrtcontrol.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +43,7 @@ import dev.angel.wrtcontrol.ui.ApplyingBanner
 import dev.angel.wrtcontrol.ui.ChangeProgress
 import dev.angel.wrtcontrol.ui.ChangeRunner
 import dev.angel.wrtcontrol.ui.ErrorBanner
+import dev.angel.wrtcontrol.ui.FloatingApplying
 import dev.angel.wrtcontrol.ui.LoadableContent
 import dev.angel.wrtcontrol.ui.LocalAppLocked
 import dev.angel.wrtcontrol.ui.LocalChartColors
@@ -149,26 +153,46 @@ fun UsageContent(
     deviceNames: Map<String, String> = emptyMap(),
     flows: FlowReading? = null,
 ) {
-    LoadableContent(state) { data, error ->
-        LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(CardGap),
-        ) {
-            actions.progress?.let { item { ApplyingBanner(it) } }
-            actions.error?.let { item { ErrorBanner(it) } }
-            if (error != null) item { ErrorBanner(stringResource(R.string.common_stale_data, error)) }
-            val recorder = data.recorder
-            if (recorder is Recorder.Ready) item { History(recorder.history, period, onPeriod) }
-            val perDevice = data.devices
-            if (perDevice is DeviceRecorder.Ready) item { DevicesUsageCard(perDevice, deviceNames) }
-            // Sin permiso para leerlos, la sección no sale: la ficha de cada aparato ya lo explica.
-            val house = (flows as? FlowReading.Ready)?.let { houseTargets(it.devices) }.orEmpty()
-            if (house.isNotEmpty()) item { HouseFlows(house) }
-            item { SinceBoot(data.sinceBoot) }
-            if (recorder != null && recorder !is Recorder.Ready) item { RecorderCard(recorder, actions) }
-            val offerDevices = perDevice != null && (perDevice !is DeviceRecorder.Ready || perDevice.missesIpv6)
-            if (offerDevices) item { DeviceRecorderCard(perDevice, actions) }
+    val list = rememberLazyListState()
+    Box {
+        LoadableContent(state) { data, error ->
+            UsageList(data, error, list, period, onPeriod, actions, deviceNames, flows)
         }
+        FloatingApplying(actions.progress, list)
+    }
+}
+
+@Composable
+@Suppress("LongParameterList")
+private fun UsageList(
+    data: UsageState,
+    error: String?,
+    list: LazyListState,
+    period: UsagePeriod,
+    onPeriod: (UsagePeriod) -> Unit,
+    actions: RecorderActions,
+    deviceNames: Map<String, String>,
+    flows: FlowReading?,
+) {
+    LazyColumn(
+        state = list,
+        contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(CardGap),
+    ) {
+        actions.progress?.let { item { ApplyingBanner(it) } }
+        actions.error?.let { item { ErrorBanner(it) } }
+        if (error != null) item { ErrorBanner(stringResource(R.string.common_stale_data, error)) }
+        val recorder = data.recorder
+        if (recorder is Recorder.Ready) item { History(recorder.history, period, onPeriod) }
+        val perDevice = data.devices
+        if (perDevice is DeviceRecorder.Ready) item { DevicesUsageCard(perDevice, deviceNames) }
+        // Sin permiso para leerlos, la sección no sale: la ficha de cada aparato ya lo explica.
+        val house = (flows as? FlowReading.Ready)?.let { houseTargets(it.devices) }.orEmpty()
+        if (house.isNotEmpty()) item { HouseFlows(house) }
+        item { SinceBoot(data.sinceBoot) }
+        if (recorder != null && recorder !is Recorder.Ready) item { RecorderCard(recorder, actions) }
+        val offerDevices = perDevice != null && (perDevice !is DeviceRecorder.Ready || perDevice.missesIpv6)
+        if (offerDevices) item { DeviceRecorderCard(perDevice, actions) }
     }
 }
 

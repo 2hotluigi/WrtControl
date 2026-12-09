@@ -230,14 +230,21 @@ marcha guiada. Cada uno se apoya en los anteriores.
   bloquearlo, zona horaria y contraseña del router. Lo que se enseña lo calcula la app con lo que
   ya leyó; falta que salga del plan real del router (el diff de UCI) y usarla en el Wi-Fi, donde
   el aviso es que el teléfono se desconecta.
-- **"Aplicando…" que se vea sin hacer scroll:** hoy `ApplyingBanner` sale solo arriba del todo de la
+- ~~**"Aplicando…" que se vea sin hacer scroll:** hoy `ApplyingBanner` sale solo arriba del todo de la
   pantalla. Al bloquear o pausar el internet, o al cambiar las reglas de los dispositivos de un
   perfil, quien está más abajo en la lista no ve que el cambio está en marcha hasta que sube, y
   parece que no ha pasado nada (o que la app se ha colgado). Enseñar esa misma tarjeta flotando
   (overlay) mientras dure el cambio, visible en cualquier posición del scroll, con las mismas fases
   (aplicar, comprobar, confirmar, deshacer) y sin tapar los botones que haya debajo. Hacerlo una
   vez en el componente, no pantalla a pantalla, para que valga igual en Familia, Seguridad,
-  Dispositivos y Funciones del router. Probar con captura (Roborazzi) con la lista desplazada.
+  Dispositivos y Funciones del router. Probar con captura (Roborazzi) con la lista desplazada.~~
+  Hecho: `FloatingApplying` (`ui/Applying.kt`) enseña la misma tarjeta, con sombra, arriba de la
+  pantalla en cuanto la lista deja de enseñar su principio, y se va al acabar el cambio. Está en
+  Familia, Seguridad, el editor de perfiles, la ficha de un aparato, Funciones del router y Uso de
+  internet; el Wi-Fi no, porque allí el aviso va junto al botón de guardar. Tapa lo de arriba solo
+  mientras dura el cambio, cuando los controles ya están desactivados. Probado con
+  `FloatingApplyingTest` (no flota arriba del todo, flota al desplazar y se va al acabar) y la
+  captura `aplicando-flotante`.
 - ~~**Detección de capacidades:** objetos de ubus, ACL, paquetes, radios, RAM y flash. Cada función se
   muestra como disponible, "se instalará" o no compatible.~~
   Hecho: `Capabilities`, con los permisos de la sesión (los devuelve el login de rpcd), los objetos

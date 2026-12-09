@@ -6,6 +6,11 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+### Cambiado
+- Al pausar o bloquear internet, o al cambiar los aparatos de una persona, el aviso de "Aplicando…"
+  se queda flotando arriba aunque hayas bajado por la pantalla, para que se vea que el cambio está
+  en marcha.
+
 ## [0.8.2]
 
 Ver con qué habla toda la casa a la vez.

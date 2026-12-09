@@ -49,6 +49,7 @@ import dev.angel.wrtcontrol.ui.ApplyingBanner
 import dev.angel.wrtcontrol.ui.ChangePreviewHost
 import dev.angel.wrtcontrol.ui.ChangeProgress
 import dev.angel.wrtcontrol.ui.ErrorBanner
+import dev.angel.wrtcontrol.ui.FloatingApplying
 import dev.angel.wrtcontrol.ui.LoadableContent
 import dev.angel.wrtcontrol.ui.LocalAppLocked
 import dev.angel.wrtcontrol.ui.LocalRepository
@@ -161,25 +162,29 @@ fun DeviceDetail(
     // Cada cambio deja lo demás como está.
     val current = DeviceChange(label = device.label, fixedIp = device.fixedIp)
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(CardGap),
-    ) {
-        Banners(error, progress)
-        Header(device, identity, owner?.name)
-        usage?.let { UsageStats(it) }
-        TalkingTo(flows, device.mac)
-        if (internet != null || thisPhone) InternetSection(internet, free)
-        Details(
-            device,
-            identity,
-            owner?.name,
-            address,
-            ownerRow = if (canAssign) profiles.isNotEmpty() else null,
-            onName = { if (free) editingName = true },
-            onOwner = { if (free) choosingOwner = true },
-        )
-        FixedAddress(device, address) { on -> if (free && address != null) onSave(current.copy(fixedIp = address.takeIf { on })) }
+    val scroll = rememberScrollState()
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(CardGap),
+        ) {
+            Banners(error, progress)
+            Header(device, identity, owner?.name)
+            usage?.let { UsageStats(it) }
+            TalkingTo(flows, device.mac)
+            if (internet != null || thisPhone) InternetSection(internet, free)
+            Details(
+                device,
+                identity,
+                owner?.name,
+                address,
+                ownerRow = if (canAssign) profiles.isNotEmpty() else null,
+                onName = { if (free) editingName = true },
+                onOwner = { if (free) choosingOwner = true },
+            )
+            FixedAddress(device, address) { on -> if (free && address != null) onSave(current.copy(fixedIp = address.takeIf { on })) }
+        }
+        FloatingApplying(progress, scroll)
     }
     EditDialogs(
         label = device.label.orEmpty(),

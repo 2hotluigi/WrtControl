@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -52,6 +53,7 @@ import dev.angel.wrtcontrol.text
 import dev.angel.wrtcontrol.ui.ApplyingBanner
 import dev.angel.wrtcontrol.ui.ChangePreviewHost
 import dev.angel.wrtcontrol.ui.ErrorBanner
+import dev.angel.wrtcontrol.ui.FloatingApplying
 import dev.angel.wrtcontrol.ui.LoadableContent
 import dev.angel.wrtcontrol.ui.LocalAppLocked
 import dev.angel.wrtcontrol.ui.LocalAppSettings
@@ -99,6 +101,7 @@ fun ParentalScreen(connection: Connection.SignedIn, section: ParentalSection) {
     var showAdmins by remember { mutableStateOf(false) }
     var askPassword by remember { mutableStateOf(false) }
 
+    val list = rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
         LoadableContent(state) { data, loadError ->
             val snapshot = data.snapshot
@@ -106,6 +109,7 @@ fun ParentalScreen(connection: Connection.SignedIn, section: ParentalSection) {
             val busy = vm.busy != null
 
             LazyColumn(
+                state = list,
                 contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(CardGap),
             ) {
@@ -310,6 +314,7 @@ fun ParentalScreen(connection: Connection.SignedIn, section: ParentalSection) {
                 }
             }
         }
+        FloatingApplying(vm.progress, list)
     }
 
     val data = state.data
