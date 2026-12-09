@@ -340,6 +340,11 @@ marcha guiada. Cada uno se apoya en los anteriores.
     carga). Falta avisar cuando la línea supera lo que la CPU puede moldear, y ofrecer entonces
     quitar SQM y activar la descarga.
   - *Temperatura y carga* en "Router → Detalles técnicos" (`thermal_zone`; 41 °C en la casa).
+    Mirado el 2026-12-09 en el código de LuCI: el ACL de serie no deja leer `/sys/class/thermal`
+    (ni `luci-base`, ni `luci-mod-status`, ni `luci-mod-system`). Solo la da `luci-mod-dashboard`
+    (opcional) con `luci.dashboard.temperature`, y únicamente en snapshot: en 24.10 y 25.12 no está.
+    Sin instalar nada no se puede: esperar a que llegue a una versión estable y leerla de ahí si
+    está, o hacerlo con el agente (Hito 3). La carga ya sale en Router.
   - *Luz del router:* apagarla o atenuarla ("modo noche"), con las secciones `led` de
     `/etc/config/system`, que el ACL de LuCI ya deja escribir.
 - **Centro de seguridad:** contraseña del router, servicios abiertos hacia la WAN, puertos abiertos
