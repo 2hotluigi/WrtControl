@@ -6,6 +6,10 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+## [0.8.1]
+
+Ver con qué habla cada aparato de casa, en su ficha.
+
 ### Añadido
 - En la ficha de cada aparato, "Con qué habla ahora": con qué direcciones de fuera está hablando en
   este momento, con su nombre cuando el router lo sabe, el puerto y lo que llevan intercambiado.
