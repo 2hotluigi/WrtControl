@@ -6,6 +6,10 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+## [0.8.2]
+
+Ver con qué habla toda la casa a la vez.
+
 ### Añadido
 - En Más → Uso de internet, "Con qué habla la casa": con qué direcciones están hablando ahora mismo
   todos los aparatos juntos, de más tráfico a menos, diciendo cuántos hablan con cada una. Para ver
