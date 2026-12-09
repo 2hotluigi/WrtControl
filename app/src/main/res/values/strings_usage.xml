@@ -11,6 +11,13 @@
     <string name="usage_unavailable_title">No se puede ver el consumo</string>
     <string name="usage_unavailable_body">El router no tiene salida a internet ahora mismo o no deja ver cuánto pasa por ella.</string>
     <string name="usage_history_title">Consumo</string>
+    <string name="usage_flows_title">Con qué habla la casa</string>
+    <string name="usage_flows_footer">Las conexiones abiertas ahora mismo, de todos los aparatos juntos. Para ver las de uno, entra en su ficha desde Dispositivos.</string>
+    <plurals name="usage_flows_devices">
+        <item quantity="one">%1$d aparato</item>
+        <item quantity="many">%1$d de aparatos</item>
+        <item quantity="other">%1$d aparatos</item>
+    </plurals>
     <string name="usage_period_day">24 h</string>
     <string name="usage_period_week">7 días</string>
     <string name="usage_period_month">30 días</string>

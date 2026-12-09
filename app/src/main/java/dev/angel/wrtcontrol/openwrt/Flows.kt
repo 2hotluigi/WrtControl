@@ -76,6 +76,46 @@ sealed interface FlowReading {
     data class Ready(val devices: List<DeviceFlows>) : FlowReading
 }
 
+/** Un destino visto desde toda la casa: lo que hablan con él todos los aparatos juntos. */
+data class HouseTarget(
+    val address: String,
+    val port: Int,
+    val protocol: String,
+    val totalBytes: Long,
+    val flows: Int,
+    /** Cuántos aparatos de casa están hablando con él ahora. */
+    val devices: Int,
+    val name: String? = null,
+)
+
+/** Como mucho, cuántos destinos se enseñan de toda la casa juntos. */
+const val HOUSE_TARGETS = 10
+
+/**
+ * Los destinos de toda la casa, de más tráfico a menos, juntando lo de cada aparato. La misma
+ * dirección y puerto desde dos aparatos es una sola fila, que dice cuántos son.
+ *
+ * Ojo: cada aparato trae como mucho sus [TARGETS_PER_DEVICE] destinos de más tráfico, así que esto
+ * es el top de lo que ya viene recortado, no la cuenta de toda la red.
+ */
+fun houseTargets(devices: List<DeviceFlows>, atMost: Int = HOUSE_TARGETS): List<HouseTarget> = devices
+    .flatMap { device -> device.targets.map { device.mac to it } }
+    .groupBy { (_, target) -> Triple(target.address, target.port, target.protocol) }
+    .map { (key, group) ->
+        val (address, port, protocol) = key
+        HouseTarget(
+            address = address,
+            port = port,
+            protocol = protocol,
+            totalBytes = group.sumOf { (_, target) -> target.totalBytes },
+            flows = group.sumOf { (_, target) -> target.flows },
+            devices = group.map { (mac, _) -> mac }.distinct().size,
+            name = group.firstNotNullOfOrNull { (_, target) -> target.name },
+        )
+    }
+    .sortedWith(compareByDescending<HouseTarget> { it.totalBytes }.thenByDescending { it.devices }.thenBy { it.address })
+    .take(atMost)
+
 /** Como mucho, cuántas direcciones se guardan de cada aparato: las de más tráfico. */
 const val TARGETS_PER_DEVICE = 20
 

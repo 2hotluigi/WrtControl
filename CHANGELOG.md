@@ -6,6 +6,11 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+### Añadido
+- En Más → Uso de internet, "Con qué habla la casa": con qué direcciones están hablando ahora mismo
+  todos los aparatos juntos, de más tráfico a menos, diciendo cuántos hablan con cada una. Para ver
+  las de un aparato en concreto, su ficha sigue teniendo las suyas.
+
 ## [0.8.1]
 
 Ver con qué habla cada aparato de casa, en su ficha.

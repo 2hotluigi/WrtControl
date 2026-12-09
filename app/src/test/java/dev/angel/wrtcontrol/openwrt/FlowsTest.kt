@@ -197,6 +197,55 @@ class FlowsTest {
         assertNull(target.name)
     }
 
+    @Test
+    fun `la casa junta el mismo destino de varios aparatos y dice cuantos son`() {
+        val flows = deviceFlows(
+            listOf(
+                entry("192.168.56.120", "192.0.2.10", bytes = 1000, packets = 10),
+                entry("192.168.56.121", "192.0.2.10", sport = 40002, bytes = 500, packets = 5),
+            ),
+            devices,
+            router,
+        )
+        val target = houseTargets(flows).single()
+        assertEquals("192.0.2.10", target.address)
+        assertEquals(1500L, target.totalBytes)
+        assertEquals(2, target.flows)
+        assertEquals(2, target.devices)
+    }
+
+    @Test
+    fun `la casa separa el mismo destino en puertos distintos`() {
+        val flows = deviceFlows(
+            listOf(
+                entry("192.168.56.120", "192.0.2.10", dport = 443),
+                entry("192.168.56.120", "192.0.2.10", dport = 853, sport = 40002),
+            ),
+            devices,
+            router,
+        )
+        assertEquals(listOf(443, 853), houseTargets(flows).map { it.port }.sorted())
+    }
+
+    @Test
+    fun `la casa ordena por trafico, recorta y conserva el nombre que alguien sepa`() {
+        val targets = listOf(
+            DeviceFlows(tele.mac, listOf(FlowTarget("192.0.2.1", 443, "tcp", 100, 1, 1))),
+            DeviceFlows(
+                telefono.mac,
+                listOf(
+                    FlowTarget("192.0.2.2", 443, "tcp", 900, 9, 1, name = "servidor.example"),
+                    FlowTarget("192.0.2.1", 443, "tcp", 50, 1, 1),
+                ),
+            ),
+        )
+        val house = houseTargets(targets, atMost = 1)
+        assertEquals("192.0.2.2", house.single().address)
+        assertEquals("servidor.example", house.single().name)
+        // Sin recortar, el otro destino junta lo de los dos aparatos.
+        assertEquals(150L, houseTargets(targets).first { it.address == "192.0.2.1" }.totalBytes)
+    }
+
     /** Un router que apunta lo que se le pide y contesta con [reply]. */
     private class Fake(private val reply: (String, JsonObject) -> JsonElement?) : UbusCaller {
         val calls = mutableListOf<String>()
