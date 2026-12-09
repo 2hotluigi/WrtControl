@@ -54,6 +54,9 @@ class OpenWrtApi(
     /** Lo que gasta cada aparato de casa (instala nlbwmon). */
     val deviceUsage = DeviceUsageApi(ubus, writeLock)
 
+    /** Con quién habla cada aparato de casa ahora mismo: una foto de los flujos vivos (ver Flows.kt). */
+    val flows = FlowsApi(ubus)
+
     /** Reiniciarlo y restablecerlo de fábrica (solo cuando el usuario lo confirma). */
     val power = RouterPower(ubus)
 
