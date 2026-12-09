@@ -12,6 +12,8 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
   en marcha.
 - Si el gestor de paquetes del router está roto, Funciones del router lo dice en vez de dar todas
   las funciones por no instaladas.
+- "Con qué habla ahora" y "Con qué habla la casa" avisan si el router tiene la descarga de flujos
+  por hardware, con la que las cifras de tráfico pueden quedarse cortas.
 
 ## [0.8.2]
 

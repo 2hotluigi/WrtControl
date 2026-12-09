@@ -188,7 +188,7 @@ private fun UsageList(
         if (perDevice is DeviceRecorder.Ready) item { DevicesUsageCard(perDevice, deviceNames) }
         // Sin permiso para leerlos, la sección no sale: la ficha de cada aparato ya lo explica.
         val house = (flows as? FlowReading.Ready)?.let { houseTargets(it.devices) }.orEmpty()
-        if (house.isNotEmpty()) item { HouseFlows(house) }
+        if (house.isNotEmpty()) item { HouseFlows(house, hardwareOffload = (flows as FlowReading.Ready).hardwareOffload) }
         item { SinceBoot(data.sinceBoot) }
         if (recorder != null && recorder !is Recorder.Ready) item { RecorderCard(recorder, actions) }
         val offerDevices = perDevice != null && (perDevice !is DeviceRecorder.Ready || perDevice.missesIpv6)
@@ -201,14 +201,21 @@ private fun UsageList(
  * (ver Flows.kt). La misma dirección desde varios aparatos es una fila, que dice cuántos son.
  */
 @Composable
-private fun HouseFlows(targets: List<HouseTarget>) {
+private fun HouseFlows(targets: List<HouseTarget>, hardwareOffload: Boolean) {
     Column {
         SectionHeader(stringResource(R.string.usage_flows_title))
         GroupCard(Modifier.testTag("usage-flows")) {
             targets.forEachIndexed { index, target -> HouseTargetRow(target, divider = index < targets.lastIndex) }
         }
         GroupFooter(stringResource(R.string.usage_flows_footer), Modifier.padding(top = 6.dp))
+        if (hardwareOffload) HardwareOffloadFooter()
     }
+}
+
+/** Con la descarga de flujos por hardware, lo que va por ella no lo cuenta la CPU: las cifras se quedan cortas. */
+@Composable
+internal fun HardwareOffloadFooter() {
+    GroupFooter(stringResource(R.string.flows_hardware_offload), Modifier.padding(top = 4.dp).testTag("flows-hw-offload"))
 }
 
 /** Un destino de la casa: su nombre (o su dirección), el protocolo, el puerto y cuántos hablan con él. */

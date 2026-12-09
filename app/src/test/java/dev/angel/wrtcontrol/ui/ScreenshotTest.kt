@@ -461,6 +461,31 @@ class ScreenshotTest {
         )
     }
 
+    /** La misma, con la descarga de flujos por hardware: avisa de que las cifras pueden quedarse cortas. */
+    @Test
+    fun `ficha de un dispositivo con descarga de flujos por hardware`() = both("ficha-dispositivo-flujos-hw") {
+        val vendors = (RuntimeEnvironment.getApplication() as WrtApp).vendors
+        val tv = Device("9C:29:76:00:00:07", "tele-de-la-sala", listOf("192.168.1.31"), emptyList(), LeaseState.Expires(40_000))
+            .copy(presence = Presence.Online)
+        val targets = listOf(
+            FlowTarget("192.0.2.10", 443, "tcp", 48L * MIB, 9_000, 3, name = "video.example"),
+            FlowTarget("198.51.100.5", 443, "udp", 6L * MIB, 1_200, 1),
+            FlowTarget("192.0.2.77", 853, "tcp", MIB / 8, 300, 5, name = "dns.example"),
+        )
+        DeviceDetail(
+            device = tv,
+            identity = identify(tv, vendors),
+            profiles = emptyList(),
+            canAssign = false,
+            progress = null,
+            error = null,
+            usage = null,
+            flows = FlowReading.Ready(listOf(DeviceFlows(tv.mac, targets)), hardwareOffload = true),
+            internet = InternetControl(status = null, onPause = {}, onResume = {}),
+            thisPhone = false,
+        )
+    }
+
     /**
      * La misma ficha en un router que no deja ver las conexiones: lo dice, en vez de enseñar una
      * lista vacía que parecería "no habla con nadie".

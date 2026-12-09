@@ -72,8 +72,13 @@ sealed interface FlowReading {
      */
     data object NotAllowed : FlowReading
 
-    /** Los aparatos que hablan con fuera, de más a menos tráfico. */
-    data class Ready(val devices: List<DeviceFlows>) : FlowReading
+    /**
+     * Los aparatos que hablan con fuera, de más a menos tráfico. [hardwareOffload]: el router tiene
+     * la descarga de flujos por hardware, y lo que va por ella no pasa por la CPU, así que los bytes
+     * de cada flujo pueden quedarse cortos (por software sí cuentan: fw4 crea la flowtable con
+     * `counter`).
+     */
+    data class Ready(val devices: List<DeviceFlows>, val hardwareOffload: Boolean = false) : FlowReading
 }
 
 /** Un destino visto desde toda la casa: lo que hablan con él todos los aparatos juntos. */

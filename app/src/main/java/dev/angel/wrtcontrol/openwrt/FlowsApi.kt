@@ -29,8 +29,15 @@ class FlowsApi internal constructor(private val ubus: UbusCaller) {
      */
     suspend fun read(devices: List<Device>, interfaces: List<NetInterface>): FlowReading {
         val list = optional { ubus.callAs<ConntrackList>("luci", "getConntrackList") } ?: return FlowReading.NotAllowed
-        return FlowReading.Ready(ubus.withNames(deviceFlows(list.result, devices, routerAddresses(interfaces))))
+        val flows = ubus.withNames(deviceFlows(list.result, devices, routerAddresses(interfaces)))
+        return FlowReading.Ready(flows, hardwareOffload = ubus.hardwareOffload())
     }
+}
+
+/** Si el cortafuegos tiene la descarga de flujos por hardware (que solo vale con la de software puesta). */
+internal suspend fun UbusCaller.hardwareOffload(): Boolean {
+    val defaults = optional { uciSections("firewall", "defaults") }.orEmpty()
+    return defaults.any { it.text("flow_offloading") == "1" && it.text("flow_offloading_hw") == "1" }
 }
 
 /** Les pone a las direcciones de más tráfico el nombre que sepa el DNS del router. */
