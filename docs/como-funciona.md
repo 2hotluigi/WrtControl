@@ -85,7 +85,8 @@ instala con un toque (`DeviceUsageApi`, ver `Nlbwmon.kt`):
   dos se quitan. Los nombres son los de Dispositivos. Los periodos guardados salen de
   `nlbwmon-action periods` (el día en que empieza cada uno) y lo de uno anterior, de
   `download -g mac,ip -t AAAA-MM-DD`: en "Quién gasta más" se puede elegir el de ahora o los dos
-  anteriores.
+  anteriores. Por su fecha solo se lee lo guardado en la flash, así que el de ahora se sigue
+  leyendo sin `-t` (lleva lo que hay en la RAM).
 - **Dónde guarda:** de serie en `/var/lib/nlbwmon`, en RAM, y una vez al día. A diferencia de
   vnStat, se cambia por UCI: la app pone `database_directory` en `/etc/wrtc_nlbwmon` y
   `commit_interval` en `1h` con `applySafely`, y el servicio se recarga solo. Al cambiarlo empieza

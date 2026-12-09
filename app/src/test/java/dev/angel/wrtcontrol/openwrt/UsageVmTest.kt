@@ -144,7 +144,9 @@ class UsageVmTest {
         val routerMacs = ssh("cat /sys/class/net/*/address").lines().map { it.trim().uppercase() }.toSet() - CLIENT_MAC
         assertTrue("el router no sale como un aparato: $devices", devices.none { it.mac in routerMacs })
 
-        // El periodo de ahora está entre los guardados, y pedirlo por su fecha da lo mismo.
+        // El periodo de ahora está entre los guardados y, una vez guardado en la flash (por su fecha
+        // solo se lee lo guardado: lo de la RAM va con el commit de cada hora), trae al cliente.
+        ssh("/usr/sbin/nlbw -c commit >/dev/null")
         val current = recorder.periods.firstOrNull()
         assertTrue("nlbwmon dice qué periodos tiene: ${recorder.periods}", current != null)
         val again = api.deviceUsage.period(current!!, api.interfaces())
