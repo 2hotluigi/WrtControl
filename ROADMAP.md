@@ -470,8 +470,12 @@ marcha guiada. Cada uno se apoya en los anteriores.
     conexiones, y un pie que dice que son las conexiones de este momento y no una cuenta del gasto.
     Si el router no lo deja ver, lo dice. Se mira cada 5 s (`FLOWS_REFRESH`) por el `Feed`
     `monitor.flows`. Capturas `ficha-dispositivo-flujos` y `ficha-dispositivo-sin-permiso`.
+    En Más → Uso de internet, "Con qué habla la casa": los diez destinos de más tráfico de todos los
+    aparatos juntos (`houseTargets`), donde la misma dirección desde varios es una fila que dice
+    cuántos son. Sin permiso para leerlos la sección no sale, que la ficha de cada aparato ya lo
+    explica. Captura `uso-de-internet-flujos`.
     Falta: el aviso de que con la descarga de flujos por hardware los contadores se quedan cortos
-    (como en *Descarga de flujos*), y una vista de toda la casa a la vez, no aparato por aparato.
+    (como en *Descarga de flujos*).
   - *softflowd* (`softflowd` 1.1.0, opcional y solo para routers con holgura): NetFlow/IPFIX de
     verdad, con **todos** los flujos y no solo los vivos, para tener historial sin depender de que
     la app esté abierta. Ocupa 0,3 MB con `libpcap1` (medido con `apk add --simulate` en 25.12.6

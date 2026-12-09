@@ -91,7 +91,9 @@ instala con un toque (`DeviceUsageApi`, ver `Nlbwmon.kt`):
 ### Con qué habla cada aparato
 
 En la ficha de un aparato, "Con qué habla ahora" enseña sus diez destinos de fuera con más tráfico
-(`FlowsApi`, ver `Flows.kt`). No hace falta instalar nada: sale de `luci getConntrackList`, que el
+(`FlowsApi`, ver `Flows.kt`); en Más → Uso de internet, "Con qué habla la casa" enseña los de todos
+los aparatos juntos (`houseTargets`), donde la misma dirección desde varios es una sola fila que
+dice cuántos son. No hace falta instalar nada: sale de `luci getConntrackList`, que el
 ACL de la página de estado de LuCI (`luci-mod-status`) ya permite, más `network.rrdns lookup` para
 los nombres al revés y los aparatos que ya conoce Dispositivos. Se mira cada 5 segundos.
 

@@ -11,6 +11,12 @@
     <string name="usage_unavailable_title">Usage can\'t be shown</string>
     <string name="usage_unavailable_body">The router has no internet connection right now, or it doesn\'t let the app see how much goes through it.</string>
     <string name="usage_history_title">Usage</string>
+    <string name="usage_flows_title">What your home is talking to</string>
+    <string name="usage_flows_footer">The connections open right now, across every device. To see one device\'s own, open it from Devices.</string>
+    <plurals name="usage_flows_devices">
+        <item quantity="one">%1$d device</item>
+        <item quantity="other">%1$d devices</item>
+    </plurals>
     <string name="usage_period_day">24 h</string>
     <string name="usage_period_week">7 days</string>
     <string name="usage_period_month">30 days</string>

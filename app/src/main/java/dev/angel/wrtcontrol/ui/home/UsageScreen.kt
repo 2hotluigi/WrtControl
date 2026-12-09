@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -24,11 +25,14 @@ import dev.angel.wrtcontrol.data.RouterAccess
 import dev.angel.wrtcontrol.data.RouterMonitor
 import dev.angel.wrtcontrol.data.UsageState
 import dev.angel.wrtcontrol.openwrt.DeviceRecorder
+import dev.angel.wrtcontrol.openwrt.FlowReading
+import dev.angel.wrtcontrol.openwrt.HouseTarget
 import dev.angel.wrtcontrol.openwrt.OpenWrtApi
 import dev.angel.wrtcontrol.openwrt.Recorder
 import dev.angel.wrtcontrol.openwrt.UsageHistory
 import dev.angel.wrtcontrol.openwrt.UsagePeriod
 import dev.angel.wrtcontrol.openwrt.WanUsage
+import dev.angel.wrtcontrol.openwrt.houseTargets
 import dev.angel.wrtcontrol.openwrt.totals
 import dev.angel.wrtcontrol.text
 import dev.angel.wrtcontrol.txt
@@ -103,6 +107,7 @@ fun UsageScreen(address: String) {
     val recorder by repo.monitor.usageRecorder.watchAsState(RECORDER_REFRESH)
     val perDevice by repo.monitor.deviceUsage.watchAsState(RECORDER_REFRESH)
     val devices by repo.monitor.devices.watchAsState(RECORDER_REFRESH)
+    val flows by repo.monitor.flows.watchAsState(FLOWS_REFRESH)
     val vendors = rememberVendors()
     var period by rememberSaveable { mutableStateOf(UsagePeriod.Day) }
     val data = state.data
@@ -120,6 +125,7 @@ fun UsageScreen(address: String) {
             onSetUpDevices = vm::setUpDevices,
         ),
         deviceNames = devices.data.orEmpty().associate { it.mac.uppercase() to deviceTitle(it, vendors) },
+        flows = flows.data,
     )
 }
 
@@ -141,6 +147,7 @@ fun UsageContent(
     onPeriod: (UsagePeriod) -> Unit,
     actions: RecorderActions = RecorderActions(),
     deviceNames: Map<String, String> = emptyMap(),
+    flows: FlowReading? = null,
 ) {
     LoadableContent(state) { data, error ->
         LazyColumn(
@@ -154,12 +161,43 @@ fun UsageContent(
             if (recorder is Recorder.Ready) item { History(recorder.history, period, onPeriod) }
             val perDevice = data.devices
             if (perDevice is DeviceRecorder.Ready) item { DevicesUsageCard(perDevice, deviceNames) }
+            // Sin permiso para leerlos, la sección no sale: la ficha de cada aparato ya lo explica.
+            val house = (flows as? FlowReading.Ready)?.let { houseTargets(it.devices) }.orEmpty()
+            if (house.isNotEmpty()) item { HouseFlows(house) }
             item { SinceBoot(data.sinceBoot) }
             if (recorder != null && recorder !is Recorder.Ready) item { RecorderCard(recorder, actions) }
             val offerDevices = perDevice != null && (perDevice !is DeviceRecorder.Ready || perDevice.missesIpv6)
             if (offerDevices) item { DeviceRecorderCard(perDevice, actions) }
         }
     }
+}
+
+/**
+ * Con qué habla la casa ahora: los destinos de todos los aparatos juntos, de más tráfico a menos
+ * (ver Flows.kt). La misma dirección desde varios aparatos es una fila, que dice cuántos son.
+ */
+@Composable
+private fun HouseFlows(targets: List<HouseTarget>) {
+    Column {
+        SectionHeader(stringResource(R.string.usage_flows_title))
+        GroupCard(Modifier.testTag("usage-flows")) {
+            targets.forEachIndexed { index, target -> HouseTargetRow(target, divider = index < targets.lastIndex) }
+        }
+        GroupFooter(stringResource(R.string.usage_flows_footer), Modifier.padding(top = 6.dp))
+    }
+}
+
+/** Un destino de la casa: su nombre (o su dirección), el protocolo, el puerto y cuántos hablan con él. */
+@Composable
+private fun HouseTargetRow(target: HouseTarget, divider: Boolean) {
+    val detail = stringResource(R.string.device_flows_detail, target.protocol, target.port)
+    val devices = pluralStringResource(R.plurals.usage_flows_devices, target.devices, target.devices)
+    GroupRow(
+        target.name ?: target.address,
+        value = formatBytes(target.totalBytes),
+        supporting = listOfNotNull(target.name?.let { target.address }, detail, devices).joinToString(" · "),
+        divider = divider,
+    )
 }
 
 /** Ofrece instalar vnStat o terminar de configurarlo, para ver el consumo por horas y días. */

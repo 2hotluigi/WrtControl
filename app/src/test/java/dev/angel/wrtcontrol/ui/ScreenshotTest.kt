@@ -589,6 +589,37 @@ class ScreenshotTest {
         UsageContent(Loadable(state), UsagePeriod.Day, onPeriod = {}, deviceNames = names)
     }
 
+    /**
+     * Con qué habla la casa ahora: un destino al que hablan dos aparatos (se junta en una fila y lo
+     * dice), otro de uno solo y el DNS cifrado de un aparato (puerto 853). Direcciones de
+     * documentación (192.0.2.0/24, 198.51.100.0/24).
+     */
+    @Test
+    fun `uso de internet con que habla la casa`() = both("uso-de-internet-flujos") {
+        val flows = listOf(
+            DeviceFlows(
+                "AA:00:00:00:00:01",
+                listOf(
+                    FlowTarget("192.0.2.10", 443, "tcp", 48L * MIB, 9_000, 3, name = "video.example"),
+                    FlowTarget("198.51.100.5", 443, "udp", 6L * MIB, 1_200, 1),
+                ),
+            ),
+            DeviceFlows(
+                "AA:00:00:00:00:02",
+                listOf(
+                    FlowTarget("192.0.2.10", 443, "tcp", 12L * MIB, 2_000, 1, name = "video.example"),
+                    FlowTarget("192.0.2.77", 853, "tcp", MIB / 8, 300, 5, name = "dns.example"),
+                ),
+            ),
+        )
+        UsageContent(
+            Loadable(UsageState(sinceBoot, null)),
+            UsagePeriod.Day,
+            onPeriod = {},
+            flows = FlowReading.Ready(flows),
+        )
+    }
+
     /** Las dos ofertas: guardar por horas y días (vnStat) y lo de cada aparato (nlbwmon). */
     @Test
     fun `uso de internet sin nada instalado`() = both("uso-de-internet-ofertas") {
