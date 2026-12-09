@@ -46,6 +46,7 @@ import dev.angel.wrtcontrol.openwrt.Presence
 import dev.angel.wrtcontrol.openwrt.Radio
 import dev.angel.wrtcontrol.openwrt.Recorder
 import dev.angel.wrtcontrol.openwrt.RouterLights
+import dev.angel.wrtcontrol.openwrt.Steering
 import dev.angel.wrtcontrol.openwrt.SystemInfo
 import dev.angel.wrtcontrol.openwrt.UsageBucket
 import dev.angel.wrtcontrol.openwrt.UsageHistory
@@ -101,6 +102,7 @@ import dev.angel.wrtcontrol.ui.home.RouterPowerGroup
 import dev.angel.wrtcontrol.ui.home.ScheduleSection
 import dev.angel.wrtcontrol.ui.home.SettingsContent
 import dev.angel.wrtcontrol.ui.home.StatusContent
+import dev.angel.wrtcontrol.ui.home.SteeringGroup
 import dev.angel.wrtcontrol.ui.home.UsageContent
 import dev.angel.wrtcontrol.ui.home.WidthSection
 import dev.angel.wrtcontrol.ui.home.WifiContent
@@ -729,6 +731,7 @@ class ScreenshotTest {
         CompositionLocalProvider(LocalInspectionMode provides true) {
             SettingsContent(onPage = {}, onSignOut = {}) {
                 LightsGroup(RouterLights(listOf("green:wan", "blue:status"), off = true), progress = null, error = null, onChange = {})
+                SteeringGroup(Steering.AllCpus, progress = null, error = null, onChange = {})
                 RouterPowerGroup(PowerState.Rebooting(), PowerAccess(reboot = true, reset = true), viaTunnel = false, onReboot = {}, onReset = {})
             }
         }

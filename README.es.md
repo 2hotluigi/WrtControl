@@ -83,6 +83,8 @@ deshace solo si algo sale mal. Para empezar no hay que instalar nada en el route
   el contenido.
 - **Luces del router.** Apagarlas de noche (en un dormitorio, por ejemplo) y volver a encenderlas,
   y que hagan lo de antes.
+- **Reparto entre núcleos.** Que el router use todos los núcleos de su procesador para mover el
+  tráfico, lo más rápido en routers de varios núcleos, sobre todo con SQM.
 - **Reiniciar y restablecer.** Reiniciar el router y esperar a que vuelva, o dejarlo como salió de
   fábrica, cada uno con su confirmación y explicando qué va a pasar.
 

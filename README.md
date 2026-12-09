@@ -82,6 +82,8 @@ anything on the router.
   HTTPS with the router's certificate pinned: the relay never sees the content.
 - **Router lights.** Turn them off at night (in a bedroom, say) and back on, and they go back
   to doing what they did before.
+- **Spread across cores.** Let the router use all its processor cores to move traffic, the
+  faster choice on routers with several cores, especially with SQM.
 - **Restart and reset.** Restart the router and wait for it to come back, or take it back to
   factory settings, each with its own confirmation and an explanation of what will happen.
 

@@ -166,7 +166,7 @@ class FakeOpenWrt(
         "dropbear" -> "dropbear"
         "queue" -> "sqm"
         "upnpd", "perm_rule" -> "upnpd"
-        "interface", "device" -> "network"
+        "interface", "device", "globals" -> "network"
         "wifi-device", "wifi-iface" -> "wireless"
         "service" -> "ddns"
         else -> if (type.startsWith("wireguard_")) "network" else "firewall"

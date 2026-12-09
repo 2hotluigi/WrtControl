@@ -318,10 +318,15 @@ marcha guiada. Cada uno se apoya en los anteriores.
 - **Rendimiento ("Que el router dé todo lo que puede"):** una pantalla que mira qué hay y propone,
   en vez de una lista de interruptores. Contrastado el 2026-11-16 con las recomendaciones de la
   página del GL-MT6000 en openwrt.org y con el router de la casa.
-  - *Reparto entre núcleos* (`network.globals.packet_steering`): la app no lo enseña ni lo cambia.
+  - ~~*Reparto entre núcleos* (`network.globals.packet_steering`): la app no lo enseña ni lo cambia.
     La página recomienda "todos los núcleos" (`2`) en routers de 4 núcleos, sobre todo con SQM;
     `1` reparte menos. Se aplica con `/etc/init.d/packet_steering reload`, sin reiniciar la red
-    (hecho a mano en la casa, que estaba en `1`). Con la descarga por hardware no importa.
+    (hecho a mano en la casa, que estaba en `1`). Con la descarga por hardware no importa.~~
+    Hecho: "Reparto entre núcleos" en Ajustes, con todos los núcleos, lo de serie o sin repartir
+    (`openwrt/PacketSteering.kt`), por `applySafely` comprobando que las redes siguen levantadas.
+    Probado con `PacketSteeringTest` (también que se deshace si una red se cae), la captura
+    `ajustes` y `PacketSteeringVmTest` (en la VM de QEMU lo cambia y lo deja como estaba). No dice
+    cuántos núcleos tiene el router: el ACL de LuCI no deja leer `/proc/cpuinfo`.
   - *irqbalance* (`luci-app-irqbalance`): según la página no da más velocidad, solo ayuda a otras
     tareas. No ofrecerlo salvo que el router haga algo más que enrutar (Docker, Samba).
   - *Descarga de flujos* (`flow_offloading` y `flow_offloading_hw` en el firewall): la app solo
