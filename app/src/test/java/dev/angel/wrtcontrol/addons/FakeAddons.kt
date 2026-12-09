@@ -27,6 +27,9 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
     /** El listado sale como el fichero de estado de opkg en vez de JSON de apk. */
     var opkgStatusFormat = false
 
+    /** Como un router con `apk` borrado: `package-manager-call` lee el fichero de opkg, que no existe, y no da nada. */
+    var brokenListing = false
+
     val installed = linkedMapOf("base-files" to "1", "luci-base" to "26.1")
 
     /** stderr de un `install` que falla (null: funciona). */
@@ -326,7 +329,7 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
         }
         if (!allowed) return Reply.Raw(403, "Access to command denied by ACL")
         return when (action) {
-            "list-installed" -> Reply.Raw(200, if (opkgStatusFormat) opkgStatus() else apkJson())
+            "list-installed" -> Reply.Raw(200, if (brokenListing) "" else if (opkgStatusFormat) opkgStatus() else apkJson())
             "update" -> Reply.Raw(200, """{ "code": 0, "stdout": "OK: 11212 distinct packages available" }""")
             else -> {
                 val pkgs = args.drop(1).filter { !it.startsWith("-") }

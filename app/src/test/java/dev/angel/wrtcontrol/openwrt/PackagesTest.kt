@@ -10,6 +10,7 @@ import dev.angel.wrtcontrol.ubus.uriComponent
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -64,6 +65,18 @@ class PackagesTest {
             ),
             parseInstalled(out),
         )
+    }
+
+    @Test
+    fun `lo que no es un listado no se lee como si no hubiera nada instalado`() {
+        // Con apk borrado, package-manager-call hace cat /usr/lib/opkg/status: sin stderr, no llega nada.
+        assertNull(parseInstalled(""))
+        assertNull(parseInstalled("  \n"))
+        assertNull(parseInstalled("cat: can't open '/usr/lib/opkg/status': No such file or directory"))
+        assertNull(parseInstalled("{\"error\": \"x\"}"))
+        assertNull(parseInstalled("[ roto"))
+        // Una lista JSON vacía sí es un listado.
+        assertEquals(emptyMap<String, String>(), parseInstalled("[]"))
     }
 
     @Test
