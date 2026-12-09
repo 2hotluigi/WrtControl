@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -67,6 +68,7 @@ import dev.angel.wrtcontrol.text
 import dev.angel.wrtcontrol.txt
 import dev.angel.wrtcontrol.ui.ApplyingBanner
 import dev.angel.wrtcontrol.ui.ErrorBanner
+import dev.angel.wrtcontrol.ui.FloatingApplying
 import dev.angel.wrtcontrol.ui.InfoCard
 import dev.angel.wrtcontrol.ui.LoadableContent
 import dev.angel.wrtcontrol.ui.LocalAppLocked
@@ -101,6 +103,7 @@ fun AddonsScreen(address: String) {
     var removingPeer by remember { mutableStateOf<RemotePeer?>(null) }
     var editingDdns by remember { mutableStateOf(false) }
 
+    val list = rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
         LoadableContent(state) { data, loadError ->
             val s = data.state
@@ -109,6 +112,7 @@ fun AddonsScreen(address: String) {
             fun status(addon: Addon) = s.status(addon, data.packages)
 
             LazyColumn(
+                state = list,
                 contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(CardGap),
             ) {
@@ -246,6 +250,7 @@ fun AddonsScreen(address: String) {
                 }
             }
         }
+        FloatingApplying(vm.progress, list)
     }
 }
 

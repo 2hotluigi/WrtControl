@@ -1,8 +1,11 @@
 package dev.angel.wrtcontrol.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -200,6 +203,19 @@ class ScreenshotTest {
                 ApplyingBanner(ChangeProgress(raw("Pausando a Ana…"), ApplyPhase.Verifying))
                 ApplyingBanner(ChangeProgress(raw("Activando la cuarentena…"), ApplyPhase.Confirming))
                 ApplyingBanner(ChangeProgress(raw("Activando UPnP…"), ApplyPhase.Reverting))
+            }
+        }
+    }
+
+    /** El cambio en curso flotando sobre una pantalla desplazada: se ve sin tener que subir. */
+    @Test
+    fun `aplicando flotante`() = both("aplicando-flotante") {
+        CompositionLocalProvider(LocalInspectionMode provides true) {
+            Box(Modifier.fillMaxWidth().height(FLOATING_HEIGHT)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    repeat(FLOATING_ROWS) { NoticeCard("Ana", "3 aparatos · Sin filtro") }
+                }
+                FloatingApplying(ChangeProgress(raw("Pausando a Ana…"), ApplyPhase.Verifying), scrolled = true)
             }
         }
     }
@@ -713,5 +729,7 @@ class ScreenshotTest {
         const val MIB = 1024L * 1024
         const val GIB = 1024L * MIB
         const val DAY_SECONDS = 86_400L
+        const val FLOATING_ROWS = 3
+        val FLOATING_HEIGHT = 300.dp
     }
 }

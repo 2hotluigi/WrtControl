@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +55,7 @@ import dev.angel.wrtcontrol.text
 import dev.angel.wrtcontrol.ui.ApplyingBanner
 import dev.angel.wrtcontrol.ui.ChangeProgress
 import dev.angel.wrtcontrol.ui.ErrorBanner
+import dev.angel.wrtcontrol.ui.FloatingApplying
 import dev.angel.wrtcontrol.ui.design.ActionRow
 import dev.angel.wrtcontrol.ui.design.BarAction
 import dev.angel.wrtcontrol.ui.design.CardGap
@@ -152,6 +154,7 @@ fun ProfileEditor(
                 }
             }
         }
+        val list = rememberLazyListState()
         Surface(Modifier.fillMaxSize(), color = LocalPalette.current.background) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
                 EditorBar(
@@ -170,106 +173,112 @@ fun ProfileEditor(
                         )
                     },
                 )
-                LazyColumn(
-                    modifier = Modifier.weight(1f).windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(CardGap),
-                ) {
-                    if (progress != null) item { ApplyingBanner(progress) }
-                    error?.let { item { ErrorBanner(it) } }
-                    item(key = "name") {
-                        GroupCard {
-                            FieldRow(
-                                stringResource(R.string.profile_name),
-                                name,
-                                { name = it.take(MAX_PROFILE_NAME) },
-                                Modifier.testTag("profile-name"),
-                                enabled = !locked,
-                                divider = false,
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                                placeholder = stringResource(R.string.profile_name_placeholder),
-                            )
-                        }
-                    }
-                    devicesSection(
-                        options,
-                        macs,
-                        enabled = !locked,
-                        manualMac = manualMac,
-                        manualError = manualError,
-                        onToggle = { mac -> macs = if (mac in macs) macs - mac else macs + mac },
-                        onManual = {
-                            manualMac = it.take(MAX_MAC_INPUT)
-                            manualError = null
-                        },
-                        onAdd = {
-                            val mac = normalizeMac(manualMac)
-                            if (mac == null) {
-                                manualError = invalidMac
-                            } else {
-                                macs = macs + mac
-                                manualMac = ""
-                            }
-                        },
-                    )
-                    schedulesSection(
-                        schedules,
-                        enabled = !locked,
-                        onEdit = { editingSchedule = it },
-                        onToggle = { s, on -> schedules = schedules.map { if (it.id == s.id) it.copy(enabled = on) else it } },
-                        onRemove = { s -> schedules = schedules.filter { it.id != s.id } },
-                        onAdd = {
-                            editingSchedule = Schedule(
-                                id = newId(takenScheduleIds),
-                                days = setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY),
-                                start = LocalTime.of(21, 0),
-                                end = LocalTime.of(7, 0),
-                            )
-                        },
-                    )
-                    filterSection(filter, enabled = !locked) { filter = it }
-                    servicesSection(filter, enabled = !locked) { filter = it }
-                    sitesSection(
-                        filter.domains,
-                        enabled = !locked,
-                        newDomain = newDomain,
-                        error = domainError,
-                        warning = needsDevices.takeIf { filter.active && macs.isEmpty() },
-                        onNewDomain = {
-                            newDomain = it.take(MAX_DOMAIN_INPUT)
-                            domainError = null
-                        },
-                        onAdd = {
-                            val domain = normalizeDomain(newDomain)
-                            when {
-                                domain == null -> domainError = invalidSite
-                                filter.domains.size >= MAX_BLOCKED_DOMAINS -> domainError = maxSites
-                                else -> {
-                                    filter = filter.copy(domains = (filter.domains + domain).distinct().sorted())
-                                    newDomain = ""
-                                }
-                            }
-                        },
-                        onRemove = { domain -> filter = filter.copy(domains = filter.domains - domain) },
-                    )
-                    item(key = "protect") {
-                        Column {
+                Box(Modifier.weight(1f)) {
+                    LazyColumn(
+                        state = list,
+                        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(CardGap),
+                    ) {
+                        if (progress != null) item { ApplyingBanner(progress) }
+                        error?.let { item { ErrorBanner(it) } }
+                        item(key = "name") {
                             GroupCard {
-                                SwitchRow(
-                                    stringResource(R.string.profile_protect_router_title),
-                                    checked = protectRouter,
-                                    onChange = { protectRouter = it },
-                                    modifier = Modifier.testTag("protect-router"),
-                                    divider = false,
+                                FieldRow(
+                                    stringResource(R.string.profile_name),
+                                    name,
+                                    { name = it.take(MAX_PROFILE_NAME) },
+                                    Modifier.testTag("profile-name"),
                                     enabled = !locked,
+                                    divider = false,
+                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                                    placeholder = stringResource(R.string.profile_name_placeholder),
                                 )
                             }
-                            GroupFooter(stringResource(R.string.profile_protect_router_help), Modifier.padding(top = 6.dp))
+                        }
+                        devicesSection(
+                            options,
+                            macs,
+                            enabled = !locked,
+                            manualMac = manualMac,
+                            manualError = manualError,
+                            onToggle = { mac -> macs = if (mac in macs) macs - mac else macs + mac },
+                            onManual = {
+                                manualMac = it.take(MAX_MAC_INPUT)
+                                manualError = null
+                            },
+                            onAdd = {
+                                val mac = normalizeMac(manualMac)
+                                if (mac == null) {
+                                    manualError = invalidMac
+                                } else {
+                                    macs = macs + mac
+                                    manualMac = ""
+                                }
+                            },
+                        )
+                        schedulesSection(
+                            schedules,
+                            enabled = !locked,
+                            onEdit = { editingSchedule = it },
+                            onToggle = { s, on -> schedules = schedules.map { if (it.id == s.id) it.copy(enabled = on) else it } },
+                            onRemove = { s -> schedules = schedules.filter { it.id != s.id } },
+                            onAdd = {
+                                editingSchedule = Schedule(
+                                    id = newId(takenScheduleIds),
+                                    days = setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY),
+                                    start = LocalTime.of(21, 0),
+                                    end = LocalTime.of(7, 0),
+                                )
+                            },
+                        )
+                        filterSection(filter, enabled = !locked) { filter = it }
+                        servicesSection(filter, enabled = !locked) { filter = it }
+                        sitesSection(
+                            filter.domains,
+                            enabled = !locked,
+                            newDomain = newDomain,
+                            error = domainError,
+                            warning = needsDevices.takeIf { filter.active && macs.isEmpty() },
+                            onNewDomain = {
+                                newDomain = it.take(MAX_DOMAIN_INPUT)
+                                domainError = null
+                            },
+                            onAdd = {
+                                val domain = normalizeDomain(newDomain)
+                                when {
+                                    domain == null -> domainError = invalidSite
+                                    filter.domains.size >= MAX_BLOCKED_DOMAINS -> domainError = maxSites
+                                    else -> {
+                                        filter = filter.copy(domains = (filter.domains + domain).distinct().sorted())
+                                        newDomain = ""
+                                    }
+                                }
+                            },
+                            onRemove = { domain -> filter = filter.copy(domains = filter.domains - domain) },
+                        )
+                        item(key = "protect") {
+                            Column {
+                                GroupCard {
+                                    SwitchRow(
+                                        stringResource(R.string.profile_protect_router_title),
+                                        checked = protectRouter,
+                                        onChange = { protectRouter = it },
+                                        modifier = Modifier.testTag("protect-router"),
+                                        divider = false,
+                                        enabled = !locked,
+                                    )
+                                }
+                                GroupFooter(stringResource(R.string.profile_protect_router_help), Modifier.padding(top = 6.dp))
+                            }
+                        }
+                        if (!isNew) item(key = "delete") {
+                            ActionRow(stringResource(R.string.profile_delete), destructive = true, enabled = !locked) {
+                                confirmDelete = true
+                            }
                         }
                     }
-                    if (!isNew) item(key = "delete") {
-                        ActionRow(stringResource(R.string.profile_delete), destructive = true, enabled = !locked) { confirmDelete = true }
-                    }
+                    FloatingApplying(progress, list)
                 }
             }
         }
