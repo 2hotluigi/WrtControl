@@ -1,9 +1,12 @@
 package dev.angel.wrtcontrol.openwrt
 
+import dev.angel.wrtcontrol.ubus.UbusJson
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
+import java.time.LocalDate
 
 /*
  * nlbwmon (luci-app-nlbwmon): cuenta lo que gasta cada aparato de casa, por periodos (de serie,
@@ -64,8 +67,31 @@ sealed interface DeviceRecorder {
      * Cuenta y guarda: lo de cada aparato este periodo, de más a menos. [monthly]: el periodo es el
      * mes desde el día 1 (lo de serie); si no, el que se puso en LuCI. [missesIpv6]: con el IPv6 en
      * relay, aún no tiene el prefijo de casa (o el proveedor lo cambió) y no cuenta lo de IPv6.
+     * [periods]: el día en que empieza cada periodo que tiene guardado, del más reciente (el de
+     * ahora) al más antiguo; vacío si no se pudo preguntar.
      */
-    data class Ready(val devices: List<DeviceUsage>, val monthly: Boolean = true, val missesIpv6: Boolean = false) : DeviceRecorder
+    data class Ready(
+        val devices: List<DeviceUsage>,
+        val monthly: Boolean = true,
+        val missesIpv6: Boolean = false,
+        val periods: List<LocalDate> = emptyList(),
+    ) : DeviceRecorder
+}
+
+/** Lo que da `nlbwmon-action periods`: el día en que empieza cada periodo guardado. */
+@Serializable
+internal data class NlbwPeriods(val periods: List<String> = emptyList())
+
+/** Los periodos de `nlbwmon-action periods`, del más reciente al más antiguo; lo que no es una fecha, fuera. */
+internal fun parsePeriods(json: String): List<LocalDate> {
+    val periods = try {
+        UbusJson.decodeFromString(NlbwPeriods.serializer(), json).periods
+    } catch (_: SerializationException) {
+        emptyList()
+    } catch (_: IllegalArgumentException) {
+        emptyList()
+    }
+    return periods.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.distinct().sortedDescending()
 }
 
 /** Lo que da `nlbwmon-action download`: el nombre de cada columna y las filas. */

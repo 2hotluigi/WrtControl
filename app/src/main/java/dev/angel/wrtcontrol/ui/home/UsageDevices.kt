@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,27 +30,69 @@ import dev.angel.wrtcontrol.ui.design.GroupRow
 import dev.angel.wrtcontrol.ui.design.LocalPalette
 import dev.angel.wrtcontrol.ui.design.MeterBar
 import dev.angel.wrtcontrol.ui.design.OfferGroup
+import dev.angel.wrtcontrol.ui.design.PillTabs
 import dev.angel.wrtcontrol.ui.design.SectionHeader
 import dev.angel.wrtcontrol.ui.formatBytes
 import dev.angel.wrtcontrol.ui.fraction
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
+import java.util.Locale
 
 /** Cuántos aparatos se ven antes de "Ver todos". */
 private const val TOP_DEVICES = 5
+
+/** Los periodos que se pueden elegir: el de ahora y los dos anteriores. */
+private const val PERIODS_SHOWN = 3
+
+/**
+ * Lo que gastó cada aparato en un periodo anterior, el que empieza el día [start]. [devices] es
+ * null mientras se pide; [error], si no se pudo leer.
+ */
+data class PastDevices(val start: LocalDate, val devices: List<DeviceUsage>? = null, val error: String? = null)
+
+/** Los periodos para elegir, del de ahora a los anteriores: como mucho [PERIODS_SHOWN]. */
+internal fun choosablePeriods(recorder: DeviceRecorder.Ready): List<LocalDate> = recorder.periods.take(PERIODS_SHOWN)
+
+/** El último día de [start], que acaba cuando empieza el siguiente de [periods] (más reciente primero). */
+internal fun periodEnd(start: LocalDate, periods: List<LocalDate>): LocalDate? =
+    periods.filter { it > start }.minOrNull()?.minusDays(1)
 
 /**
  * Quién ha gastado más este periodo (nlbwmon), de más a menos, con una barra respecto al que más.
  * [names]: cómo se llama cada aparato (MAC en mayúsculas → nombre); si no se sabe, su MAC.
  */
 @Composable
-fun DevicesUsageCard(recorder: DeviceRecorder.Ready, names: Map<String, String>) {
+fun DevicesUsageCard(
+    recorder: DeviceRecorder.Ready,
+    names: Map<String, String>,
+    past: PastDevices? = null,
+    onPeriod: (LocalDate?) -> Unit = {},
+) {
     val palette = LocalPalette.current
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val devices = recorder.devices
+    val periods = choosablePeriods(recorder)
+    val shownPast = past?.takeIf { it.start in periods.drop(1) }
+    val devices = if (shownPast != null) shownPast.devices.orEmpty() else recorder.devices
     val more = devices.size > TOP_DEVICES
     Column(Modifier.testTag("usage-devices")) {
         SectionHeader(stringResource(R.string.usage_devices_title))
+        if (periods.size > 1) {
+            val locale = LocalConfiguration.current.locales[0]
+            val labels = periods.mapIndexed { i, start -> periodLabel(i, start, recorder.monthly, locale) }
+            PillTabs(
+                labels,
+                selected = shownPast?.let { periods.indexOf(it.start) } ?: 0,
+                onSelect = { i -> onPeriod(periods[i].takeIf { i > 0 }) },
+                modifier = Modifier.padding(bottom = 8.dp).testTag("usage-devices-periods"),
+            )
+        }
         GroupCard {
-            if (devices.isEmpty()) {
+            if (shownPast != null && shownPast.devices == null) {
+                val text = shownPast.error ?: stringResource(R.string.usage_devices_loading)
+                GroupRow(text, labelLines = 4, divider = false)
+            } else if (devices.isEmpty()) {
                 GroupRow(stringResource(R.string.usage_devices_empty), labelLines = 4, divider = false)
             } else {
                 val top = devices.first().totalBytes
@@ -72,11 +115,30 @@ fun DevicesUsageCard(recorder: DeviceRecorder.Ready, names: Map<String, String>)
                 )
             }
         }
-        GroupFooter(
-            stringResource(if (recorder.monthly) R.string.usage_devices_period else R.string.usage_devices_period_other),
-            Modifier.padding(top = 6.dp),
-        )
+        GroupFooter(periodFooter(recorder, shownPast?.start, periods), Modifier.padding(top = 6.dp))
     }
+}
+
+/** "Este mes" (o "Ahora"), y los anteriores por su mes ("Noviembre") o por cuándo empezaron. */
+@Composable
+private fun periodLabel(index: Int, start: LocalDate, monthly: Boolean, locale: Locale): String = when {
+    index == 0 -> stringResource(if (monthly) R.string.usage_devices_this_month else R.string.usage_devices_now)
+    monthly -> start.month.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
+    else -> {
+        val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(start)
+        stringResource(R.string.usage_devices_since, date)
+    }
+}
+
+/** De cuándo son las cifras: el periodo de ahora, o de qué día a qué día uno anterior. */
+@Composable
+private fun periodFooter(recorder: DeviceRecorder.Ready, past: LocalDate?, periods: List<LocalDate>): String {
+    val end = past?.let { periodEnd(it, recorder.periods.ifEmpty { periods }) }
+    if (past == null || end == null) {
+        return stringResource(if (recorder.monthly) R.string.usage_devices_period else R.string.usage_devices_period_other)
+    }
+    val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(LocalConfiguration.current.locales[0])
+    return stringResource(R.string.usage_devices_period_past, format.format(past), format.format(end))
 }
 
 @Composable

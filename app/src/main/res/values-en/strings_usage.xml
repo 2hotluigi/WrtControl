@@ -59,4 +59,10 @@
     <string name="usage_devices_no_config">nlbwmon is installed but its settings are missing. Reinstall it from LuCI.</string>
     <string name="usage_devices_not_started">nlbwmon didn\'t start again with the change, so everything was left as it was.</string>
     <string name="usage_devices_period_other">In nlbwmon\'s current period (set in LuCI).</string>
+    <string name="usage_devices_this_month">This month</string>
+    <string name="usage_devices_now">Now</string>
+    <string name="usage_devices_since">Since %1$s</string>
+    <string name="usage_devices_loading">Reading that period…</string>
+    <string name="usage_devices_period_past">From %1$s to %2$s.</string>
+    <string name="usage_devices_period_error">Couldn\'t read that period: %1$s</string>
 </resources>

@@ -60,4 +60,10 @@
     <string name="usage_devices_no_config">nlbwmon está instalado pero le falta su configuración. Reinstálalo desde LuCI.</string>
     <string name="usage_devices_not_started">nlbwmon no volvió a arrancar con el cambio, así que se ha dejado como estaba.</string>
     <string name="usage_devices_period_other">En el periodo actual de nlbwmon (se cambia en LuCI).</string>
+    <string name="usage_devices_this_month">Este mes</string>
+    <string name="usage_devices_now">Ahora</string>
+    <string name="usage_devices_since">Desde el %1$s</string>
+    <string name="usage_devices_loading">Leyendo lo de ese periodo…</string>
+    <string name="usage_devices_period_past">Del %1$s al %2$s.</string>
+    <string name="usage_devices_period_error">No se pudo leer ese periodo: %1$s</string>
 </resources>

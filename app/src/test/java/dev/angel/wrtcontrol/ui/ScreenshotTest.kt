@@ -91,6 +91,7 @@ import dev.angel.wrtcontrol.ui.home.LightsGroup
 import dev.angel.wrtcontrol.ui.home.Overview
 import dev.angel.wrtcontrol.ui.home.OverviewContent
 import dev.angel.wrtcontrol.ui.home.PairScreen
+import dev.angel.wrtcontrol.ui.home.PastDevices
 import dev.angel.wrtcontrol.ui.home.PowerAccess
 import dev.angel.wrtcontrol.ui.home.PowerSection
 import dev.angel.wrtcontrol.ui.home.PowerState
@@ -120,6 +121,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
@@ -621,6 +623,24 @@ class ScreenshotTest {
         )
         val state = UsageState(sinceBoot, Recorder.Ready(UsageHistory(emptyList(), emptyList())), DeviceRecorder.Ready(devices))
         UsageContent(Loadable(state), UsagePeriod.Day, onPeriod = {}, deviceNames = names)
+    }
+
+    /** Quién gastó más el mes pasado: las pestañas de los periodos guardados, con noviembre elegido. */
+    @Test
+    fun `uso de internet por aparato en un mes anterior`() = both("uso-de-internet-mes-anterior") {
+        val periods = listOf(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 11, 1), LocalDate.of(2026, 10, 1))
+        val now = listOf(DeviceUsage("AA:00:00:00:00:01", 12L * GIB, GIB))
+        val november = listOf(
+            DeviceUsage("AA:00:00:00:00:02", 88L * GIB, 6L * GIB),
+            DeviceUsage("AA:00:00:00:00:01", 61L * GIB, 2L * GIB),
+            DeviceUsage("AA:00:00:00:00:03", 9L * GIB, GIB),
+        )
+        val names = mapOf("AA:00:00:00:00:01" to "Tele de la sala", "AA:00:00:00:00:02" to "Portátil de Ana", "AA:00:00:00:00:03" to "Consola")
+        val state = UsageState(sinceBoot, Recorder.Ready(UsageHistory(emptyList(), emptyList())), DeviceRecorder.Ready(now, periods = periods))
+        UsageContent(
+            Loadable(state), UsagePeriod.Day, onPeriod = {}, deviceNames = names,
+            past = PastDevices(periods[1], november),
+        )
     }
 
     /** Con el IPv6 en relay nlbwmon no cuenta lo de IPv6: la lista sigue y debajo se ofrece ajustarlo. */
