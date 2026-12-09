@@ -28,6 +28,7 @@ import dev.angel.wrtcontrol.data.RouterAccess
 import dev.angel.wrtcontrol.data.RouterMonitor
 import dev.angel.wrtcontrol.data.UsageState
 import dev.angel.wrtcontrol.openwrt.DeviceRecorder
+import dev.angel.wrtcontrol.openwrt.DeviceUsage
 import dev.angel.wrtcontrol.openwrt.FlowReading
 import dev.angel.wrtcontrol.openwrt.HouseTarget
 import dev.angel.wrtcontrol.openwrt.OpenWrtApi
@@ -62,7 +63,12 @@ import dev.angel.wrtcontrol.ui.deviceTitle
 import dev.angel.wrtcontrol.ui.formatBytes
 import dev.angel.wrtcontrol.ui.formatDuration
 import dev.angel.wrtcontrol.ui.rememberVendors
+import dev.angel.wrtcontrol.ui.userMessage
 import dev.angel.wrtcontrol.ui.watchAsState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -88,6 +94,28 @@ class UsageViewModel(private val router: RouterAccess, private val monitor: Rout
 
     fun setUpDevices() = run(txt(R.string.usage_busy_setup_devices)) { it.deviceUsage.setUp(it.interfaces()) }
 
+    /** El periodo anterior que se está mirando en "Quién gasta más" (null: el de ahora) y lo leído de él. */
+    var past by mutableStateOf<PastRead?>(null)
+        private set
+
+    private var reading: Job? = null
+
+    /** Mira lo de cada aparato en el periodo que empieza el día [start], o el de ahora con null. */
+    fun choosePeriod(start: LocalDate?) {
+        reading?.cancel()
+        past = start?.let { PastRead(it) }
+        if (start == null) return
+        reading = viewModelScope.launch {
+            past = try {
+                PastRead(start, devices = router.use { it.deviceUsage.period(start, it.interfaces()) })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                PastRead(start, error = e.userMessage())
+            }
+        }
+    }
+
     private fun run(label: Txt, installs: Boolean = false, block: suspend (OpenWrtApi) -> Unit) {
         val refresh = {
             // Aunque falle, la instalación pudo quedar a medias: se vuelve a mirar qué hay.
@@ -101,6 +129,9 @@ class UsageViewModel(private val router: RouterAccess, private val monitor: Rout
         changes.run(label, onFinished = refresh) { router.use { block(it) } }
     }
 }
+
+/** Lo leído de un periodo anterior: [devices] null mientras llega o si falló ([error]). */
+data class PastRead(val start: LocalDate, val devices: List<DeviceUsage>? = null, val error: Txt? = null)
 
 /** Más → Uso de internet: cuánto se ha descargado y subido. */
 @Composable
@@ -130,8 +161,15 @@ fun UsageScreen(address: String) {
         ),
         deviceNames = devices.data.orEmpty().associate { it.mac.uppercase() to deviceTitle(it, vendors) },
         flows = flows.data,
+        past = vm.past?.let { read ->
+            PastDevices(read.start, read.devices, read.error?.let { stringResource(R.string.usage_devices_period_error, it.text()) })
+        },
+        onDevicePeriod = vm::choosePeriod,
     )
 }
+
+/** El periodo que se mira en "Quién gasta más" y cómo cambiarlo. */
+class DevicePeriod(val past: PastDevices?, val onChoose: (LocalDate?) -> Unit)
 
 /** Lo que se puede hacer para que el router guarde el consumo, y cómo va. */
 class RecorderActions(
@@ -152,11 +190,13 @@ fun UsageContent(
     actions: RecorderActions = RecorderActions(),
     deviceNames: Map<String, String> = emptyMap(),
     flows: FlowReading? = null,
+    past: PastDevices? = null,
+    onDevicePeriod: (LocalDate?) -> Unit = {},
 ) {
     val list = rememberLazyListState()
     Box {
         LoadableContent(state) { data, error ->
-            UsageList(data, error, list, period, onPeriod, actions, deviceNames, flows)
+            UsageList(data, error, list, period, onPeriod, actions, deviceNames, flows, DevicePeriod(past, onDevicePeriod))
         }
         FloatingApplying(actions.progress, list)
     }
@@ -173,6 +213,7 @@ private fun UsageList(
     actions: RecorderActions,
     deviceNames: Map<String, String>,
     flows: FlowReading?,
+    devicePeriod: DevicePeriod,
 ) {
     LazyColumn(
         state = list,
@@ -185,7 +226,7 @@ private fun UsageList(
         val recorder = data.recorder
         if (recorder is Recorder.Ready) item { History(recorder.history, period, onPeriod) }
         val perDevice = data.devices
-        if (perDevice is DeviceRecorder.Ready) item { DevicesUsageCard(perDevice, deviceNames) }
+        if (perDevice is DeviceRecorder.Ready) item { DevicesUsageCard(perDevice, deviceNames, devicePeriod.past, devicePeriod.onChoose) }
         // Sin permiso para leerlos, la sección no sale: la ficha de cada aparato ya lo explica.
         val house = (flows as? FlowReading.Ready)?.let { houseTargets(it.devices) }.orEmpty()
         if (house.isNotEmpty()) item { HouseFlows(house, hardwareOffload = (flows as FlowReading.Ready).hardwareOffload) }

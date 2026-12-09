@@ -8,6 +8,7 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ### Añadido
 - En Ajustes, "Luces del router": apagarlas de noche y volver a encenderlas como estaban.
+- En Más → Uso de internet, "Quién gasta más" deja ver también los dos meses anteriores.
 
 ### Cambiado
 - Al pausar o bloquear internet, o al cambiar los aparatos de una persona, el aviso de "Aplicando…"

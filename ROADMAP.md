@@ -442,8 +442,12 @@ marcha guiada. Cada uno se apoya en los anteriores.
     cada uno dice lo suyo. Por el camino: el propio router sale como un aparato (con la IP de su WAN)
     y se quita, y nlbwmon no cuenta el ping (solo TCP y UDP). `NlbwmonTest`, capturas
     `uso-de-internet-aparatos` y `-ofertas`, y `UsageVmTest` (en la VM 25.12.6 desde cero: instala,
-    guarda en la flash cada hora y cuenta al cliente de pruebas sin contar al router). Falta: los
-    periodos anteriores (`periods`) y el aviso con la descarga de flujos por hardware (abajo).
+    guarda en la flash cada hora y cuenta al cliente de pruebas sin contar al router). ~~Falta: los
+    periodos anteriores (`periods`) y el aviso con la descarga de flujos por hardware (abajo).~~
+    Hecho después: los periodos anteriores, con pestañas en "Quién gasta más" (el de ahora y los
+    dos de antes, con `nlbwmon-action periods` y `download -t`). Probado con `NlbwmonPeriodsTest`,
+    la captura `uso-de-internet-mes-anterior` y `UsageVmTest` (el periodo de ahora, pedido por su
+    fecha, trae al cliente de pruebas). El aviso de la descarga por hardware sigue faltando aquí.
   - ~~*nlbwmon con IPv6 en relay:* en el GL-MT6000 de casa, "quién gasta más" sumaba unos 51 GiB
     en dos días frente a los 79 de vnStat: con el IPv6 en relay, la `lan` solo tiene la ULA y
     nlbwmon descartaba todo el IPv6 de los aparatos (20 MB, todo del router).~~ Hecho: con relay
