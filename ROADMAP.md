@@ -454,6 +454,16 @@ marcha guiada. Cada uno se apoya en los anteriores.
       que el contador de intentos bloqueados ya existe (`dnsBypassBlocked`, `parental/ParentalApi.kt`).
     - Son los sitios que visita la gente de la casa: no sacarlos del teléfono, ni al informe, ni a
       las capturas.
+    Hecho lo de leerlos (la pantalla va aparte): `openwrt/Flows.kt` (el modelo y la suma por aparato
+    y destino) y `openwrt/FlowsApi.kt` (`luci getConntrackList` y los nombres de `network.rrdns`, en
+    una sola llamada para las 30 direcciones de más tráfico), colgado de `OpenWrtApi.flows` como
+    `deviceUsage`. Si el router no los deja leer da `FlowReading.NotAllowed`, que no es lo
+    mismo que no haya nadie hablando con fuera. Se cuenta un total por destino y no lo que baja y
+    sube por separado, porque `getConntrackList` suma los dos sentidos (leído en su código).
+    `FlowsTest` (10 pruebas: decodifica la respuesta tal como la da el router, suma, flujo que
+    entra, lo que no sale de casa, orden, recorte y nombres) y `FlowsVmTest` (el cliente de pruebas
+    habla por UDP con la pasarela de la salida a internet y ese destino sale en su ficha; por UDP
+    porque el flujo sigue vivo, que es lo único que se ve).
   - *softflowd* (`softflowd` 1.1.0, opcional y solo para routers con holgura): NetFlow/IPFIX de
     verdad, con **todos** los flujos y no solo los vivos, para tener historial sin depender de que
     la app esté abierta. Ocupa 0,3 MB con `libpcap1` (medido con `apk add --simulate` en 25.12.6
