@@ -454,7 +454,7 @@ marcha guiada. Cada uno se apoya en los anteriores.
       que el contador de intentos bloqueados ya existe (`dnsBypassBlocked`, `parental/ParentalApi.kt`).
     - Son los sitios que visita la gente de la casa: no sacarlos del teléfono, ni al informe, ni a
       las capturas.
-    Hecho lo de leerlos (la pantalla va aparte): `openwrt/Flows.kt` (el modelo y la suma por aparato
+    Hecho, menos lo que se dice al final: `openwrt/Flows.kt` (el modelo y la suma por aparato
     y destino) y `openwrt/FlowsApi.kt` (`luci getConntrackList` y los nombres de `network.rrdns`, en
     una sola llamada para las 30 direcciones de más tráfico), colgado de `OpenWrtApi.flows` como
     `deviceUsage`. Si el router no los deja leer da `FlowReading.NotAllowed`, que no es lo
@@ -464,6 +464,13 @@ marcha guiada. Cada uno se apoya en los anteriores.
     entra, lo que no sale de casa, orden, recorte y nombres) y `FlowsVmTest` (el cliente de pruebas
     habla por UDP con la pasarela de la salida a internet y ese destino sale en su ficha; por UDP
     porque el flujo sigue vivo, que es lo único que se ve).
+    La pantalla es el grupo "Con qué habla ahora" en la ficha de cada aparato: sus diez destinos de
+    más tráfico con el nombre inverso cuando lo hay, la dirección, el protocolo, el puerto y las
+    conexiones, y un pie que dice que son las conexiones de este momento y no una cuenta del gasto.
+    Si el router no lo deja ver, lo dice. Se mira cada 5 s (`FLOWS_REFRESH`) por el `Feed`
+    `monitor.flows`. Capturas `ficha-dispositivo-flujos` y `ficha-dispositivo-sin-permiso`.
+    Falta: el aviso de que con la descarga de flujos por hardware los contadores se quedan cortos
+    (como en *Descarga de flujos*), y una vista de toda la casa a la vez, no aparato por aparato.
   - *softflowd* (`softflowd` 1.1.0, opcional y solo para routers con holgura): NetFlow/IPFIX de
     verdad, con **todos** los flujos y no solo los vivos, para tener historial sin depender de que
     la app esté abierta. Ocupa 0,3 MB con `libpcap1` (medido con `apk add --simulate` en 25.12.6

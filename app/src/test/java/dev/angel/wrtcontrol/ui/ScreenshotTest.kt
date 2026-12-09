@@ -27,9 +27,12 @@ import dev.angel.wrtcontrol.openwrt.BoardInfo
 import dev.angel.wrtcontrol.openwrt.Capabilities
 import dev.angel.wrtcontrol.openwrt.ChannelAdvice
 import dev.angel.wrtcontrol.openwrt.Device
+import dev.angel.wrtcontrol.openwrt.DeviceFlows
 import dev.angel.wrtcontrol.openwrt.DeviceRecorder
 import dev.angel.wrtcontrol.openwrt.DeviceUsage
 import dev.angel.wrtcontrol.openwrt.Feature
+import dev.angel.wrtcontrol.openwrt.FlowReading
+import dev.angel.wrtcontrol.openwrt.FlowTarget
 import dev.angel.wrtcontrol.openwrt.GuestWifi
 import dev.angel.wrtcontrol.openwrt.IpAddress
 import dev.angel.wrtcontrol.openwrt.LeaseState
@@ -409,6 +412,58 @@ class ScreenshotTest {
             error = null,
             usage = null,
             internet = InternetControl(status = "Sin internet hasta las 19:30", onPause = {}, onResume = {}),
+            thisPhone = false,
+        )
+    }
+
+    /**
+     * La ficha con los destinos de ahora: uno con nombre y varias conexiones, otro solo con su
+     * dirección, y el DNS cifrado del propio aparato (puerto 853), que es lo que se busca al mirar
+     * esto. Direcciones de documentación (192.0.2.0/24, 198.51.100.0/24).
+     */
+    @Test
+    fun `ficha de un dispositivo con sus destinos`() = both("ficha-dispositivo-flujos") {
+        val vendors = (RuntimeEnvironment.getApplication() as WrtApp).vendors
+        val tv = Device("9C:29:76:00:00:07", "tele-de-la-sala", listOf("192.168.1.31"), emptyList(), LeaseState.Expires(40_000))
+            .copy(presence = Presence.Online)
+        val targets = listOf(
+            FlowTarget("192.0.2.10", 443, "tcp", 48L * MIB, 9_000, 3, name = "video.example"),
+            FlowTarget("198.51.100.5", 443, "udp", 6L * MIB, 1_200, 1),
+            FlowTarget("192.0.2.77", 853, "tcp", MIB / 8, 300, 5, name = "dns.example"),
+        )
+        DeviceDetail(
+            device = tv,
+            identity = identify(tv, vendors),
+            profiles = emptyList(),
+            canAssign = false,
+            progress = null,
+            error = null,
+            usage = null,
+            flows = FlowReading.Ready(listOf(DeviceFlows(tv.mac, targets))),
+            internet = InternetControl(status = null, onPause = {}, onResume = {}),
+            thisPhone = false,
+        )
+    }
+
+    /**
+     * La misma ficha en un router que no deja ver las conexiones: lo dice, en vez de enseñar una
+     * lista vacía que parecería "no habla con nadie".
+     */
+    @Test
+    fun `ficha de un dispositivo sin permiso para ver los destinos`() = both("ficha-dispositivo-sin-permiso") {
+        val vendors = (RuntimeEnvironment.getApplication() as WrtApp).vendors
+        val tv = Device("9C:29:76:00:00:08", "tele-del-cuarto", listOf("192.168.1.32"), emptyList(), LeaseState.Permanent)
+            .copy(presence = Presence.Online)
+        DeviceDetail(
+            device = tv,
+            identity = identify(tv, vendors),
+            profiles = emptyList(),
+            canAssign = false,
+            progress = null,
+            error = null,
+            usage = null,
+            flows = FlowReading.NotAllowed,
+            internet = null,
             thisPhone = false,
         )
     }

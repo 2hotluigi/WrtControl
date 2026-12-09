@@ -153,6 +153,17 @@
     <string name="devices_kind_other">Otros</string>
     <string name="device_gone">Este dispositivo ya no está en la red.</string>
     <string name="device_stat_month">Este mes</string>
+    <string name="device_flows_title">Con qué habla ahora</string>
+    <string name="device_flows_detail">%1$s · puerto %2$d</string>
+    <plurals name="device_flows_connections">
+        <item quantity="one">%1$d conexión</item>
+        <item quantity="many">%1$d de conexiones</item>
+        <item quantity="other">%1$d conexiones</item>
+    </plurals>
+    <string name="device_flows_none">Ahora mismo no habla con nada de fuera.</string>
+    <string name="device_flows_not_allowed">Este router no deja ver con qué habla.</string>
+    <string name="device_flows_not_allowed_footer">Para verlo hace falta la página de estado de LuCI en el router (luci-mod-status). Sin ella, la app no puede leer las conexiones abiertas.</string>
+    <string name="device_flows_footer">Son las conexiones abiertas en este momento, no una cuenta de lo que gasta: lo que empieza y acaba entre dos miradas no sale. Si el aparato cifra su propio DNS, aquí solo se ven direcciones.</string>
     <string name="device_section_details">Detalles</string>
     <string name="device_row_name">Nombre</string>
     <string name="device_row_person">Persona</string>
