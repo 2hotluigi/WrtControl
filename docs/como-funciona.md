@@ -475,6 +475,14 @@ Lo mismo que la página de LEDs de LuCI (`luci-mod-system`): `luci getLEDs` dice
 - Va por `applySafely`, aunque no puede dejar a nadie sin internet: basta con que el router siga
   contestando. Apagadas siguen apagadas al reiniciar, porque las secciones se quedan.
 
+## Reparto entre núcleos: qué hace en el router
+
+Lo mismo que LuCI en Red → Interfaces → Opciones globales: `packet_steering` en la sección
+`globals` de `/etc/config/network` (sin ella, "1", lo de serie; "2", todos los núcleos; "0", sin
+repartir). Al aplicarlo, `/etc/init.d/packet_steering` se recarga solo porque cambia `network`.
+Va por `applySafely` y se da por bueno si las redes que estaban levantadas lo siguen, porque netifd
+también se recarga.
+
 ## Reiniciar y restablecer: qué hace en el router
 
 En Ajustes, con los mismos permisos que LuCI (`openwrt/RouterPower.kt`). Son lo único que deja la

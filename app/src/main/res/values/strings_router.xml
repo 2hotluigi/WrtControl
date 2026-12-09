@@ -26,4 +26,11 @@
     <string name="lights_busy_off">Apagando las luces del router…</string>
     <string name="lights_busy_on">Encendiendo las luces del router…</string>
     <string name="lights_error_not_applied">El router dejó de contestar al cambiar las luces, así que se dejó como estaba.</string>
+    <string name="steering_title">Reparto entre núcleos</string>
+    <string name="steering_all">Todos los núcleos</string>
+    <string name="steering_default">Lo de serie</string>
+    <string name="steering_off">Sin repartir</string>
+    <string name="steering_footer">Cuánto trabajo reparte el router entre los núcleos de su procesador al mover el tráfico. Con varios núcleos, \"Todos los núcleos\" suele ir más rápido, sobre todo con SQM (calidad de la conexión). Con un solo núcleo, o con la descarga de flujos por hardware, da igual.</string>
+    <string name="steering_busy">Cambiando el reparto entre núcleos…</string>
+    <string name="steering_error_not_applied">Alguna conexión del router se cayó con el cambio, así que se dejó como estaba.</string>
 </resources>

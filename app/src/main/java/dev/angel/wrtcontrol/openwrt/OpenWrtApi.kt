@@ -57,6 +57,9 @@ class OpenWrtApi(
     /** Con quién habla cada aparato de casa ahora mismo: una foto de los flujos vivos (ver Flows.kt). */
     val flows = FlowsApi(ubus)
 
+    /** Cuánto reparte el tráfico entre los núcleos (escribe en network). */
+    val steering = PacketSteeringApi(ubus, writeLock)
+
     /** Las luces del router: apagarlas de noche (escribe en system). */
     val leds = LedsApi(ubus, writeLock)
 

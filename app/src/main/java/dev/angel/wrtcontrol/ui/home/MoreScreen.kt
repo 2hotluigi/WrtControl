@@ -34,7 +34,7 @@ private val ACCESS_REFRESH = 5.minutes
 
 /**
  * Ajustes (el engranaje de arriba): lo que se toca poco. Los detalles del router, añadir otro
- * teléfono, sus luces, reiniciarlo o restablecerlo y desconectar. [viaTunnel]: se está fuera de casa.
+ * teléfono, sus luces, el reparto entre núcleos, reiniciarlo o restablecerlo y desconectar. [viaTunnel]: se está fuera de casa.
  */
 @Composable
 fun SettingsScreen(address: String, viaTunnel: Boolean, onPage: (MorePage) -> Unit, onSignOut: () -> Unit) {
@@ -44,9 +44,12 @@ fun SettingsScreen(address: String, viaTunnel: Boolean, onPage: (MorePage) -> Un
     val access = capabilities.data?.let { PowerAccess(reboot = it.canReboot, reset = it.canFactoryReset) } ?: PowerAccess()
     val lightsVm: LightsViewModel = viewModel(key = "lights:$address") { LightsViewModel(repo, repo.monitor) }
     val lights by repo.monitor.lights.watchAsState(ACCESS_REFRESH)
+    val steeringVm: SteeringViewModel = viewModel(key = "steering:$address") { SteeringViewModel(repo, repo.monitor) }
+    val steering by repo.monitor.steering.watchAsState(ACCESS_REFRESH)
     val locked = LocalAppLocked.current
     SettingsContent(onPage, onSignOut) {
         LightsGroup(lights.data, lightsVm.progress, lightsVm.error?.text(), enabled = !locked, onChange = lightsVm::set)
+        SteeringGroup(steering.data?.value, steeringVm.progress, steeringVm.error?.text(), enabled = !locked, onChange = steeringVm::set)
         RouterPowerGroup(power.state, access, viaTunnel, onReboot = power::reboot, onReset = power::factoryReset)
     }
 }
