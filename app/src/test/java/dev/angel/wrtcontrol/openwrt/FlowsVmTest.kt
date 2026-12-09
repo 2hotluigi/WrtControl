@@ -5,6 +5,7 @@ import dev.angel.wrtcontrol.ubus.Credentials
 import dev.angel.wrtcontrol.ubus.UbusClient
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -54,8 +55,7 @@ class FlowsVmTest {
         assumeTrue("Hace falta la pasarela de la salida a internet: '$gateway'", gateway.matches(Regex("[0-9.]+")))
 
         val host = vm!!
-        val http = OkHttpClient.Builder().callTimeout(1, TimeUnit.MINUTES).build()
-        val api = OpenWrtApi(UbusClient(RouterAddress.endpoint(host), http, Credentials("root", password)))
+        val api = api()
         val interfaces = api.interfaces()
 
         // Que el router lo tenga en la tabla de vecinos: si no, la app no sabe qué dirección es suya.
@@ -88,6 +88,32 @@ class FlowsVmTest {
         val routerOwn = routerAddresses(interfaces)
         val all = ready.devices.flatMap { device -> device.targets.map { it.address } }
         assertTrue("el propio router no sale como destino: $all", all.none { it in routerOwn })
+    }
+
+    @Test
+    fun `avisa de la descarga de flujos por hardware`(): Unit = runBlocking {
+        assumeTrue("Define WRTCONTROL_VM para probar contra la VM", vm != null)
+        // Solo se escribe en /etc/config/firewall sin recargarlo: el cortafuegos en marcha no cambia.
+        assumeTrue("Solo en una VM de QEMU", "QEMU" in ssh("cat /sys/class/dmi/id/sys_vendor 2>/dev/null"))
+        val api = api()
+        val interfaces = api.interfaces()
+        val before = ssh("uci -q get firewall.@defaults[0].flow_offloading; echo /; uci -q get firewall.@defaults[0].flow_offloading_hw")
+        try {
+            ssh("uci set firewall.@defaults[0].flow_offloading=0; uci set firewall.@defaults[0].flow_offloading_hw=0; uci commit firewall")
+            assertFalse((api.flows.read(emptyList(), interfaces) as FlowReading.Ready).hardwareOffload)
+            ssh("uci set firewall.@defaults[0].flow_offloading=1; uci set firewall.@defaults[0].flow_offloading_hw=1; uci commit firewall")
+            assertTrue((api.flows.read(emptyList(), interfaces) as FlowReading.Ready).hardwareOffload)
+        } finally {
+            val (soft, hw) = before.split("/").map { it.trim() }
+            fun restore(option: String, value: String) =
+                if (value.isEmpty()) "uci -q delete firewall.@defaults[0].$option" else "uci set firewall.@defaults[0].$option=$value"
+            ssh("${restore("flow_offloading", soft)}; ${restore("flow_offloading_hw", hw)}; uci commit firewall")
+        }
+    }
+
+    private fun api(): OpenWrtApi {
+        val http = OkHttpClient.Builder().callTimeout(1, TimeUnit.MINUTES).build()
+        return OpenWrtApi(UbusClient(RouterAddress.endpoint(vm!!), http, Credentials("root", password)))
     }
 
     private companion object {

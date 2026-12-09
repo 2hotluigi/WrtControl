@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -177,6 +178,33 @@ class FlowsTest {
         assertNull(targets.first { it.address == "198.51.100.5" }.name)
         // Pregunta por las dos direcciones de una vez, no una llamada por cada una.
         assertEquals(1, fake.calls.count { it == "network.rrdns.lookup" })
+    }
+
+    @Test
+    fun `dice si la descarga de flujos va por hardware`() = runTest {
+        val conntrack = """{"result":[]}"""
+        fun firewall(vararg options: Pair<String, String>): Fake = Fake { target, _ ->
+            when (target) {
+                "luci.getConntrackList" -> UbusJson.parseToJsonElement(conntrack)
+                "uci.get" -> UbusJson.parseToJsonElement(
+                    options.joinToString(",", """{"values":{"cfg01":{".type":"defaults",".name":"cfg01",""", "}}}") { (k, v) -> "\"$k\":\"$v\"" },
+                )
+                else -> null
+            }
+        }
+        suspend fun offload(fake: Fake) = (FlowsApi(fake).read(devices, interfaces) as FlowReading.Ready).hardwareOffload
+
+        assertTrue(offload(firewall("flow_offloading" to "1", "flow_offloading_hw" to "1")))
+        assertFalse("por software sí cuenta", offload(firewall("flow_offloading" to "1")))
+        assertFalse("sin la de software, la de hardware no hace nada", offload(firewall("flow_offloading_hw" to "1")))
+        assertFalse(offload(firewall("input" to "REJECT")))
+        val denied = Fake { target, _ ->
+            when (target) {
+                "luci.getConntrackList" -> UbusJson.parseToJsonElement(conntrack)
+                else -> throw UbusException.AccessDenied(target)
+            }
+        }
+        assertFalse("si no deja leer el cortafuegos, no se avisa", offload(denied))
     }
 
     @Test

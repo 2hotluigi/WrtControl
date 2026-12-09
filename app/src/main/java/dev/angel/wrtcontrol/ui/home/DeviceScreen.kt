@@ -253,6 +253,7 @@ private fun TalkingTo(reading: FlowReading?, mac: String) {
         }
         val footer = if (reading is FlowReading.NotAllowed) R.string.device_flows_not_allowed_footer else R.string.device_flows_footer
         GroupFooter(stringResource(footer), Modifier.padding(top = 6.dp))
+        if ((reading as? FlowReading.Ready)?.hardwareOffload == true) HardwareOffloadFooter()
     }
 }
 

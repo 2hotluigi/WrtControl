@@ -157,6 +157,7 @@
     <string name="device_flows_none">It isn\'t talking to anything outside right now.</string>
     <string name="device_flows_not_allowed">This router won\'t let the app see what it talks to.</string>
     <string name="device_flows_not_allowed_footer">Seeing this needs LuCI\'s status page on the router (luci-mod-status). Without it, the app can\'t read the open connections.</string>
+    <string name="flows_hardware_offload">Hardware flow offloading is on: traffic that goes through it skips the router\'s processor, so these figures may come up short.</string>
     <string name="device_flows_footer">These are the connections open right now, not a count of what it uses: whatever starts and ends between two looks won\'t show up. If the device encrypts its own DNS, only addresses show here.</string>
     <string name="device_section_details">Details</string>
     <string name="device_row_name">Name</string>

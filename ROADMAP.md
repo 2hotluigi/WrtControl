@@ -489,8 +489,12 @@ marcha guiada. Cada uno se apoya en los anteriores.
     aparatos juntos (`houseTargets`), donde la misma dirección desde varios es una fila que dice
     cuántos son. Sin permiso para leerlos la sección no sale, que la ficha de cada aparato ya lo
     explica. Captura `uso-de-internet-flujos`.
-    Falta: el aviso de que con la descarga de flujos por hardware los contadores se quedan cortos
-    (como en *Descarga de flujos*).
+    ~~Falta: el aviso de que con la descarga de flujos por hardware los contadores se quedan cortos
+    (como en *Descarga de flujos*).~~ Hecho: `FlowsApi` lee `flow_offloading` y `flow_offloading_hw`
+    de los `defaults` del cortafuegos (`FlowReading.Ready.hardwareOffload`), y la ficha y "Con qué
+    habla la casa" lo dicen debajo de la lista. Probado con `FlowsTest`, la captura
+    `ficha-dispositivo-flujos-hw` y `FlowsVmTest` (en la VM de QEMU lo pone en la configuración sin
+    recargar el cortafuegos y lo deja como estaba). Falta lo mismo en "Quién gasta más" (nlbwmon).
   - *softflowd* (`softflowd` 1.1.0, opcional y solo para routers con holgura): NetFlow/IPFIX de
     verdad, con **todos** los flujos y no solo los vivos, para tener historial sin depender de que
     la app esté abierta. Ocupa 0,3 MB con `libpcap1` (medido con `apk add --simulate` en 25.12.6
