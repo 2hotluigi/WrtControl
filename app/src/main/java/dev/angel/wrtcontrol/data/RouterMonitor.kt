@@ -10,6 +10,7 @@ import dev.angel.wrtcontrol.openwrt.Capabilities
 import dev.angel.wrtcontrol.openwrt.Device
 import dev.angel.wrtcontrol.openwrt.DeviceRecorder
 import dev.angel.wrtcontrol.openwrt.Feature
+import dev.angel.wrtcontrol.openwrt.FlowReading
 import dev.angel.wrtcontrol.openwrt.HomeLayout
 import dev.angel.wrtcontrol.openwrt.InstalledPackages
 import dev.angel.wrtcontrol.openwrt.NetInterface
@@ -181,6 +182,20 @@ class RouterMonitor(
             networks.await() to about.await()
         }
         router.use { it.deviceUsage.recorder(known, info.root?.avail) }
+    }
+
+    /**
+     * Con quién habla cada aparato ahora mismo (ver Flows.kt). Son los flujos vivos del
+     * cortafuegos, no una cuenta del gasto: se mira a menudo y, aun así, lo que empieza y acaba
+     * entre dos lecturas no se ve.
+     */
+    val flows: Feed<FlowReading> = feed {
+        val (known, home) = coroutineScope {
+            val networks = async { interfaces.fresh(SHARED_MAX_AGE) }
+            val equipment = async { devices.fresh(SHARED_MAX_AGE) }
+            networks.await() to equipment.await()
+        }
+        router.use { it.flows.read(home, known) }
     }
 
     /** Qué router es (modelo y MAC de la red de casa). Se averigua una vez por sesión. */

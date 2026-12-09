@@ -6,6 +6,12 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+### Añadido
+- En la ficha de cada aparato, "Con qué habla ahora": con qué direcciones de fuera está hablando en
+  este momento, con su nombre cuando el router lo sabe, el puerto y lo que llevan intercambiado.
+  Sirve para saber por qué una aplicación no conecta. No hace falta instalar nada en el router; si
+  el router no lo deja ver, la app lo dice en vez de dejar la lista vacía.
+
 ## [0.8.0]
 
 Acceso remoto por un servidor intermedio propio, además de WireGuard.

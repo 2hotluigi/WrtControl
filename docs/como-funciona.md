@@ -88,6 +88,28 @@ instala con un toque (`DeviceUsageApi`, ver `Nlbwmon.kt`):
   `commit_interval` en `1h` con `applySafely`, y el servicio se recarga solo. Al cambiarlo empieza
   de cero, así que se hace al instalar.
 
+### Con qué habla cada aparato
+
+En la ficha de un aparato, "Con qué habla ahora" enseña sus diez destinos de fuera con más tráfico
+(`FlowsApi`, ver `Flows.kt`). No hace falta instalar nada: sale de `luci getConntrackList`, que el
+ACL de la página de estado de LuCI (`luci-mod-status`) ya permite, más `network.rrdns lookup` para
+los nombres al revés y los aparatos que ya conoce Dispositivos. Se mira cada 5 segundos.
+
+Es una foto de las conexiones abiertas, no una cuenta del gasto, y el pie de la pantalla lo dice.
+Las razones están en el código de LuCI que lo sirve (`/usr/share/ucode/luci/sys.uc`):
+
+- **Solo los flujos vivos:** descarta los que están en `TIME_WAIT`, o sea los que acaban de
+  cerrarse. Lo que empieza y acaba entre dos lecturas no se ve.
+- **Un total por destino:** suma los bytes de los dos sentidos, así que no se puede separar lo que
+  baja de lo que sube (para eso están vnStat y nlbwmon).
+- **La dirección de verdad:** `src` y `dst` son los de la tupla original, los de antes del NAT.
+- Como nlbwmon, solo cuenta lo que tiene un lado en casa y el otro fuera: lo que va al propio
+  router, como las consultas al DNS de casa, llenaría la lista sin decir nada.
+- Si el router no lo deja leer, la app lo dice en vez de enseñar una lista vacía, que parecería que
+  el aparato no habla con nadie.
+- Un aparato que cifra su propio DNS (DoT o DoH) no deja ver ningún dominio, solo direcciones: es
+  justo lo que el filtro del control parental le corta a propósito.
+
 ### Qué puede hacer el router
 
 `Capabilities` (paquete `openwrt`) dice, sin probar a hacerlo, si el router puede con cada función

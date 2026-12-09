@@ -60,6 +60,9 @@ internal val PROFILES_REFRESH = 30.seconds
 /** Lo de cada aparato este mes: nlbwmon lo cuenta cada 30 s. */
 internal val DEVICE_USAGE_REFRESH = 1.minutes
 
+/** Con quién habla cada aparato: son las conexiones abiertas ahora, así que se mira a menudo. */
+internal val FLOWS_REFRESH = 5.seconds
+
 /** La pestaña Dispositivos: quién hay en casa. Tocar uno abre su ficha ([onOpen], con su MAC). */
 @Composable
 fun DevicesScreen(onOpen: (String) -> Unit) {
