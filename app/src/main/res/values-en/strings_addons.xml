@@ -16,6 +16,8 @@
     <string name="addons_home_network_title">Home network</string>
 
     <!-- Installation -->
+    <string name="addons_unreadable_title">Can\'t read which packages the router has</string>
+    <string name="addons_unreadable_body">Its package manager answered, but not with the list of what\'s installed: it may be broken or missing a file. What you see here comes from what is running, and installing anything may fail until it\'s fixed (the safest fix is to reinstall the router\'s OpenWrt version).</string>
     <string name="addons_no_installer_title">The app can\'t install packages on this router</string>
     <string name="addons_no_installer_body">That needs the LuCI Software page (luci-app-package-manager, or luci-app-opkg before 24.10). Anything already installed still shows up and can be set up here.</string>
     <string name="addons_status_installed">installed</string>

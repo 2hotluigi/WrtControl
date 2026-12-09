@@ -10,6 +10,8 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 - Al pausar o bloquear internet, o al cambiar los aparatos de una persona, el aviso de "Aplicando…"
   se queda flotando arriba aunque hayas bajado por la pantalla, para que se vea que el cambio está
   en marcha.
+- Si el gestor de paquetes del router está roto, Funciones del router lo dice en vez de dar todas
+  las funciones por no instaladas.
 
 ## [0.8.2]
 

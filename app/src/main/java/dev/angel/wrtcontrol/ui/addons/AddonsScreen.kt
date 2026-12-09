@@ -128,6 +128,12 @@ fun AddonsScreen(address: String) {
                         }
                     }
                 }
+                if (data.packages?.readable == false) item {
+                    NoticeCard(
+                        stringResource(R.string.addons_unreadable_title),
+                        stringResource(R.string.addons_unreadable_body),
+                    )
+                }
                 if (tool == null) item {
                     NoticeCard(
                         stringResource(R.string.addons_no_installer_title),
