@@ -180,4 +180,13 @@
     <string name="device_action_block_caption">Sin límite</string>
     <string name="status_iface_state">Estado</string>
     <string name="status_load_short">Carga</string>
+    <string name="wake_title">Encender</string>
+    <string name="wake_action">Encenderlo</string>
+    <string name="wake_install">Poder encenderlo desde aquí</string>
+    <string name="wake_footer">El router le manda la señal de encendido (Wake-on-LAN) por la red de casa. Solo despierta si el equipo la tiene activada, en su BIOS o en su tarjeta de red, y casi siempre tiene que estar conectado por cable.</string>
+    <string name="wake_install_footer">Instala en el router luci-app-wol (unos 20 KB), lo que hace falta para mandar la señal de encendido (Wake-on-LAN). Sirve para ordenadores con Wake-on-LAN activado, conectados por cable.</string>
+    <string name="wake_busy">Mandando la señal de encendido a %1$s…</string>
+    <string name="wake_busy_installing">Instalando lo necesario para encender equipos…</string>
+    <string name="wake_error_failed">El router no pudo mandar la señal de encendido.</string>
+    <string name="wake_error_cannot_install">La app no puede instalar paquetes en este router.</string>
 </resources>

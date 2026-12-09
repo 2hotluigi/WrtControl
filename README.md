@@ -57,7 +57,8 @@ anything on the router.
   replace it"), how many devices are connected, and what needs your attention.
 - **Devices with an identity.** Vendor from the MAC address (offline, no lookups), names you
   choose (saved on the router), private-MAC detection, a fixed address, who it belongs to,
-  online or not. Pause or block any single device.
+  online or not. Pause or block any single device, or turn a computer on from the router
+  (Wake-on-LAN).
 - **Family.** A profile per person with instant pauses, schedules with extra time, content filters
   (adult content, strict, blocked services and sites), safe search, restricted YouTube, and
   protection against the usual workarounds: encrypted DNS, other DNS servers, open connections.

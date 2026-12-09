@@ -104,6 +104,7 @@ import dev.angel.wrtcontrol.ui.home.SettingsContent
 import dev.angel.wrtcontrol.ui.home.StatusContent
 import dev.angel.wrtcontrol.ui.home.SteeringGroup
 import dev.angel.wrtcontrol.ui.home.UsageContent
+import dev.angel.wrtcontrol.ui.home.WakeControl
 import dev.angel.wrtcontrol.ui.home.WidthSection
 import dev.angel.wrtcontrol.ui.home.WifiContent
 import dev.angel.wrtcontrol.ui.home.blockPreview
@@ -435,6 +436,26 @@ class ScreenshotTest {
             usage = null,
             internet = InternetControl(status = "Sin internet hasta las 19:30", onPause = {}, onResume = {}),
             thisPhone = false,
+        )
+    }
+
+    /** Un ordenador apagado: se puede encender desde el router (Wake-on-LAN). */
+    @Test
+    fun `ficha de un ordenador apagado`() = both("ficha-dispositivo-encender") {
+        val vendors = (RuntimeEnvironment.getApplication() as WrtApp).vendors
+        val pc = Device("9C:29:76:00:00:0A", "ordenador-del-estudio", listOf("192.168.1.40"), emptyList(), LeaseState.Expires(40_000))
+            .copy(presence = Presence.Idle)
+        DeviceDetail(
+            device = pc,
+            identity = identify(pc, vendors),
+            profiles = emptyList(),
+            canAssign = false,
+            progress = null,
+            error = null,
+            usage = null,
+            internet = null,
+            thisPhone = false,
+            wake = WakeControl(ready = true, onWake = {}, onInstall = {}),
         )
     }
 

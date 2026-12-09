@@ -579,10 +579,16 @@ marcha guiada. Cada uno se apoya en los anteriores.
     solo al instalarse, en modo "reiniciar el router si no responde 8.8.8.8 en 6 h". Mejor
     `restart_iface` con la WAN: probado que la reinicia tras el periodo sin ping y lo deja escrito
     en el registro, que la app puede enseñar como "internet se recuperó solo a las…".
-  - *Encender un equipo* (`luci-app-wol`, 16 KB): **alcanzable, P2.** rpcd `luci.wol`: `stat` dice
+  - ~~*Encender un equipo* (`luci-app-wol`, 16 KB): **alcanzable, P2.** rpcd `luci.wol`: `stat` dice
     qué herramienta hay y `exec` acepta solo `etherwake`/`wakeonlan` con sus argumentos. Probado:
     el paquete mágico llega al dispositivo de la LAN (capturado). Un botón "Encender" en su ficha;
-    con el acceso remoto, desde fuera. Que el equipo despierte depende de su BIOS/tarjeta.
+    con el acceso remoto, desde fuera. Que el equipo despierte depende de su BIOS/tarjeta.~~
+    Hecho: "Encender" en la ficha de un aparato que no está en línea (`openwrt/WakeOnLan.kt`), y si
+    falta, instalar `luci-app-wol` desde ahí. En 24.10 no hay `luci.wol`: su ACL deja `file exec`
+    de `/usr/bin/etherwake`, y la app usa lo que haya. Probado con `WakeOnLanTest` (los dos caminos,
+    el error y cuándo se ofrece), la captura `ficha-dispositivo-encender` y `WakeOnLanVmTest` (en
+    la VM de QEMU lo instala y manda la señal al cliente de pruebas). Falta verlo despertar un
+    equipo de verdad.
   - *Calidad de la conexión* (`luci-app-apinger`, 70 KB): **parcial, P3.** Viene sin destinos. Con
     uno (UCI `target` + `rc init`), ubus `apinger status` da latencia y pings enviados/recibidos en
     directo, y el registro las alarmas (caída detectada en ~10 s y su vuelta). Pero `loss` sale
