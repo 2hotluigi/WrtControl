@@ -84,7 +84,9 @@ deshace solo si algo sale mal. Para empezar no hay que instalar nada en el route
   el contenido.
 - **DNS de internet.** Elegir a quién le pregunta el router las direcciones (Cloudflare, Google,
   Quad9 o AdGuard) en vez del DNS del proveedor, sin instalar nada, y comprobar si el proveedor
-  intercepta el DNS (entonces cambiarlo no basta).
+  intercepta el DNS. Con un toque, cifrado (DNS sobre HTTPS, instalando https-dns-proxy): el
+  proveedor ya no ve ni contesta las preguntas, y si el cifrado deja de responder el router vuelve
+  solo al DNS de antes hasta que responda.
 - **Luces del router.** Apagarlas de noche (en un dormitorio, por ejemplo) y volver a encenderlas,
   y que hagan lo de antes.
 - **Reparto entre núcleos.** Que el router use todos los núcleos de su procesador para mover el

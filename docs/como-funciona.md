@@ -508,6 +508,32 @@ sección `dnsmasq` que no es `wrtc_*`; ver `openwrt/InternetDns.kt`):
   nada: hace falta DNS cifrado. Si no llega, se mira que el router tenga internet antes de decir
   que no intercepta.
 
+### DNS cifrado (DNS sobre HTTPS)
+
+Con https-dns-proxy (`luci-app-https-dns-proxy`, unos 100 KB con libcurl ya en el router; ver
+`openwrt/EncryptedDns.kt`, `openwrt/DohRouter.kt`):
+
+- Al instalarse arranca solo con Cloudflare y Google, cambia los `server` de **todas** las
+  instancias de dnsmasq (también las de los perfiles del control parental, que se saltarían su DNS
+  para familias) y redirige el DNS de la LAN en el cortafuegos (`force_dns`), por delante de las
+  redirecciones de los perfiles. La app lo para y lo desactiva nada más instalarlo (`stop` deja
+  dnsmasq como estaba con sus `doh_backup_*`) y fija `force_dns 0` y `dnsmasq_config_update '-'`:
+  no vuelve a tocar dnsmasq ni el cortafuegos. Nada más instalar, rpcd se recarga y ubus puede decir
+  que `uci` no existe: se espera.
+- Quita las dos instancias de serie y usa la suya, `wrtc_doh`, en `127.0.0.1:5153`, con las IPv4 del
+  proveedor como `bootstrap_dns`. Las que haya puesto alguien con otra dirección se quedan.
+- La instancia principal de dnsmasq pasa a `server 127.0.0.1#5153` (con la misma copia de lo de
+  antes que el DNS normal y `wrtc_dns_proto https`). Va por `applySafely`: después de aplicar se
+  activa y arranca https-dns-proxy, y se da por bueno si contesta en el 5153 y el router resuelve. Si
+  no, se deshace y se vuelve a parar.
+- **Vigilante.** Si el DoH deja de contestar, la LAN se queda sin DNS (comprobado cortando el 443) y
+  el paquete no vuelve solo: su comprobación de salud viene comentada. La app deja
+  `/etc/luci-uploads/wrtc-dns-watch.sh` y una línea en el crontab que lo lanza cada minuto. Si el
+  DoH falla 3 minutos seguidos y el router sí tiene internet (contesta el proveedor sin cifrar),
+  vuelve al DNS de antes, marca `wrtc_dns_fallback` (la app lo avisa) y lo apunta en el registro;
+  cuando el DoH contesta otros 3 minutos, lo devuelve. No hace nada si la sección ya no está en DNS
+  cifrado de la app. Al dejar de cifrar se quitan el script, su línea y el servicio.
+
 ## Reiniciar y restablecer: qué hace en el router
 
 En Ajustes, con los mismos permisos que LuCI (`openwrt/RouterPower.kt`). Son lo único que deja la

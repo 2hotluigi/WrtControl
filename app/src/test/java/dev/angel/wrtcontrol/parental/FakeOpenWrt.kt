@@ -218,6 +218,7 @@ class FakeOpenWrt(
             "luci.getUnixtime" -> ok("""{"result":${localTime - offsetSeconds}}""")
             "luci.getTimezones" -> ok(buildJsonObject { tzStrings.forEach { (z, tz) -> putJsonObject(z) { put("tzstring", tz) } } }.toString())
             "service.list" -> ok(serviceList().toString())
+            "file.read" -> files[arg("path")!!]?.let { data -> ok(buildJsonObject { put("data", data) }.toString()) } ?: status(4)
             "file.write" -> { files[arg("path")!!] = arg("data")!!; ok() }
             "file.remove" -> { files.remove(arg("path")!!); ok() }
             "file.list" -> if (fileListDenied) status(6) else {
@@ -307,7 +308,8 @@ class FakeOpenWrt(
             val answers = if (server == "192.0.2.1") ispAnswersAnyServer else server !in unreachableDns
             return if (answers && !offline) resolved.replace("127.0.0.1", server) else noServer
         }
-        if (port == 53) return if (localDnsDown || offline) noServer else resolved
+        if (port == 53) return if (localDnsDown || offline || !mainDnsWorks()) noServer else resolved
+        otherDnsPort(port)?.let { return if (it && !offline) resolved else noServer }
         val instance = committed.values.firstOrNull { it[".type"]?.jsonPrimitive?.content == "dnsmasq" && it["port"]?.jsonPrimitive?.content == "$port" }
             ?: return noServer
         val blocked = (instance["address"] as? JsonArray)?.map { it.jsonPrimitive.content.trim('/') }.orEmpty()
@@ -362,6 +364,12 @@ class FakeOpenWrt(
 
     /** El router no tiene internet: no contesta nadie de fuera. */
     var offline = false
+
+    /** Si el dnsmasq principal resuelve según lo demás que hay en el router (p. ej. el DNS cifrado). */
+    var mainDnsWorks: () -> Boolean = { true }
+
+    /** Otros programas de DNS del router: si escuchan en el puerto, si contestan; null, no hay nadie. */
+    var otherDnsPort: (Int) -> Boolean? = { null }
 
     private fun serviceList(): JsonObject = buildJsonObject {
         putJsonObject("dnsmasq") {

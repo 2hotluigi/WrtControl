@@ -83,7 +83,9 @@ anything on the router.
   HTTPS with the router's certificate pinned: the relay never sees the content.
 - **Internet DNS.** Choose who the router asks for addresses (Cloudflare, Google, Quad9 or
   AdGuard) instead of the provider's DNS, with nothing to install, and check whether the provider
-  intercepts DNS (then changing it isn't enough).
+  intercepts DNS. One more tap encrypts it (DNS over HTTPS, installing https-dns-proxy): the
+  provider can no longer see or answer the queries, and if encryption stops answering the router
+  falls back to the previous DNS on its own until it answers again.
 - **Router lights.** Turn them off at night (in a bedroom, say) and back on, and they go back
   to doing what they did before.
 - **Spread across cores.** Let the router use all its processor cores to move traffic, the

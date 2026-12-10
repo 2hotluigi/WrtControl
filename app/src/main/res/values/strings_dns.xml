@@ -12,7 +12,7 @@
     <string name="dns_check_help">Algunos proveedores contestan ellos las consultas de DNS aunque vayan a otro servidor. Entonces cambiarlo no sirve y hace falta DNS cifrado.</string>
     <string name="dns_check">¿Mi proveedor intercepta el DNS?</string>
     <string name="dns_checking">Comprobando desde el router…</string>
-    <string name="dns_check_intercepted">Sí: tu proveedor contesta las consultas de DNS aunque vayan a otro servidor. Elegir otro DNS aquí no cambia nada.</string>
+    <string name="dns_check_intercepted">Sí: tu proveedor contesta las consultas de DNS aunque vayan a otro servidor. Para saltártelo, elige un servicio y cifra las preguntas.</string>
     <string name="dns_check_not_intercepted">No: las consultas llegan al servidor que elijas.</string>
     <string name="dns_check_unknown">No se pudo saber: el router no tiene internet ahora.</string>
     <string name="dns_check_unavailable">El router no deja hacer la prueba (falta el permiso de diagnóstico de LuCI).</string>
@@ -21,4 +21,15 @@
     <string name="dns_error_no_dnsmasq">El router no usa dnsmasq para el DNS: no se puede cambiar desde la app.</string>
     <string name="dns_error_unreachable">%1$s no contesta desde tu router, así que no se cambió. Puede que tu proveedor lo bloquee.</string>
     <string name="dns_error_not_applied">El router dejó de resolver nombres con el cambio, así que se dejó como estaba.</string>
+    <string name="dns_protocol_title">Cómo viajan las preguntas</string>
+    <string name="dns_plain">Sin cifrar · tu proveedor las ve y puede contestarlas él</string>
+    <string name="dns_https">Cifradas (DNS sobre HTTPS) · tu proveedor no las ve</string>
+    <string name="dns_install_title">Instalar el DNS cifrado</string>
+    <string name="dns_install_text">El router descargará https-dns-proxy (unos 100 KB) de los servidores de OpenWrt y después cifrará el DNS con %1$s. Necesita internet. Si el DNS cifrado deja de contestar, el router vuelve solo al DNS de antes hasta que conteste.</string>
+    <string name="dns_fallback">El DNS cifrado dejó de contestar, así que el router usa el DNS de antes. Vuelve a cifrar solo cuando conteste.</string>
+    <string name="dns_busy_https">Cifrando el DNS con %1$s…</string>
+    <string name="dns_busy_installing">Instalando el DNS cifrado…</string>
+    <string name="dns_error_doh_missing">Falta instalar el DNS cifrado (https-dns-proxy) en el router.</string>
+    <string name="dns_error_doh_not_applied">El DNS cifrado no contestó desde tu router (puede que tu proveedor lo bloquee), así que se dejó como estaba.</string>
+    <string name="dns_error_cron_denied">El router no deja cambiar sus tareas programadas: sin ellas no se puede vigilar el DNS cifrado, así que no se cambió.</string>
 </resources>

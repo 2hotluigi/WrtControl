@@ -12,7 +12,7 @@
     <string name="dns_check_help">Some providers answer DNS queries themselves even when they go to another server. Then changing it doesn\'t help and you need encrypted DNS.</string>
     <string name="dns_check">Does my provider intercept DNS?</string>
     <string name="dns_checking">Checking from the router…</string>
-    <string name="dns_check_intercepted">Yes: your provider answers DNS queries even when they go to another server. Choosing another DNS here changes nothing.</string>
+    <string name="dns_check_intercepted">Yes: your provider answers DNS queries even when they go to another server. To get around it, choose a service and encrypt the queries.</string>
     <string name="dns_check_not_intercepted">No: queries reach the server you choose.</string>
     <string name="dns_check_unknown">Couldn\'t tell: the router has no internet right now.</string>
     <string name="dns_check_unavailable">The router doesn\'t allow the test (LuCI\'s diagnostics permission is missing).</string>
@@ -21,4 +21,15 @@
     <string name="dns_error_no_dnsmasq">The router doesn\'t use dnsmasq for DNS: it can\'t be changed from the app.</string>
     <string name="dns_error_unreachable">%1$s doesn\'t answer from your router, so nothing was changed. Your provider may be blocking it.</string>
     <string name="dns_error_not_applied">The router stopped resolving names with the change, so it was left as it was.</string>
+    <string name="dns_protocol_title">How queries travel</string>
+    <string name="dns_plain">Unencrypted · your provider sees them and can answer them itself</string>
+    <string name="dns_https">Encrypted (DNS over HTTPS) · your provider can\'t see them</string>
+    <string name="dns_install_title">Install encrypted DNS</string>
+    <string name="dns_install_text">The router will download https-dns-proxy (about 100 KB) from the OpenWrt servers and then encrypt DNS with %1$s. It needs internet. If encrypted DNS stops answering, the router goes back to the previous DNS on its own until it answers again.</string>
+    <string name="dns_fallback">Encrypted DNS stopped answering, so the router is using the previous DNS. It goes back to encrypting on its own once it answers.</string>
+    <string name="dns_busy_https">Encrypting DNS with %1$s…</string>
+    <string name="dns_busy_installing">Installing encrypted DNS…</string>
+    <string name="dns_error_doh_missing">Encrypted DNS (https-dns-proxy) isn\'t installed on the router.</string>
+    <string name="dns_error_doh_not_applied">Encrypted DNS didn\'t answer from your router (your provider may be blocking it), so it was left as it was.</string>
+    <string name="dns_error_cron_denied">The router doesn\'t allow changing its scheduled tasks: without them encrypted DNS can\'t be watched, so nothing was changed.</string>
 </resources>

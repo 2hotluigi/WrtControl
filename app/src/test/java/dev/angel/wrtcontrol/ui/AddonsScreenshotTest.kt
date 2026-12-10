@@ -14,6 +14,7 @@ import dev.angel.wrtcontrol.R
 import dev.angel.wrtcontrol.data.RelayConfig
 import dev.angel.wrtcontrol.data.RelayLink
 import dev.angel.wrtcontrol.openwrt.DnsChoice
+import dev.angel.wrtcontrol.openwrt.DnsProtocol
 import dev.angel.wrtcontrol.openwrt.DnsProvider
 import dev.angel.wrtcontrol.openwrt.Interception
 import dev.angel.wrtcontrol.openwrt.InternetDns
@@ -62,11 +63,13 @@ class AddonsScreenshotTest {
     fun `dns de internet`() = both("dns-internet") {
         Column(Modifier.padding(16.dp)) {
             DnsCardContent(
-                InternetDns(DnsChoice.Provider(DnsProvider.Cloudflare)),
+                InternetDns(DnsChoice.Provider(DnsProvider.Cloudflare, DnsProtocol.Https), dohInstalled = true),
                 progress = null,
                 check = InterceptionCheck.Done(Interception.NotIntercepted),
                 enabled = true,
+                canInstall = true,
                 onChange = {},
+                onInstallDoh = {},
                 onCheck = {},
             )
         }
