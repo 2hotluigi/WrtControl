@@ -16,6 +16,8 @@ import dev.angel.wrtcontrol.openwrt.InstalledPackages
 import dev.angel.wrtcontrol.openwrt.NetInterface
 import dev.angel.wrtcontrol.openwrt.OpenWrtApi
 import dev.angel.wrtcontrol.openwrt.Recorder
+import dev.angel.wrtcontrol.openwrt.RouterLights
+import dev.angel.wrtcontrol.openwrt.Steering
 import dev.angel.wrtcontrol.openwrt.SystemInfo
 import dev.angel.wrtcontrol.openwrt.UsageHistory
 import dev.angel.wrtcontrol.openwrt.WanLink
@@ -60,6 +62,9 @@ data class RecorderState(val recorder: Recorder?)
 
 /** [installed] null: el router no deja listar ni instalar paquetes desde la app. */
 data class PackageListing(val installed: InstalledPackages?)
+
+/** El reparto entre núcleos, o null si el router no deja leerlo. */
+data class SteeringReading(val value: Steering?)
 
 /**
  * Todo lo que la app lee del router para enseñarlo, en un solo sitio. Cada lectura ([Feed]) se
@@ -227,6 +232,12 @@ class RouterMonitor(
 
     /** Acceso remoto, DNS dinámico, SQM y UPnP. */
     val addons: Feed<AddonsState> = feed { router.use { it.addons.state() } }
+
+    /** Cuánto reparte el router el tráfico entre los núcleos (null: no deja leerlo). */
+    val steering: Feed<SteeringReading> = feed { router.use { SteeringReading(it.steering.read()) } }
+
+    /** Las luces del router y si las apagó la app. */
+    val lights: Feed<RouterLights> = feed { router.use { it.leds.read() } }
 
     /** Los paquetes instalados. Pesa cientos de KB: se mira de tarde en tarde. */
     val packages: Feed<PackageListing> = feed { router.use { PackageListing(it.addons.packages()) } }

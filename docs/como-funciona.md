@@ -82,7 +82,11 @@ instala con un toque (`DeviceUsageApi`, ver `Nlbwmon.kt`):
   lados serían locales y lo descartaría todo.
 - **Qué se lee:** `nlbwmon-action download -g mac,ip` (su ACL lo deja). El propio router sale como
   un aparato más, con la IP de su WAN, y lo que no se sabe de quién es, con la MAC 00:00:...: los
-  dos se quitan. Los nombres son los de Dispositivos.
+  dos se quitan. Los nombres son los de Dispositivos. Los periodos guardados salen de
+  `nlbwmon-action periods` (el día en que empieza cada uno) y lo de uno anterior, de
+  `download -g mac,ip -t AAAA-MM-DD`: en "Quién gasta más" se puede elegir el de ahora o los dos
+  anteriores. Por su fecha solo se lee lo guardado en la flash, así que el de ahora se sigue
+  leyendo sin `-t` (lleva lo que hay en la RAM).
 - **Dónde guarda:** de serie en `/var/lib/nlbwmon`, en RAM, y una vez al día. A diferencia de
   vnStat, se cambia por UCI: la app pone `database_directory` en `/etc/wrtc_nlbwmon` y
   `commit_interval` en `1h` con `applySafely`, y el servicio se recarga solo. Al cambiarlo empieza
@@ -457,6 +461,29 @@ Nada de esto toca el router, salvo poner la contraseña si el usuario quiere. Qu
 apunta en el teléfono, por dirección del router: no se repite al volver a entrar, y quien ya usaba
 la app con ese router no la ve.
 
+## Luces del router: qué hace en el router
+
+Lo mismo que la página de LEDs de LuCI (`luci-mod-system`): `luci getLEDs` dice qué luces hay
+(`/sys/class/leds`) y las secciones `led` de `/etc/config/system` dicen qué hace cada una.
+
+- **Apagarlas:** una sección `wrtc_led_N` por luz, sin disparador (`trigger none`) y a 0
+  (`default 0`), y `/etc/init.d/led start`. Ese script carga las secciones en orden, así que las de
+  la app, que van después, mandan sobre las del router, que no se tocan.
+- **Encenderlas:** se quitan las `wrtc_led_N` y se vuelve a arrancar el script. Al empezar, restaura
+  lo que guardó en `/var/run/led.state` de cada luz antes de tocarla (su disparador y su brillo), y
+  después vuelve a cargar las secciones del router: cada luz hace lo de antes, también las que no
+  tienen sección y siguen lo que les pone el kernel.
+- Va por `applySafely`, aunque no puede dejar a nadie sin internet: basta con que el router siga
+  contestando. Apagadas siguen apagadas al reiniciar, porque las secciones se quedan.
+
+## Reparto entre núcleos: qué hace en el router
+
+Lo mismo que LuCI en Red → Interfaces → Opciones globales: `packet_steering` en la sección
+`globals` de `/etc/config/network` (sin ella, "1", lo de serie; "2", todos los núcleos; "0", sin
+repartir). Al aplicarlo, `/etc/init.d/packet_steering` se recarga solo porque cambia `network`.
+Va por `applySafely` y se da por bueno si las redes que estaban levantadas lo siguen, porque netifd
+también se recarga.
+
 ## Reiniciar y restablecer: qué hace en el router
 
 En Ajustes, con los mismos permisos que LuCI (`openwrt/RouterPower.kt`). Son lo único que deja la
@@ -605,6 +632,12 @@ tuviera); el Wi-Fi de casa todavía no tiene su QR.
 ## Dispositivos: qué hace en el router
 
 Tocando un aparato se le pone nombre, se le fija la dirección y se dice de quién es.
+
+- **Encenderlo** (Wake-on-LAN) con `luci-app-wol` (unos 20 KB con `etherwake`), que la ficha ofrece
+  instalar si falta y el gestor de paquetes lo deja. Sale si el aparato no está en línea. Manda
+  `etherwake -i <puente de casa> <MAC>`: en 25.12 por `luci.wol exec` y en 24.10, que no tiene ese
+  objeto, por `file exec` de `/usr/bin/etherwake`, los dos en el ACL del paquete. No cambia nada
+  en el router.
 
 - **Dónde se guarda.** En las secciones `host` de `/etc/config/dhcp`, las "concesiones estáticas"
   de LuCI: lo ven todos los teléfonos con la app. Las que crea la app se llaman `host_<mac>` (no

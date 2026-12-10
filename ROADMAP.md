@@ -86,7 +86,7 @@ Corto y antes que nada: que la calidad no dependa de acordarse de lanzar las pru
 | ~~Compilación reproducible del AAR del túnel (Go + gomobile en CI)~~ | P0 | Hecho: trabajo `tunnel-aar`. Versiones fijadas (Go y gomobile de `go.mod`, NDK, JDK) y, sin rutas, `buildid`, `modinfo` ni la firma del clang, el AAR de Windows y el de Linux coinciden fichero a fichero |
 | ~~Versión del esquema en el router (`schema_version`), conservar opciones desconocidas y bloquear la escritura si lo configuró una versión más nueva~~ | P0 | Hecho: `option schema` en `wrtc_settings` (sin ella, la 1). Se conservan las opciones y las secciones de datos desconocidas. Con un esquema más nuevo, solo lectura (ni guardar, ni zona horaria, ni restaurar copias) y un aviso para actualizar. Pruebas N−1 / N / N+1 en `SchemaTest`. Falta lo mismo para los complementos (DNS dinámico, acceso remoto, SQM, UPnP) |
 | ~~Errores legibles: traducir `UbusException` y los fallos de paquetes a mensaje + causa + acción~~ | P0 | Hecho: un único traductor (`describeError`) para los errores de ubus, de red (por causa: no responde, rechaza, sin camino, nombre, TLS) y de la app. Los que ya hablan al usuario se marcan con `UserFacing`. Una prueba recorre todos y falla si aparece un nombre de clase, un objeto de ubus o un código |
-| Distinguir "no se puede leer el gestor de paquetes" de "no hay paquetes": si `list-installed` devuelve algo que no es un listado (p. ej. `apk` desaparecido del router y `package-manager-call` cae a `cat /usr/lib/opkg/status`), `installedPackages`/`parseInstalled` debe devolver null o un error claro, no un mapa vacío que hace ver todos los addons como ausentes | P1 | Encontrado en el GL-MT6000 el 2026-12-08 (binario `apk` borrado al actualizar a mano). Prueba de que una salida de error no se parsea como lista y la UI dice "no se pueden leer los paquetes" en vez de "no instalado" |
+| ~~Distinguir "no se puede leer el gestor de paquetes" de "no hay paquetes": si `list-installed` devuelve algo que no es un listado (p. ej. `apk` desaparecido del router y `package-manager-call` cae a `cat /usr/lib/opkg/status`), `installedPackages`/`parseInstalled` debe devolver null o un error claro, no un mapa vacío que hace ver todos los addons como ausentes~~ | P1 | Hecho: `parseInstalled` devuelve null si lo que llega no es un listado (vacío, un JSON que no es una lista o líneas que no tienen la forma de `apk list`) e `InstalledPackages.readable` lo dice. Funciones del router avisa de que no se pueden leer los paquetes y saca el estado de cada función de lo que está funcionando, como sin la página Software de LuCI. Probado con `PackagesTest`, `AddonsApiTest` y `PackagesVmTest` (en la VM de QEMU aparta `apk`, o el estado de opkg en 24.10, y lo devuelve). Encontrado en el GL-MT6000 el 2026-12-08 (binario `apk` borrado al actualizar a mano) |
 | ~~Textos a `strings.xml` (español e inglés)~~ | P0 | Hecho en dos fases: las pantallas, y la lógica, los ViewModels y los formatos con `Txt` (recurso y datos, sin `Context`). `HardcodedTextTest` vigila las pantallas; las pruebas JVM leen los textos con `TestStrings`. Quedan en español, a propósito, los nombres de las reglas que la app escribe en el router (se ven en LuCI) |
 | ~~Versión mínima: soporte probado desde 24.10; 23.05 "puede funcionar"; retirar 22.03 cuando no haya más remedio. En 24.10 el ACL de LuCI no deja ver `service list`: saber si un servicio está en marcha por otro camino (p. ej. `rc list`) y deshacer UPnP si miniupnpd no arranca~~ | P0 | Hecho: tabla en el README; la pantalla de conexión pide 24.10 y Estado avisa con 22.03/23.05 o anteriores. UPnP usa `rc list` si no hay `service list`, y su prueba de VM ya no se salta en 24.10 |
 | ~~Permiso de red local de Android 17 (`ACCESS_LOCAL_NETWORK`, en tiempo de ejecución, para apps con `targetSdk` 37): sin él, Android corta toda conexión a IPs privadas (EPERM en UDP, TCP que no conecta), así que la app no llega al router en casa. Pedirlo antes de conectar y explicar para qué~~ | P0 | Hecho: pantalla antes de la app (dar permiso, ir a los ajustes si Android ya no pregunta, o seguir sin él), y los fallos de conexión lo explican. Probado en el emulador API 37 y en un teléfono con Android 17 |
@@ -318,10 +318,15 @@ marcha guiada. Cada uno se apoya en los anteriores.
 - **Rendimiento ("Que el router dé todo lo que puede"):** una pantalla que mira qué hay y propone,
   en vez de una lista de interruptores. Contrastado el 2026-11-16 con las recomendaciones de la
   página del GL-MT6000 en openwrt.org y con el router de la casa.
-  - *Reparto entre núcleos* (`network.globals.packet_steering`): la app no lo enseña ni lo cambia.
+  - ~~*Reparto entre núcleos* (`network.globals.packet_steering`): la app no lo enseña ni lo cambia.
     La página recomienda "todos los núcleos" (`2`) en routers de 4 núcleos, sobre todo con SQM;
     `1` reparte menos. Se aplica con `/etc/init.d/packet_steering reload`, sin reiniciar la red
-    (hecho a mano en la casa, que estaba en `1`). Con la descarga por hardware no importa.
+    (hecho a mano en la casa, que estaba en `1`). Con la descarga por hardware no importa.~~
+    Hecho: "Reparto entre núcleos" en Ajustes, con todos los núcleos, lo de serie o sin repartir
+    (`openwrt/PacketSteering.kt`), por `applySafely` comprobando que las redes siguen levantadas.
+    Probado con `PacketSteeringTest` (también que se deshace si una red se cae), la captura
+    `ajustes` y `PacketSteeringVmTest` (en la VM de QEMU lo cambia y lo deja como estaba). No dice
+    cuántos núcleos tiene el router: el ACL de LuCI no deja leer `/proc/cpuinfo`.
   - *irqbalance* (`luci-app-irqbalance`): según la página no da más velocidad, solo ayuda a otras
     tareas. No ofrecerlo salvo que el router haga algo más que enrutar (Docker, Samba).
   - *Descarga de flujos* (`flow_offloading` y `flow_offloading_hw` en el firewall): la app solo
@@ -340,8 +345,19 @@ marcha guiada. Cada uno se apoya en los anteriores.
     carga). Falta avisar cuando la línea supera lo que la CPU puede moldear, y ofrecer entonces
     quitar SQM y activar la descarga.
   - *Temperatura y carga* en "Router → Detalles técnicos" (`thermal_zone`; 41 °C en la casa).
-  - *Luz del router:* apagarla o atenuarla ("modo noche"), con las secciones `led` de
-    `/etc/config/system`, que el ACL de LuCI ya deja escribir.
+    Mirado el 2026-12-09 en el código de LuCI: el ACL de serie no deja leer `/sys/class/thermal`
+    (ni `luci-base`, ni `luci-mod-status`, ni `luci-mod-system`). Solo la da `luci-mod-dashboard`
+    (opcional) con `luci.dashboard.temperature`, y únicamente en snapshot: en 24.10 y 25.12 no está.
+    Sin instalar nada no se puede: esperar a que llegue a una versión estable y leerla de ahí si
+    está, o hacerlo con el agente (Hito 3). La carga ya sale en Router.
+  - ~~*Luz del router:* apagarla o atenuarla ("modo noche"), con las secciones `led` de
+    `/etc/config/system`, que el ACL de LuCI ya deja escribir.~~
+    Hecho: "Luces del router" en Ajustes, un interruptor que las apaga todas (`openwrt/Leds.kt`:
+    una sección `wrtc_led_N` por luz y `/etc/init.d/led start`, que al encenderlas restaura lo de
+    antes desde `/var/run/led.state`). Atenuarlas no: casi ninguna luz tiene más de un nivel de
+    brillo. Probado con `LedsTest` (contra el router simulado), la captura `ajustes` y
+    `LedsVmTest` (el ACL deja ver las luces y escribir `system`; apagarlas de verdad, solo con
+    `WRTCONTROL_VM_LEDS=1`, porque la VM no tiene luces). Falta verlo en un router con luces.
 - **Centro de seguridad:** contraseña del router, servicios abiertos hacia la WAN, puertos abiertos
   por UPnP, firmware antiguo, reglas activas. Una puntuación y acciones de un toque.
 - **Funciones por resultado** en lugar de paquetes: "Entrar desde fuera de casa" (WireGuard),
@@ -431,8 +447,12 @@ marcha guiada. Cada uno se apoya en los anteriores.
     cada uno dice lo suyo. Por el camino: el propio router sale como un aparato (con la IP de su WAN)
     y se quita, y nlbwmon no cuenta el ping (solo TCP y UDP). `NlbwmonTest`, capturas
     `uso-de-internet-aparatos` y `-ofertas`, y `UsageVmTest` (en la VM 25.12.6 desde cero: instala,
-    guarda en la flash cada hora y cuenta al cliente de pruebas sin contar al router). Falta: los
-    periodos anteriores (`periods`) y el aviso con la descarga de flujos por hardware (abajo).
+    guarda en la flash cada hora y cuenta al cliente de pruebas sin contar al router). ~~Falta: los
+    periodos anteriores (`periods`) y el aviso con la descarga de flujos por hardware (abajo).~~
+    Hecho después: los periodos anteriores, con pestañas en "Quién gasta más" (el de ahora y los
+    dos de antes, con `nlbwmon-action periods` y `download -t`). Probado con `NlbwmonPeriodsTest`,
+    la captura `uso-de-internet-mes-anterior` y `UsageVmTest` (el periodo de ahora, pedido por su
+    fecha, trae al cliente de pruebas). El aviso de la descarga por hardware sigue faltando aquí.
   - ~~*nlbwmon con IPv6 en relay:* en el GL-MT6000 de casa, "quién gasta más" sumaba unos 51 GiB
     en dos días frente a los 79 de vnStat: con el IPv6 en relay, la `lan` solo tiene la ULA y
     nlbwmon descartaba todo el IPv6 de los aparatos (20 MB, todo del router).~~ Hecho: con relay
@@ -489,8 +509,12 @@ marcha guiada. Cada uno se apoya en los anteriores.
     aparatos juntos (`houseTargets`), donde la misma dirección desde varios es una fila que dice
     cuántos son. Sin permiso para leerlos la sección no sale, que la ficha de cada aparato ya lo
     explica. Captura `uso-de-internet-flujos`.
-    Falta: el aviso de que con la descarga de flujos por hardware los contadores se quedan cortos
-    (como en *Descarga de flujos*).
+    ~~Falta: el aviso de que con la descarga de flujos por hardware los contadores se quedan cortos
+    (como en *Descarga de flujos*).~~ Hecho: `FlowsApi` lee `flow_offloading` y `flow_offloading_hw`
+    de los `defaults` del cortafuegos (`FlowReading.Ready.hardwareOffload`), y la ficha y "Con qué
+    habla la casa" lo dicen debajo de la lista. Probado con `FlowsTest`, la captura
+    `ficha-dispositivo-flujos-hw` y `FlowsVmTest` (en la VM de QEMU lo pone en la configuración sin
+    recargar el cortafuegos y lo deja como estaba). Falta lo mismo en "Quién gasta más" (nlbwmon).
   - *softflowd* (`softflowd` 1.1.0, opcional y solo para routers con holgura): NetFlow/IPFIX de
     verdad, con **todos** los flujos y no solo los vivos, para tener historial sin depender de que
     la app esté abierta. Ocupa 0,3 MB con `libpcap1` (medido con `apk add --simulate` en 25.12.6
@@ -555,10 +579,16 @@ marcha guiada. Cada uno se apoya en los anteriores.
     solo al instalarse, en modo "reiniciar el router si no responde 8.8.8.8 en 6 h". Mejor
     `restart_iface` con la WAN: probado que la reinicia tras el periodo sin ping y lo deja escrito
     en el registro, que la app puede enseñar como "internet se recuperó solo a las…".
-  - *Encender un equipo* (`luci-app-wol`, 16 KB): **alcanzable, P2.** rpcd `luci.wol`: `stat` dice
+  - ~~*Encender un equipo* (`luci-app-wol`, 16 KB): **alcanzable, P2.** rpcd `luci.wol`: `stat` dice
     qué herramienta hay y `exec` acepta solo `etherwake`/`wakeonlan` con sus argumentos. Probado:
     el paquete mágico llega al dispositivo de la LAN (capturado). Un botón "Encender" en su ficha;
-    con el acceso remoto, desde fuera. Que el equipo despierte depende de su BIOS/tarjeta.
+    con el acceso remoto, desde fuera. Que el equipo despierte depende de su BIOS/tarjeta.~~
+    Hecho: "Encender" en la ficha de un aparato que no está en línea (`openwrt/WakeOnLan.kt`), y si
+    falta, instalar `luci-app-wol` desde ahí. En 24.10 no hay `luci.wol`: su ACL deja `file exec`
+    de `/usr/bin/etherwake`, y la app usa lo que haya. Probado con `WakeOnLanTest` (los dos caminos,
+    el error y cuándo se ofrece), la captura `ficha-dispositivo-encender` y `WakeOnLanVmTest` (en
+    la VM de QEMU lo instala y manda la señal al cliente de pruebas). Falta verlo despertar un
+    equipo de verdad.
   - *Calidad de la conexión* (`luci-app-apinger`, 70 KB): **parcial, P3.** Viene sin destinos. Con
     uno (UCI `target` + `rc init`), ubus `apinger status` da latencia y pings enviados/recibidos en
     directo, y el registro las alarmas (caída detectada en ~10 s y su vuelta). Pero `loss` sale

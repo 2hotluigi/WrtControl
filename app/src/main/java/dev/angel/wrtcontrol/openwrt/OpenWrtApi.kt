@@ -57,6 +57,15 @@ class OpenWrtApi(
     /** Con quién habla cada aparato de casa ahora mismo: una foto de los flujos vivos (ver Flows.kt). */
     val flows = FlowsApi(ubus)
 
+    /** Encender equipos de casa con Wake-on-LAN (instala luci-app-wol). */
+    val wake = WakeApi(ubus, writeLock)
+
+    /** Cuánto reparte el tráfico entre los núcleos (escribe en network). */
+    val steering = PacketSteeringApi(ubus, writeLock)
+
+    /** Las luces del router: apagarlas de noche (escribe en system). */
+    val leds = LedsApi(ubus, writeLock)
+
     /** Reiniciarlo y restablecerlo de fábrica (solo cuando el usuario lo confirma). */
     val power = RouterPower(ubus)
 

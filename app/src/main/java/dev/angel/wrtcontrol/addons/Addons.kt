@@ -131,7 +131,8 @@ data class AddonsState(
             Addon.Sqm -> sqm != null
             Addon.Upnp -> upnp != null
         }
-        if (packages == null) return if (usable) AddonStatus.Installed else AddonStatus.Missing
+        // Sin listado (o con uno que no se pudo leer), lo que dice si está es que funcione.
+        if (packages == null || !packages.readable) return if (usable) AddonStatus.Installed else AddonStatus.Missing
         return when {
             !packages.anyOf(addon.corePackages) -> AddonStatus.Missing
             addon == Addon.WireGuard && !wireguardLoaded -> AddonStatus.NeedsRestart

@@ -56,7 +56,8 @@ deshace solo si algo sale mal. Para empezar no hay que instalar nada en el route
   conectados y qué pide tu atención.
 - **Dispositivos con identidad.** Fabricante por la MAC (sin conexión, sin consultar a nadie),
   nombres que tú eliges (guardados en el router), aviso de MAC privada, dirección fija, de quién
-  es y si está en línea. Pausar o bloquear cualquier aparato suelto.
+  es y si está en línea. Pausar o bloquear cualquier aparato suelto, o encender un ordenador desde
+  el router (Wake-on-LAN).
 - **Familia.** Un perfil por persona con pausas al momento, horarios con tiempo extra, filtros de
   contenido (adultos, estricto, servicios y sitios bloqueados), búsqueda segura, YouTube
   restringido y protección contra los trucos habituales: DNS cifrado, otros servidores DNS,
@@ -68,7 +69,8 @@ deshace solo si algo sale mal. Para empezar no hay que instalar nada en el route
   al día, con los contadores del propio router y sin instalar nada. Con un toque la app instala
   vnStat para ver una gráfica de las últimas 24 horas, 7 días y 30 días, que se guarda una vez por
   hora: no se pierde al reiniciar y no desgasta la memoria del router. Con otro toque instala
-  nlbwmon para ver quién ha gastado más este mes, también en la ficha de cada aparato.
+  nlbwmon para ver quién ha gastado más este mes (o los anteriores), también en la ficha de cada
+  aparato.
 - **Wi-Fi de invitados.** Una red aparte con código QR: las visitas tienen internet, pero no ven tus
   aparatos ni entran al router.
 - **Funciones por resultado.** "Entrar desde fuera de casa" (WireGuard, con el túnel dentro de la
@@ -80,6 +82,10 @@ deshace solo si algo sale mal. Para empezar no hay que instalar nada en el route
   abriendo con la cámara el código del servidor. En casa la app habla con el router directamente;
   fuera, por el servidor. Las dos por HTTPS con el certificado del router fijado: el servidor no ve
   el contenido.
+- **Luces del router.** Apagarlas de noche (en un dormitorio, por ejemplo) y volver a encenderlas,
+  y que hagan lo de antes.
+- **Reparto entre núcleos.** Que el router use todos los núcleos de su procesador para mover el
+  tráfico, lo más rápido en routers de varios núcleos, sobre todo con SQM.
 - **Reiniciar y restablecer.** Reiniciar el router y esperar a que vuelva, o dejarlo como salió de
   fábrica, cada uno con su confirmación y explicando qué va a pasar.
 

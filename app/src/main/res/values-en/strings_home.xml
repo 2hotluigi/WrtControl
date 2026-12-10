@@ -157,6 +157,7 @@
     <string name="device_flows_none">It isn\'t talking to anything outside right now.</string>
     <string name="device_flows_not_allowed">This router won\'t let the app see what it talks to.</string>
     <string name="device_flows_not_allowed_footer">Seeing this needs LuCI\'s status page on the router (luci-mod-status). Without it, the app can\'t read the open connections.</string>
+    <string name="flows_hardware_offload">Hardware flow offloading is on: traffic that goes through it skips the router\'s processor, so these figures may come up short.</string>
     <string name="device_flows_footer">These are the connections open right now, not a count of what it uses: whatever starts and ends between two looks won\'t show up. If the device encrypts its own DNS, only addresses show here.</string>
     <string name="device_section_details">Details</string>
     <string name="device_row_name">Name</string>
@@ -173,4 +174,13 @@
     <string name="device_action_block_caption">No limit</string>
     <string name="status_iface_state">Status</string>
     <string name="status_load_short">Load</string>
+    <string name="wake_title">Turn on</string>
+    <string name="wake_action">Turn it on</string>
+    <string name="wake_install">Be able to turn it on from here</string>
+    <string name="wake_footer">The router sends it the wake-up signal (Wake-on-LAN) over the home network. It only wakes up if the computer has it enabled, in its BIOS or network card, and it almost always needs to be connected by cable.</string>
+    <string name="wake_install_footer">Installs luci-app-wol on the router (about 20 KB), what\'s needed to send the wake-up signal (Wake-on-LAN). It works for computers with Wake-on-LAN enabled, connected by cable.</string>
+    <string name="wake_busy">Sending the wake-up signal to %1$s…</string>
+    <string name="wake_busy_installing">Installing what\'s needed to turn on computers…</string>
+    <string name="wake_error_failed">The router couldn\'t send the wake-up signal.</string>
+    <string name="wake_error_cannot_install">The app can\'t install packages on this router.</string>
 </resources>

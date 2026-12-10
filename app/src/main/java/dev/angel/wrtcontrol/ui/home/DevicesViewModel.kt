@@ -25,6 +25,9 @@ data class DeviceChange(val label: String?, val fixedIp: String?, val owner: Str
 /** Lo que se puede hacer con el internet de un aparato. [status]: cómo está si está cortado, o null. */
 class InternetControl(val status: String?, val onPause: (minutes: Long?) -> Unit, val onResume: () -> Unit)
 
+/** Encender el aparato con Wake-on-LAN: [ready], ya se puede; si no, se ofrece instalar lo que hace falta. */
+class WakeControl(val ready: Boolean, val onWake: () -> Unit, val onInstall: () -> Unit)
+
 class DevicesViewModel(private val router: RouterAccess, private val monitor: RouterMonitor) : ViewModel() {
 
     private val changes = ChangeRunner(viewModelScope)
@@ -91,6 +94,19 @@ class DevicesViewModel(private val router: RouterAccess, private val monitor: Ro
                 config.copy(settings = config.settings.copy(devicePauses = config.settings.devicePauses - device.mac))
             }
         }
+
+    /** Manda a [device] la señal para que se encienda (Wake-on-LAN). No cambia nada en el router. */
+    fun wake(device: Device) = changes.run(txt(R.string.wake_busy, device.label ?: device.name ?: device.mac)) {
+        router.use { api ->
+            val interfaces = monitor.interfaces.fresh(RouterMonitor.SHARED_MAX_AGE)
+            api.wake.wake(device.mac, interfaces, api.homeLayout())
+        }
+    }
+
+    /** Instala lo necesario para encender equipos (luci-app-wol). */
+    fun installWake() = changes.run(txt(R.string.wake_busy_installing), onFinished = { monitor.packages.refresh() }) {
+        router.use { it.wake.install() }
+    }
 
     private fun run(label: Txt, onDone: () -> Unit, block: suspend (OpenWrtApi) -> Unit) {
         val refresh = {

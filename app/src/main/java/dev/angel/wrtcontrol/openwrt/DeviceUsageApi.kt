@@ -10,6 +10,7 @@ import dev.angel.wrtcontrol.ubus.UbusException
 import dev.angel.wrtcontrol.ubus.UbusJson
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.LocalDate
 
 /** Lo que gasta cada aparato de casa (nlbwmon, ver Nlbwmon.kt): lo lee y lo instala. */
 class DeviceUsageApi internal constructor(
@@ -36,9 +37,21 @@ class DeviceUsageApi internal constructor(
                 } else {
                     parseDeviceUsage(UbusJson.decodeFromString(NlbwJson.serializer(), out.stdout), routerAddresses(interfaces))
                 }
-                DeviceRecorder.Ready(devices, monthly, missesIpv6)
+                val periods = optional { ubus.exec(NLBW_ACTION, listOf("periods")) }
+                    ?.takeIf { it.code == 0 }?.let { parsePeriods(it.stdout) }.orEmpty()
+                DeviceRecorder.Ready(devices, monthly, missesIpv6, periods)
             }
         }
+    }
+
+    /**
+     * Lo de cada aparato en un periodo ya guardado, el que empieza el día [start] (uno de
+     * [DeviceRecorder.Ready.periods]). Vacío si ese periodo no tiene nada.
+     */
+    suspend fun period(start: LocalDate, interfaces: List<NetInterface>): List<DeviceUsage> {
+        val out = ubus.exec(NLBW_ACTION, listOf("download", "-g", "mac,ip", "-t", start.toString()))
+        if (out.code != 0) return emptyList()
+        return parseDeviceUsage(UbusJson.decodeFromString(NlbwJson.serializer(), out.stdout), routerAddresses(interfaces))
     }
 
     /** Instala nlbwmon y lo deja guardando en la flash ([setUp]). */

@@ -40,8 +40,10 @@ import dev.angel.wrtcontrol.openwrt.DeviceUsage
 import dev.angel.wrtcontrol.openwrt.FlowReading
 import dev.angel.wrtcontrol.openwrt.FlowTarget
 import dev.angel.wrtcontrol.openwrt.Presence
+import dev.angel.wrtcontrol.openwrt.WakeSupport
 import dev.angel.wrtcontrol.openwrt.identify
 import dev.angel.wrtcontrol.openwrt.remembered
+import dev.angel.wrtcontrol.openwrt.wakeSupport
 import dev.angel.wrtcontrol.parental.Profile
 import dev.angel.wrtcontrol.parental.withoutExpired
 import dev.angel.wrtcontrol.text
@@ -83,6 +85,7 @@ fun DeviceScreen(address: String, mac: String) {
     val parental by repo.monitor.parental.watchAsState(PROFILES_REFRESH)
     val usage by repo.monitor.deviceUsage.watchAsState(DEVICE_USAGE_REFRESH)
     val flows by repo.monitor.flows.watchAsState(FLOWS_REFRESH)
+    val packages by repo.monitor.packages.watchAsState(PACKAGES_REFRESH)
     val vendors = rememberVendors()
     val locked = LocalAppLocked.current
     val context = LocalContext.current
@@ -127,6 +130,9 @@ fun DeviceScreen(address: String, mac: String) {
             },
             thisPhone = thisPhone,
             enabled = !locked,
+            wake = wakeSupport(packages.data?.installed).takeIf { it != WakeSupport.Unavailable && !thisPhone }?.let { support ->
+                WakeControl(support == WakeSupport.Ready, onWake = { vm.wake(device) }, onInstall = vm::installWake)
+            },
             onSave = { change -> vm.save(device, change, phoneMacs, devicePreview(identity.title, device, change, profiles)) {} },
         )
     }
@@ -151,6 +157,7 @@ fun DeviceDetail(
     internet: InternetControl?,
     thisPhone: Boolean,
     enabled: Boolean = true,
+    wake: WakeControl? = null,
     onSave: (DeviceChange) -> Unit = {},
 ) {
     val palette = LocalPalette.current
@@ -173,6 +180,7 @@ fun DeviceDetail(
             usage?.let { UsageStats(it) }
             TalkingTo(flows, device.mac)
             if (internet != null || thisPhone) InternetSection(internet, free)
+            WakeSection(wake, device.presence, free)
             Details(
                 device,
                 identity,
@@ -253,6 +261,7 @@ private fun TalkingTo(reading: FlowReading?, mac: String) {
         }
         val footer = if (reading is FlowReading.NotAllowed) R.string.device_flows_not_allowed_footer else R.string.device_flows_footer
         GroupFooter(stringResource(footer), Modifier.padding(top = 6.dp))
+        if ((reading as? FlowReading.Ready)?.hardwareOffload == true) HardwareOffloadFooter()
     }
 }
 
@@ -355,6 +364,29 @@ private fun Header(device: Device, identity: DeviceIdentity, owner: String?) {
                 Text(line, style = MaterialTheme.typography.bodyMedium, color = palette.secondary)
             }
         }
+    }
+}
+
+/**
+ * Encenderlo desde el router (Wake-on-LAN), o instalar lo que hace falta para poder. Solo si se
+ * puede ([wake]) y el aparato no está ya en marcha.
+ */
+@Composable
+private fun WakeSection(wake: WakeControl?, presence: Presence, enabled: Boolean) {
+    if (wake == null || presence == Presence.Online) return
+    val palette = LocalPalette.current
+    Column {
+        SectionHeader(stringResource(R.string.wake_title))
+        GroupCard {
+            GroupRow(
+                stringResource(if (wake.ready) R.string.wake_action else R.string.wake_install),
+                labelColor = if (enabled) palette.accent else palette.tertiary,
+                divider = false,
+                onClick = { if (enabled) { if (wake.ready) wake.onWake() else wake.onInstall() } },
+                modifier = Modifier.testTag(if (wake.ready) "device-wake" else "device-wake-install"),
+            )
+        }
+        GroupFooter(stringResource(if (wake.ready) R.string.wake_footer else R.string.wake_install_footer), Modifier.padding(top = 6.dp))
     }
 }
 

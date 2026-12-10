@@ -33,8 +33,13 @@ enum class PackageTool(val script: String) {
     Opkg("/usr/libexec/opkg-call"),
 }
 
-/** Paquetes instalados (nombre → versión) y con qué se gestionan; [tool] null: el ACL no deja instalar. */
-data class InstalledPackages(val tool: PackageTool?, val versions: Map<String, String>) {
+/**
+ * Paquetes instalados (nombre → versión) y con qué se gestionan; [tool] null: el ACL no deja instalar.
+ * [readable] false: el script respondió, pero lo que devolvió no es un listado (p. ej. `apk` borrado
+ * del router, que hace que `package-manager-call` lea el fichero de opkg, que no existe). Entonces
+ * [versions] va vacío y no quiere decir que no haya nada instalado.
+ */
+data class InstalledPackages(val tool: PackageTool?, val versions: Map<String, String>, val readable: Boolean = true) {
     operator fun contains(name: String) = name in versions
 
     fun anyOf(names: List<String>) = names.any { it in versions }
@@ -70,7 +75,8 @@ suspend fun UbusClient.installedPackages(): InstalledPackages? {
             if (e.code == 4) continue // no existe el script
             throw e
         }
-        return InstalledPackages(tool, parseInstalled(out))
+        val versions = parseInstalled(out)
+        return InstalledPackages(tool, versions.orEmpty(), readable = versions != null)
     }
     return null
 }
@@ -139,10 +145,16 @@ private val DOWNLOAD_ERRORS = listOf(
     "connection timed out", "unable to fetch", "failed to establish connection", "ssl verify error",
 )
 
-/** El listado de instalados en cualquiera de sus tres formatos: nombre → versión. */
-internal fun parseInstalled(out: String): Map<String, String> {
+/**
+ * El listado de instalados en cualquiera de sus tres formatos: nombre → versión. Null si lo que
+ * llegó no es un listado: vacío (un router siempre tiene paquetes, aunque sea `base-files`), un JSON
+ * que no es una lista o líneas que no tienen la forma de `apk list`. Así un gestor de paquetes roto
+ * no se confunde con "no hay nada instalado".
+ */
+internal fun parseInstalled(out: String): Map<String, String>? {
     val text = out.trimStart()
     return when {
+        text.isEmpty() -> null
         text.startsWith("[") -> parseApkJson(text)
         text.startsWith("Package:") || "\nPackage:" in text -> parseOpkgStatus(text)
         else -> parseApkList(text)
@@ -150,12 +162,12 @@ internal fun parseInstalled(out: String): Map<String, String> {
 }
 
 /** `apk query --format json`: `[{ "name": ..., "version": ... }, ...]`. */
-private fun parseApkJson(text: String): Map<String, String> {
+private fun parseApkJson(text: String): Map<String, String>? {
     val array = try {
         UbusJson.parseToJsonElement(text) as? JsonArray
     } catch (_: Exception) {
         null
-    } ?: return emptyMap()
+    } ?: return null
     return array.mapNotNull { e ->
         val o = e as? JsonObject ?: return@mapNotNull null
         val name = (o["name"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
@@ -181,9 +193,15 @@ private fun parseOpkgStatus(text: String): Map<String, String> =
  * en el primer "-" seguido de una cifra (los nombres con cifras, como "chacha20", no llevan guion
  * antes).
  */
-private fun parseApkList(text: String): Map<String, String> =
-    text.lines().mapNotNull { line ->
-        val full = line.trim().substringBefore(' ').takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+private fun parseApkList(text: String): Map<String, String>? {
+    val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    // Un mensaje de error ("cat: can't open …") no tiene la forma "nombre-versión arquitectura".
+    if (!lines.all { APK_LIST_LINE.containsMatchIn(it) }) return null
+    return lines.associate { line ->
+        val full = line.substringBefore(' ')
         val i = Regex("-\\d").find(full)?.range?.first
         if (i == null) full to "" else full.substring(0, i) to full.substring(i + 1)
-    }.toMap()
+    }
+}
+
+private val APK_LIST_LINE = Regex("^\\S+-\\d\\S*\\s+\\S+")

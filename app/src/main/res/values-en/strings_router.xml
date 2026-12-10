@@ -19,4 +19,18 @@
     <string name="report_busy">Preparing the report…</string>
     <string name="report_share_subject">WrtControl router report</string>
     <string name="report_error_leak">Not everything personal could be removed from the report, so it won\'t be shared. Report the problem without attaching it.</string>
+    <string name="lights_title">Router lights</string>
+    <string name="lights_on">On</string>
+    <string name="lights_off">Off</string>
+    <string name="lights_footer">Turn them off if they bother you at night, in a bedroom for example. The router works the same; they just stop showing. Turned back on, they go back to what they did before.</string>
+    <string name="lights_busy_off">Turning off the router lights…</string>
+    <string name="lights_busy_on">Turning on the router lights…</string>
+    <string name="lights_error_not_applied">The router stopped answering when the lights were changed, so it was left as it was.</string>
+    <string name="steering_title">Spread across cores</string>
+    <string name="steering_all">All cores</string>
+    <string name="steering_default">Default</string>
+    <string name="steering_off">Don\'t spread</string>
+    <string name="steering_footer">How much the router spreads the work of moving traffic across its processor\'s cores. With several cores, \"All cores\" is usually faster, especially with SQM (connection quality). With a single core, or with hardware flow offloading, it makes no difference.</string>
+    <string name="steering_busy">Changing how traffic is spread across cores…</string>
+    <string name="steering_error_not_applied">A router connection went down with the change, so it was left as it was.</string>
 </resources>

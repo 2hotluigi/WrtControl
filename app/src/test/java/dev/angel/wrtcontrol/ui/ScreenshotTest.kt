@@ -45,6 +45,8 @@ import dev.angel.wrtcontrol.openwrt.NetInterface
 import dev.angel.wrtcontrol.openwrt.Presence
 import dev.angel.wrtcontrol.openwrt.Radio
 import dev.angel.wrtcontrol.openwrt.Recorder
+import dev.angel.wrtcontrol.openwrt.RouterLights
+import dev.angel.wrtcontrol.openwrt.Steering
 import dev.angel.wrtcontrol.openwrt.SystemInfo
 import dev.angel.wrtcontrol.openwrt.UsageBucket
 import dev.angel.wrtcontrol.openwrt.UsageHistory
@@ -86,9 +88,11 @@ import dev.angel.wrtcontrol.ui.home.DevicesContent
 import dev.angel.wrtcontrol.ui.home.GuestContent
 import dev.angel.wrtcontrol.ui.home.HomeWifi
 import dev.angel.wrtcontrol.ui.home.InternetControl
+import dev.angel.wrtcontrol.ui.home.LightsGroup
 import dev.angel.wrtcontrol.ui.home.Overview
 import dev.angel.wrtcontrol.ui.home.OverviewContent
 import dev.angel.wrtcontrol.ui.home.PairScreen
+import dev.angel.wrtcontrol.ui.home.PastDevices
 import dev.angel.wrtcontrol.ui.home.PowerAccess
 import dev.angel.wrtcontrol.ui.home.PowerSection
 import dev.angel.wrtcontrol.ui.home.PowerState
@@ -98,7 +102,9 @@ import dev.angel.wrtcontrol.ui.home.RouterPowerGroup
 import dev.angel.wrtcontrol.ui.home.ScheduleSection
 import dev.angel.wrtcontrol.ui.home.SettingsContent
 import dev.angel.wrtcontrol.ui.home.StatusContent
+import dev.angel.wrtcontrol.ui.home.SteeringGroup
 import dev.angel.wrtcontrol.ui.home.UsageContent
+import dev.angel.wrtcontrol.ui.home.WakeControl
 import dev.angel.wrtcontrol.ui.home.WidthSection
 import dev.angel.wrtcontrol.ui.home.WifiContent
 import dev.angel.wrtcontrol.ui.home.blockPreview
@@ -118,6 +124,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
@@ -432,6 +439,26 @@ class ScreenshotTest {
         )
     }
 
+    /** Un ordenador apagado: se puede encender desde el router (Wake-on-LAN). */
+    @Test
+    fun `ficha de un ordenador apagado`() = both("ficha-dispositivo-encender") {
+        val vendors = (RuntimeEnvironment.getApplication() as WrtApp).vendors
+        val pc = Device("9C:29:76:00:00:0A", "ordenador-del-estudio", listOf("192.168.1.40"), emptyList(), LeaseState.Expires(40_000))
+            .copy(presence = Presence.Idle)
+        DeviceDetail(
+            device = pc,
+            identity = identify(pc, vendors),
+            profiles = emptyList(),
+            canAssign = false,
+            progress = null,
+            error = null,
+            usage = null,
+            internet = null,
+            thisPhone = false,
+            wake = WakeControl(ready = true, onWake = {}, onInstall = {}),
+        )
+    }
+
     /**
      * La ficha con los destinos de ahora: uno con nombre y varias conexiones, otro solo con su
      * dirección, y el DNS cifrado del propio aparato (puerto 853), que es lo que se busca al mirar
@@ -456,6 +483,31 @@ class ScreenshotTest {
             error = null,
             usage = null,
             flows = FlowReading.Ready(listOf(DeviceFlows(tv.mac, targets))),
+            internet = InternetControl(status = null, onPause = {}, onResume = {}),
+            thisPhone = false,
+        )
+    }
+
+    /** La misma, con la descarga de flujos por hardware: avisa de que las cifras pueden quedarse cortas. */
+    @Test
+    fun `ficha de un dispositivo con descarga de flujos por hardware`() = both("ficha-dispositivo-flujos-hw") {
+        val vendors = (RuntimeEnvironment.getApplication() as WrtApp).vendors
+        val tv = Device("9C:29:76:00:00:07", "tele-de-la-sala", listOf("192.168.1.31"), emptyList(), LeaseState.Expires(40_000))
+            .copy(presence = Presence.Online)
+        val targets = listOf(
+            FlowTarget("192.0.2.10", 443, "tcp", 48L * MIB, 9_000, 3, name = "video.example"),
+            FlowTarget("198.51.100.5", 443, "udp", 6L * MIB, 1_200, 1),
+            FlowTarget("192.0.2.77", 853, "tcp", MIB / 8, 300, 5, name = "dns.example"),
+        )
+        DeviceDetail(
+            device = tv,
+            identity = identify(tv, vendors),
+            profiles = emptyList(),
+            canAssign = false,
+            progress = null,
+            error = null,
+            usage = null,
+            flows = FlowReading.Ready(listOf(DeviceFlows(tv.mac, targets)), hardwareOffload = true),
             internet = InternetControl(status = null, onPause = {}, onResume = {}),
             thisPhone = false,
         )
@@ -596,6 +648,24 @@ class ScreenshotTest {
         UsageContent(Loadable(state), UsagePeriod.Day, onPeriod = {}, deviceNames = names)
     }
 
+    /** Quién gastó más el mes pasado: las pestañas de los periodos guardados, con noviembre elegido. */
+    @Test
+    fun `uso de internet por aparato en un mes anterior`() = both("uso-de-internet-mes-anterior") {
+        val periods = listOf(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 11, 1), LocalDate.of(2026, 10, 1))
+        val now = listOf(DeviceUsage("AA:00:00:00:00:01", 12L * GIB, GIB))
+        val november = listOf(
+            DeviceUsage("AA:00:00:00:00:02", 88L * GIB, 6L * GIB),
+            DeviceUsage("AA:00:00:00:00:01", 61L * GIB, 2L * GIB),
+            DeviceUsage("AA:00:00:00:00:03", 9L * GIB, GIB),
+        )
+        val names = mapOf("AA:00:00:00:00:01" to "Tele de la sala", "AA:00:00:00:00:02" to "Portátil de Ana", "AA:00:00:00:00:03" to "Consola")
+        val state = UsageState(sinceBoot, Recorder.Ready(UsageHistory(emptyList(), emptyList())), DeviceRecorder.Ready(now, periods = periods))
+        UsageContent(
+            Loadable(state), UsagePeriod.Day, onPeriod = {}, deviceNames = names,
+            past = PastDevices(periods[1], november),
+        )
+    }
+
     /** Con el IPv6 en relay nlbwmon no cuenta lo de IPv6: la lista sigue y debajo se ofrece ajustarlo. */
     @Test
     fun `uso de internet sin IPv6 por aparato`() = both("uso-de-internet-ipv6") {
@@ -681,6 +751,8 @@ class ScreenshotTest {
         // La rueda, quieta: animada, la captura no acabaría.
         CompositionLocalProvider(LocalInspectionMode provides true) {
             SettingsContent(onPage = {}, onSignOut = {}) {
+                LightsGroup(RouterLights(listOf("green:wan", "blue:status"), off = true), progress = null, error = null, onChange = {})
+                SteeringGroup(Steering.AllCpus, progress = null, error = null, onChange = {})
                 RouterPowerGroup(PowerState.Rebooting(), PowerAccess(reboot = true, reset = true), viaTunnel = false, onReboot = {}, onReset = {})
             }
         }

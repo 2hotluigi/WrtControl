@@ -81,6 +81,21 @@ class AddonsApiTest {
     }
 
     @Test
+    fun `con un listado que no se puede leer no se da todo por no instalado`() = runTest {
+        val f = FakeAddons()
+        f.install("luci-app-sqm")
+        f.brokenListing = true
+        val api = api(f)
+
+        val packages = api.packages()!!
+        assertFalse(packages.readable)
+        assertEquals("se sigue sabiendo con qué instalar", PackageTool.PackageManager, packages.tool)
+        val state = api.state()
+        assertEquals("SQM está configurado y funciona", AddonStatus.Installed, state.status(Addon.Sqm, packages))
+        assertEquals(AddonStatus.Missing, state.status(Addon.Upnp, packages))
+    }
+
+    @Test
     fun `instalar WireGuard actualiza, instala y reinicia la red para que netifd lo cargue`() = runTest {
         val f = FakeAddons()
         val api = api(f)

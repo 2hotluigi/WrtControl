@@ -57,7 +57,8 @@ anything on the router.
   replace it"), how many devices are connected, and what needs your attention.
 - **Devices with an identity.** Vendor from the MAC address (offline, no lookups), names you
   choose (saved on the router), private-MAC detection, a fixed address, who it belongs to,
-  online or not. Pause or block any single device.
+  online or not. Pause or block any single device, or turn a computer on from the router
+  (Wake-on-LAN).
 - **Family.** A profile per person with instant pauses, schedules with extra time, content filters
   (adult content, strict, blocked services and sites), safe search, restricted YouTube, and
   protection against the usual workarounds: encrypted DNS, other DNS servers, open connections.
@@ -69,7 +70,7 @@ anything on the router.
   the daily average, read from the router's own counters with nothing to install. With one tap the
   app installs vnStat for a chart of the last 24 hours, 7 days and 30 days, saved once an hour so
   it survives restarts without wearing out the router's storage. Another tap installs nlbwmon to
-  see who used the most this month, also in each device's details.
+  see who used the most this month (or in the months before), also in each device's details.
 - **Guest Wi-Fi.** A separate network with a QR code: guests get internet, but can't see your
   devices or reach the router.
 - **Features by outcome.** "Reach home from outside" (WireGuard, with the tunnel built into the
@@ -80,6 +81,10 @@ anything on the router.
   and no port is opened at home; it works behind CGNAT. Sign up by opening the server's code with
   the camera. At home the app talks to the router directly; away, through the relay. Both over
   HTTPS with the router's certificate pinned: the relay never sees the content.
+- **Router lights.** Turn them off at night (in a bedroom, say) and back on, and they go back
+  to doing what they did before.
+- **Spread across cores.** Let the router use all its processor cores to move traffic, the
+  faster choice on routers with several cores, especially with SQM.
 - **Restart and reset.** Restart the router and wait for it to come back, or take it back to
   factory settings, each with its own confirmation and an explanation of what will happen.
 

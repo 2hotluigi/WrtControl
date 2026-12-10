@@ -19,4 +19,18 @@
     <string name="report_busy">Preparando el informe…</string>
     <string name="report_share_subject">Informe de router de WrtControl</string>
     <string name="report_error_leak">No se pudo quitar todo lo personal del informe, así que no se comparte. Avisa del problema sin adjuntarlo.</string>
+    <string name="lights_title">Luces del router</string>
+    <string name="lights_on">Encendidas</string>
+    <string name="lights_off">Apagadas</string>
+    <string name="lights_footer">Apágalas si molestan de noche, por ejemplo en un dormitorio. El router funciona igual; solo dejan de verse. Al encenderlas vuelven a hacer lo de antes.</string>
+    <string name="lights_busy_off">Apagando las luces del router…</string>
+    <string name="lights_busy_on">Encendiendo las luces del router…</string>
+    <string name="lights_error_not_applied">El router dejó de contestar al cambiar las luces, así que se dejó como estaba.</string>
+    <string name="steering_title">Reparto entre núcleos</string>
+    <string name="steering_all">Todos los núcleos</string>
+    <string name="steering_default">Lo de serie</string>
+    <string name="steering_off">Sin repartir</string>
+    <string name="steering_footer">Cuánto trabajo reparte el router entre los núcleos de su procesador al mover el tráfico. Con varios núcleos, \"Todos los núcleos\" suele ir más rápido, sobre todo con SQM (calidad de la conexión). Con un solo núcleo, o con la descarga de flujos por hardware, da igual.</string>
+    <string name="steering_busy">Cambiando el reparto entre núcleos…</string>
+    <string name="steering_error_not_applied">Alguna conexión del router se cayó con el cambio, así que se dejó como estaba.</string>
 </resources>
