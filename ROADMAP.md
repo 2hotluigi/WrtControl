@@ -378,8 +378,12 @@ marcha guiada. Cada uno se apoya en los anteriores.
     volver, DoH bloqueado que se deshace, el script y el crontab), la captura `dns-internet` y
     `EncryptedDnsVmTest` (en la VM de QEMU con 25.12.6: instala, cifra con Cloudflare, corta el 443
     para ver que el vigilante vuelve al DNS de antes y lo recupera, y lo deja todo como estaba).
-  - DNS sobre TLS (DoT) con stubby, con las mismas precauciones (no reescribir las instancias de
-    los perfiles, vigilar que contesta).
+  - DNS sobre TLS (DoT): **con stubby no se puede sin salirse del ACL de LuCI.** Comprobado en la VM
+    (25.12.6) el 2026-12-10: no hay `luci-app-stubby`, y sin ella rpcd niega leer y escribir la
+    configuración `stubby` (permiso denegado), y `/etc/config` no se puede escribir con `file`. Lo
+    único configurable sería unbound (`luci-app-unbound`, zona de reenvío con `tls_upstream`), mucho
+    más pesado y que aporta poco sobre el DoH: el 853 es más fácil de bloquear que el 443. Queda
+    para decidir si alguien lo pide.
   - Servidores propios (escribir las direcciones) y que el teléfono use el router como DNS aunque
     Android tenga "DNS privado" activado: queda para después.
 - **Centro de seguridad:** contraseña del router, servicios abiertos hacia la WAN, puertos abiertos
