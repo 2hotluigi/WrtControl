@@ -6,6 +6,9 @@ import dev.angel.wrtcontrol.ubus.RecordedCall
 import dev.angel.wrtcontrol.ubus.Reply
 import dev.angel.wrtcontrol.ubus.accessDenied
 import dev.angel.wrtcontrol.ubus.ok
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
@@ -103,8 +106,51 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
 
     val router get() = fake.router
 
+    /** https-dns-proxy en marcha (como el real, arranca solo al instalarse). */
+    var dohRunning = false
+
+    /** Los servidores de DNS sobre HTTPS no contestan (el proveedor corta el 443). */
+    var dohBlocked = false
+
+    /** Lo que había en cada instancia de dnsmasq antes de que https-dns-proxy la cambiara (sus doh_backup_*). */
+    private val dohBackup = mutableMapOf<String, Pair<JsonElement?, JsonElement?>>()
+
     init {
         fake.intercept = ::handle
+        fake.otherDnsPort = { port -> if (dohRunning && port in dohPorts()) !dohBlocked else null }
+        fake.mainDnsWorks = {
+            val servers = (fake.committed.values.firstOrNull { it[".type"]?.jsonPrimitive?.content == "dnsmasq" }?.get("server") as? JsonArray)
+                ?.map { it.jsonPrimitive.content }.orEmpty()
+            val local = servers.filter { it.startsWith("127.0.0.1#") }.map { it.substringAfter('#').toInt() }
+            local.isEmpty() || local.any { dohRunning && it in dohPorts() && !dohBlocked }
+        }
+    }
+
+    /** Puertos de las instancias de https-dns-proxy (las de serie van en 5053, 5054...). */
+    private fun dohPorts(): Set<Int> = fake.committed.values
+        .filter { it[".type"]?.jsonPrimitive?.content == "https-dns-proxy" }
+        .mapIndexed { i, s -> s["listen_port"]?.jsonPrimitive?.content?.toInt() ?: (5053 + i) }.toSet()
+
+    /** Arranca https-dns-proxy: con `dnsmasq_config_update '*'`, todas las instancias de dnsmasq pasan a él. */
+    private fun startDoh() {
+        dohRunning = true
+        if (fake.option("config", "dnsmasq_config_update") != "*") return
+        val servers = dohPorts().sorted().map { "127.0.0.1#$it" }
+        fake.committed.filter { (_, s) -> s[".type"]?.jsonPrimitive?.content == "dnsmasq" }.forEach { (name, s) ->
+            dohBackup.getOrPut(name) { s["server"] to s["noresolv"] }
+            s["server"] = JsonArray(servers.map { JsonPrimitive(it) })
+            s["noresolv"] = JsonPrimitive("1")
+        }
+    }
+
+    private fun stopDoh() {
+        dohRunning = false
+        dohBackup.forEach { (name, backup) ->
+            val s = fake.committed[name] ?: return@forEach
+            backup.first?.let { s["server"] = it } ?: s.remove("server")
+            backup.second?.let { s["noresolv"] = it } ?: s.remove("noresolv")
+        }
+        dohBackup.clear()
     }
 
     private val deps = mapOf(
@@ -112,10 +158,13 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
         "luci-app-sqm" to listOf("sqm-scripts"),
         "luci-app-upnp" to listOf("miniupnpd-nftables"),
         "luci-app-ddns" to listOf("ddns-scripts"),
+        "luci-app-https-dns-proxy" to listOf("https-dns-proxy"),
     )
 
     /** De qué paquete sale el permiso de LuCI para cada configuración u objeto ubus. */
-    private val aclFrom = mapOf("sqm" to "luci-app-sqm", "upnpd" to "luci-app-upnp", "ddns" to "luci-app-ddns")
+    private val aclFrom = mapOf(
+        "sqm" to "luci-app-sqm", "upnpd" to "luci-app-upnp", "ddns" to "luci-app-ddns", "https-dns-proxy" to "luci-app-https-dns-proxy",
+    )
 
     fun install(vararg names: String) {
         for (name in names) {
@@ -135,6 +184,13 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
         }
         if ("miniupnpd-nftables" in pkgs && fake.committed["config"] == null) {
             fake.section("config", "upnpd", "enabled" to "0", "enable_upnp" to "1", "enable_natpmp" to "1", "secure_mode" to "1")
+        }
+        if ("https-dns-proxy" in pkgs && fake.committed["cfg01doh"] == null) {
+            val doh = "https-dns-proxy"
+            fake.section("config", "main", "force_dns" to "1", "dnsmasq_config_update" to "*", config = doh)
+            fake.section("cfg01doh", doh, "resolver_url" to "https://cloudflare-dns.com/dns-query", "listen_port" to "5053", config = doh)
+            fake.section("cfg02doh", doh, "resolver_url" to "https://dns.google/dns-query", "listen_port" to "5054", config = doh)
+            startDoh()
         }
         if ("ddns-scripts" in pkgs && fake.committed["myddns_ipv4"] == null) {
             fake.section("global", "ddns", "upd_privateip" to "0", config = "ddns")
@@ -236,6 +292,10 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
                 if (arg("name") == "ddns" && arg("action") in setOf("start", "restart")) ddnsStarted = ddnsEnabled().toSet()
                 if (arg("name") == "ddns" && arg("action") == "stop") ddnsStarted = emptySet()
                 if (arg("name") == "network" && arg("action") == "restart" && "wireguard-tools" in installed) protos += "wireguard"
+                if (arg("name") == "https-dns-proxy") when (arg("action")) {
+                    "start", "restart" -> startDoh()
+                    "stop" -> stopDoh()
+                }
                 if (arg("name") == "miniupnpd") when (arg("action")) {
                     "start", "restart" -> upnpStopped = false
                     "stop" -> upnpStopped = true

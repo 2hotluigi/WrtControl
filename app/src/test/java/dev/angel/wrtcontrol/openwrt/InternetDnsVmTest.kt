@@ -57,7 +57,7 @@ class InternetDnsVmTest {
         val backup = ssh("uci export dhcp")
         try {
             assertEquals(DnsChoice.Isp, api.read()?.choice)
-            api.set(DnsProvider.Cloudflare)
+            api.set(DnsChoice.Provider(DnsProvider.Cloudflare))
             assertEquals("1", ssh("uci -q get dhcp.@dnsmasq[0].noresolv"))
             assertTrue("1.1.1.1" in ssh("uci -q get dhcp.@dnsmasq[0].server"))
             assertTrue("el router sigue resolviendo", "Address" in ssh("nslookup openwrt.org 127.0.0.1"))

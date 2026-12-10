@@ -9,6 +9,8 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 ### Añadido
 - En Funciones del router → Red de casa, "DNS de internet": usar Cloudflare, Google, Quad9 o
   AdGuard en vez del DNS del proveedor, y comprobar si el proveedor intercepta el DNS.
+- En "DNS de internet", cifrar las preguntas (DNS sobre HTTPS), instalando lo que haga falta. Si
+  deja de contestar, el router vuelve solo al DNS de antes hasta que conteste.
 
 ## [0.9.0]
 
