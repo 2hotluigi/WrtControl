@@ -13,6 +13,7 @@ import dev.angel.wrtcontrol.openwrt.Feature
 import dev.angel.wrtcontrol.openwrt.FlowReading
 import dev.angel.wrtcontrol.openwrt.HomeLayout
 import dev.angel.wrtcontrol.openwrt.InstalledPackages
+import dev.angel.wrtcontrol.openwrt.InternetDns
 import dev.angel.wrtcontrol.openwrt.NetInterface
 import dev.angel.wrtcontrol.openwrt.OpenWrtApi
 import dev.angel.wrtcontrol.openwrt.Recorder
@@ -62,6 +63,9 @@ data class RecorderState(val recorder: Recorder?)
 
 /** [installed] null: el router no deja listar ni instalar paquetes desde la app. */
 data class PackageListing(val installed: InstalledPackages?)
+
+/** El DNS de internet, o null si el router no tiene dnsmasq o no deja leerlo. */
+data class DnsReading(val value: InternetDns?)
 
 /** El reparto entre núcleos, o null si el router no deja leerlo. */
 data class SteeringReading(val value: Steering?)
@@ -232,6 +236,9 @@ class RouterMonitor(
 
     /** Acceso remoto, DNS dinámico, SQM y UPnP. */
     val addons: Feed<AddonsState> = feed { router.use { it.addons.state() } }
+
+    /** A quién pregunta el router los nombres de internet (null: no deja leerlo). */
+    val internetDns: Feed<DnsReading> = feed { router.use { DnsReading(it.internetDns.read()) } }
 
     /** Cuánto reparte el router el tráfico entre los núcleos (null: no deja leerlo). */
     val steering: Feed<SteeringReading> = feed { router.use { SteeringReading(it.steering.read()) } }

@@ -301,7 +301,13 @@ class FakeOpenWrt(
         val domain = params.first { !it.startsWith("-") }
         val resolved = "Server:\t\t127.0.0.1\nAddress:\t127.0.0.1:$port\n\nName:\t$domain\nAddress: 192.0.2.10\n"
         val noServer = ";; connection timed out; no servers could be reached\n"
-        if (port == 53) return resolved
+        val server = params.last()
+        if (server != "127.0.0.1") {
+            // Preguntas desde el router a un servidor de fuera (ver InternetDns.kt).
+            val answers = if (server == "192.0.2.1") ispAnswersAnyServer else server !in unreachableDns
+            return if (answers && !offline) resolved.replace("127.0.0.1", server) else noServer
+        }
+        if (port == 53) return if (localDnsDown || offline) noServer else resolved
         val instance = committed.values.firstOrNull { it[".type"]?.jsonPrimitive?.content == "dnsmasq" && it["port"]?.jsonPrimitive?.content == "$port" }
             ?: return noServer
         val blocked = (instance["address"] as? JsonArray)?.map { it.jsonPrimitive.content.trim('/') }.orEmpty()
@@ -344,6 +350,18 @@ class FakeOpenWrt(
 
     /** El proveedor de internet intercepta el DNS: el DNS para familias responde, pero sin filtrar. */
     var dnsIntercepted = false
+
+    /** El proveedor contesta las consultas de DNS vayan al servidor que vayan (también a 192.0.2.1). */
+    var ispAnswersAnyServer = false
+
+    /** Servidores de DNS de fuera que no contestan desde el router. */
+    var unreachableDns = setOf<String>()
+
+    /** El dnsmasq principal no resuelve (p. ej. sus servidores no contestan). */
+    var localDnsDown = false
+
+    /** El router no tiene internet: no contesta nadie de fuera. */
+    var offline = false
 
     private fun serviceList(): JsonObject = buildJsonObject {
         putJsonObject("dnsmasq") {

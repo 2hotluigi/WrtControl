@@ -6,6 +6,10 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+### Añadido
+- En Funciones del router → Red de casa, "DNS de internet": usar Cloudflare, Google, Quad9 o
+  AdGuard en vez del DNS del proveedor, y comprobar si el proveedor intercepta el DNS.
+
 ## [0.9.0]
 
 Apagar las luces del router, repartir el tráfico entre núcleos, encender equipos desde su ficha y
