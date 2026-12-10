@@ -315,11 +315,14 @@ data class Resolution(val status: Lookup, val addresses: List<String> = emptyLis
  */
 suspend fun UbusCaller.lookup(domain: String, port: Int = 53): Lookup = resolve(domain, port).status
 
-/** Como [lookup], con las direcciones de la respuesta. [ipv6]: pregunta AAAA en vez de A. */
-suspend fun UbusCaller.resolve(domain: String, port: Int = 53, ipv6: Boolean = false): Resolution {
+/**
+ * Como [lookup], con las direcciones de la respuesta. [ipv6]: pregunta AAAA en vez de A. [server]:
+ * a quién se pregunta (de serie, al dnsmasq del propio router).
+ */
+suspend fun UbusCaller.resolve(domain: String, port: Int = 53, ipv6: Boolean = false, server: String = "127.0.0.1"): Resolution {
     val type = if (ipv6) "-type=aaaa" else "-type=a"
     val result = try {
-        exec("/usr/bin/nslookup", listOf(type, "-timeout=2", "-retry=1", "-port=$port", domain, "127.0.0.1"))
+        exec("/usr/bin/nslookup", listOf(type, "-timeout=2", "-retry=1", "-port=$port", domain, server))
     } catch (_: UbusException.AccessDenied) {
         return Resolution(Lookup.Unavailable)
     } catch (e: UbusException.Status) {

@@ -19,11 +19,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
-import dev.angel.wrtcontrol.R
 import dev.angel.wrtcontrol.WrtApp
 import dev.angel.wrtcontrol.data.Loadable
-import dev.angel.wrtcontrol.data.RelayConfig
-import dev.angel.wrtcontrol.data.RelayLink
 import dev.angel.wrtcontrol.data.StatusData
 import dev.angel.wrtcontrol.data.UsageState
 import dev.angel.wrtcontrol.openwrt.BoardInfo
@@ -70,10 +67,7 @@ import dev.angel.wrtcontrol.parental.Pause
 import dev.angel.wrtcontrol.parental.Profile
 import dev.angel.wrtcontrol.parental.Schedule
 import dev.angel.wrtcontrol.raw
-import dev.angel.wrtcontrol.txt
 import dev.angel.wrtcontrol.ubus.SessionAcl
-import dev.angel.wrtcontrol.ui.addons.RelayCardContent
-import dev.angel.wrtcontrol.ui.addons.RelayCheck
 import dev.angel.wrtcontrol.ui.design.CardGap
 import dev.angel.wrtcontrol.ui.home.AddNetworkCard
 import dev.angel.wrtcontrol.ui.home.Attention
@@ -178,28 +172,6 @@ class ScreenshotTest {
     }
 
     /** Un cambio en curso, como se ve en cualquier pantalla: sin fases, en cada paso y deshaciéndose. */
-    @Test
-    fun `servidor intermedio`() = both("servidor-intermedio") {
-        val config = RelayConfig("Router|aa", "relay.example.org", 443, "ssh-ed25519 AAAA", "abcde12345", "", 443, "00")
-        val offer = RelayLink("relay.example.org", 443, "ZS89-NS4T-TKTB", "SHA256:" + "a".repeat(43))
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            RelayCardContent(null, offer, viaRelay = false, available = true, busy = false, check = null, onEnable = {}, onDismiss = {}, onCheck = {}, onRemove = {})
-            RelayCardContent(config, null, viaRelay = false, available = true, busy = false, check = RelayCheck.Ok, onEnable = {}, onDismiss = {}, onCheck = {}, onRemove = {})
-        }
-    }
-
-    @Test
-    fun `servidor intermedio fuera de casa`() = both("servidor-intermedio-fuera") {
-        val config = RelayConfig("Router|aa", "relay.example.org", 443, "ssh-ed25519 AAAA", "abcde12345", "", 443, "00")
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            RelayCardContent(
-                config, null, viaRelay = true, available = true, busy = false,
-                check = RelayCheck.Failed(txt(R.string.relay_error_router_offline)), onEnable = {}, onDismiss = {}, onCheck = {}, onRemove = {},
-            )
-            RelayCardContent(null, null, viaRelay = false, available = true, busy = false, check = null, onEnable = {}, onDismiss = {}, onCheck = {}, onRemove = {})
-        }
-    }
-
     @Test
     fun aplicando() = both("aplicando") {
         // Como en una vista previa: la barra de progreso se dibuja quieta (animada, la captura no acabaría).

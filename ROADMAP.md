@@ -358,6 +358,22 @@ marcha guiada. Cada uno se apoya en los anteriores.
     brillo. Probado con `LedsTest` (contra el router simulado), la captura `ajustes` y
     `LedsVmTest` (el ACL deja ver las luces y escribir `system`; apagarlas de verdad, solo con
     `WRTCONTROL_VM_LEDS=1`, porque la VM no tiene luces). Falta verlo en un router con luces.
+- **DNS de internet, también cifrado** (pedido el 2026-12-10: Megacable no deja usar algunos
+  servicios). Tres PR apilados:
+  - ~~Elegir el DNS normal (Cloudflare, Google, Quad9, AdGuard) sin instalar nada y comprobar si el
+    proveedor intercepta el puerto 53~~ Hecho: tarjeta "DNS de internet" en Funciones del router →
+    Red de casa (`openwrt/InternetDns.kt`): `noresolv` y `server` en la instancia principal de
+    dnsmasq, guardando lo de antes en la propia sección, con `applySafely` y comprobando antes que
+    el proveedor contesta desde el router. La intercepción, preguntando a `192.0.2.1` (RFC 5737),
+    donde nadie contesta DNS. Probado con `InternetDnsTest` (router simulado: ida y vuelta, reenvíos
+    por dominio conservados, proveedor que no contesta, reversión e intercepción), la captura
+    `dns-internet` e `InternetDnsVmTest` (en la VM de QEMU con 25.12.6 lo cambia a Cloudflare, el
+    router sigue resolviendo y vuelve a como estaba).
+  - DNS sobre HTTPS (DoH) con https-dns-proxy: ver *DNS privado* en "Más paquetes opcionales".
+  - DNS sobre TLS (DoT) con stubby, con las mismas precauciones (no reescribir las instancias de
+    los perfiles, vigilar que contesta).
+  - Servidores propios (escribir las direcciones) y que el teléfono use el router como DNS aunque
+    Android tenga "DNS privado" activado: queda para después.
 - **Centro de seguridad:** contraseña del router, servicios abiertos hacia la WAN, puertos abiertos
   por UPnP, firmware antiguo, reglas activas. Una puntuación y acciones de un toque.
 - **Funciones por resultado** en lugar de paquetes: "Entrar desde fuera de casa" (WireGuard),

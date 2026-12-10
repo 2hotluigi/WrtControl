@@ -484,6 +484,30 @@ repartir). Al aplicarlo, `/etc/init.d/packet_steering` se recarga solo porque ca
 Va por `applySafely` y se da por bueno si las redes que estaban levantadas lo siguen, porque netifd
 también se recarga.
 
+## DNS de internet: qué hace en el router
+
+Lo mismo que LuCI en Red → DHCP y DNS → Reenvíos, en la instancia principal de dnsmasq (la primera
+sección `dnsmasq` que no es `wrtc_*`; ver `openwrt/InternetDns.kt`):
+
+- Con un proveedor: `noresolv 1` (no usar el DNS que dio la WAN) y una línea `server` por cada
+  dirección IPv4 suya. Solo IPv4: contestan también las preguntas de direcciones IPv6 y no depende
+  de que el router tenga salida por IPv6. Los `server` con dominio (`/casa.lan/192.168.1.5`) se
+  conservan.
+- Lo que había antes se guarda en la propia sección (`wrtc_dns_noresolv`, `wrtc_dns_server`) y
+  `wrtc_dns` dice qué proveedor puso la app. Al volver al del proveedor se deja como estaba. Si
+  alguien lo cambia luego en LuCI, la app lo enseña como "otro".
+- Antes de aplicar se pregunta `openwrt.org` al proveedor elegido desde el router (`nslookup` de
+  BusyBox, que deja el ACL de diagnóstico de LuCI): si no contesta, no se toca nada. Después va por
+  `applySafely` y se da por bueno si el dnsmasq del router sigue resolviendo.
+- Los perfiles del control parental sin DNS para familias suben sus consultas a esta instancia, así
+  que salen por el mismo proveedor; los que tienen nivel de filtro siguen yendo a su DNS para
+  familias.
+- "¿Mi proveedor intercepta el DNS?" pregunta desde el router a `192.0.2.1`, una dirección de
+  documentación (RFC 5737) donde no hay ningún servidor. Si llega respuesta, alguien entre el
+  router e internet contesta todas las consultas del puerto 53 y elegir otro servidor no cambia
+  nada: hace falta DNS cifrado. Si no llega, se mira que el router tenga internet antes de decir
+  que no intercepta.
+
 ## Reiniciar y restablecer: qué hace en el router
 
 En Ajustes, con los mismos permisos que LuCI (`openwrt/RouterPower.kt`). Son lo único que deja la

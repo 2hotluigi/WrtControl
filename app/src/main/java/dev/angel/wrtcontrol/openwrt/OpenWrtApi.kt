@@ -60,6 +60,9 @@ class OpenWrtApi(
     /** Encender equipos de casa con Wake-on-LAN (instala luci-app-wol). */
     val wake = WakeApi(ubus, writeLock)
 
+    /** A quién pregunta el router los nombres de internet (escribe en dhcp). */
+    val internetDns = InternetDnsApi(ubus, writeLock)
+
     /** Cuánto reparte el tráfico entre los núcleos (escribe en network). */
     val steering = PacketSteeringApi(ubus, writeLock)
 

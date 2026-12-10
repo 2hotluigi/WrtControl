@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
+    <string name="dns_title">DNS de internet</string>
+    <string name="dns_summary">A quién le pregunta el router la dirección de cada sitio. Si tu proveedor de internet no deja abrir algunos sitios o servicios, cambiarlo suele bastar.</string>
+    <string name="dns_isp">El de tu proveedor de internet</string>
+    <string name="dns_provider_row">%1$s · %2$s</string>
+    <string name="dns_cloudflare_summary">rápido y privado</string>
+    <string name="dns_google_summary">rápido</string>
+    <string name="dns_quad9_summary">bloquea sitios peligrosos</string>
+    <string name="dns_adguard_summary">bloquea anuncios</string>
+    <string name="dns_other">Otro, puesto fuera de la app</string>
+    <string name="dns_check_help">Algunos proveedores contestan ellos las consultas de DNS aunque vayan a otro servidor. Entonces cambiarlo no sirve y hace falta DNS cifrado.</string>
+    <string name="dns_check">¿Mi proveedor intercepta el DNS?</string>
+    <string name="dns_checking">Comprobando desde el router…</string>
+    <string name="dns_check_intercepted">Sí: tu proveedor contesta las consultas de DNS aunque vayan a otro servidor. Elegir otro DNS aquí no cambia nada.</string>
+    <string name="dns_check_not_intercepted">No: las consultas llegan al servidor que elijas.</string>
+    <string name="dns_check_unknown">No se pudo saber: el router no tiene internet ahora.</string>
+    <string name="dns_check_unavailable">El router no deja hacer la prueba (falta el permiso de diagnóstico de LuCI).</string>
+    <string name="dns_busy_provider">Cambiando el DNS a %1$s…</string>
+    <string name="dns_busy_isp">Volviendo al DNS de tu proveedor…</string>
+    <string name="dns_error_no_dnsmasq">El router no usa dnsmasq para el DNS: no se puede cambiar desde la app.</string>
+    <string name="dns_error_unreachable">%1$s no contesta desde tu router, así que no se cambió. Puede que tu proveedor lo bloquee.</string>
+    <string name="dns_error_not_applied">El router dejó de resolver nombres con el cambio, así que se dejó como estaba.</string>
+</resources>

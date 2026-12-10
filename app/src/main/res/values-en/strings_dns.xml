@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Internet DNS</string>
+    <string name="dns_summary">Who the router asks for the address of each site. If your internet provider won\'t let some sites or services open, changing it is often enough.</string>
+    <string name="dns_isp">Your internet provider\'s</string>
+    <string name="dns_provider_row">%1$s · %2$s</string>
+    <string name="dns_cloudflare_summary">fast and private</string>
+    <string name="dns_google_summary">fast</string>
+    <string name="dns_quad9_summary">blocks dangerous sites</string>
+    <string name="dns_adguard_summary">blocks ads</string>
+    <string name="dns_other">Another one, set outside the app</string>
+    <string name="dns_check_help">Some providers answer DNS queries themselves even when they go to another server. Then changing it doesn\'t help and you need encrypted DNS.</string>
+    <string name="dns_check">Does my provider intercept DNS?</string>
+    <string name="dns_checking">Checking from the router…</string>
+    <string name="dns_check_intercepted">Yes: your provider answers DNS queries even when they go to another server. Choosing another DNS here changes nothing.</string>
+    <string name="dns_check_not_intercepted">No: queries reach the server you choose.</string>
+    <string name="dns_check_unknown">Couldn\'t tell: the router has no internet right now.</string>
+    <string name="dns_check_unavailable">The router doesn\'t allow the test (LuCI\'s diagnostics permission is missing).</string>
+    <string name="dns_busy_provider">Switching DNS to %1$s…</string>
+    <string name="dns_busy_isp">Going back to your provider\'s DNS…</string>
+    <string name="dns_error_no_dnsmasq">The router doesn\'t use dnsmasq for DNS: it can\'t be changed from the app.</string>
+    <string name="dns_error_unreachable">%1$s doesn\'t answer from your router, so nothing was changed. Your provider may be blocking it.</string>
+    <string name="dns_error_not_applied">The router stopped resolving names with the change, so it was left as it was.</string>
+</resources>

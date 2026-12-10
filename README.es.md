@@ -82,6 +82,9 @@ deshace solo si algo sale mal. Para empezar no hay que instalar nada en el route
   abriendo con la cámara el código del servidor. En casa la app habla con el router directamente;
   fuera, por el servidor. Las dos por HTTPS con el certificado del router fijado: el servidor no ve
   el contenido.
+- **DNS de internet.** Elegir a quién le pregunta el router las direcciones (Cloudflare, Google,
+  Quad9 o AdGuard) en vez del DNS del proveedor, sin instalar nada, y comprobar si el proveedor
+  intercepta el DNS (entonces cambiarlo no basta).
 - **Luces del router.** Apagarlas de noche (en un dormitorio, por ejemplo) y volver a encenderlas,
   y que hagan lo de antes.
 - **Reparto entre núcleos.** Que el router use todos los núcleos de su procesador para mover el
