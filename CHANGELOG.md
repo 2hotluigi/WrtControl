@@ -6,6 +6,11 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+## [0.9.0]
+
+Apagar las luces del router, repartir el tráfico entre núcleos, encender equipos desde su ficha y
+ver los meses anteriores de quién gasta más.
+
 ### Añadido
 - En Ajustes, "Luces del router": apagarlas de noche y volver a encenderlas como estaban.
 - En Más → Uso de internet, "Quién gasta más" deja ver también los dos meses anteriores.
