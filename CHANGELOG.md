@@ -6,6 +6,10 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+## [0.10.0]
+
+Elegir el DNS de internet de la casa y cifrarlo, y saber si el proveedor intercepta el DNS.
+
 ### Añadido
 - En Funciones del router → Red de casa, "DNS de internet": usar Cloudflare, Google, Quad9 o
   AdGuard en vez del DNS del proveedor, y comprobar si el proveedor intercepta el DNS.
