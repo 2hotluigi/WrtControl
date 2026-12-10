@@ -53,13 +53,13 @@ class InternetDnsTest {
         val api = api(fake)
         assertEquals(DnsChoice.Isp, api.read()?.choice)
 
-        api.set(DnsProvider.Cloudflare)
+        api.set(DnsChoice.Provider(DnsProvider.Cloudflare))
         assertEquals("1", fake.option("cfg01411c", "noresolv"))
         assertEquals(listOf("/casa.lan/192.168.1.5", "1.1.1.1", "1.0.0.1"), fake.list("cfg01411c", "server"))
         assertEquals(DnsChoice.Provider(DnsProvider.Cloudflare), api.read()?.choice)
 
         // De uno a otro: la copia de lo de antes no se pisa.
-        api.set(DnsProvider.Quad9)
+        api.set(DnsChoice.Provider(DnsProvider.Quad9))
         assertEquals(listOf("/casa.lan/192.168.1.5", "9.9.9.9", "149.112.112.112"), fake.list("cfg01411c", "server"))
 
         api.set(null)
@@ -78,7 +78,7 @@ class InternetDnsTest {
         val api = api(fake)
         assertEquals(DnsChoice.Other(listOf("9.9.9.10")), api.read()?.choice)
 
-        api.set(DnsProvider.Google)
+        api.set(DnsChoice.Provider(DnsProvider.Google))
         assertEquals(listOf("/casa.lan/192.168.1.5", "8.8.8.8", "8.8.4.4"), fake.list("cfg01411c", "server"))
         api.set(null)
         assertEquals("1", fake.option("cfg01411c", "noresolv"))
@@ -91,7 +91,7 @@ class InternetDnsTest {
         fake.stock()
         fake.unreachableDns = DnsProvider.AdGuard.servers.toSet()
         try {
-            api(fake).set(DnsProvider.AdGuard)
+            api(fake).set(DnsChoice.Provider(DnsProvider.AdGuard))
             fail("no tenía que cambiarse")
         } catch (_: UserFacingException) {
         }
@@ -113,7 +113,7 @@ class InternetDnsTest {
             null
         }
         try {
-            api.set(DnsProvider.Cloudflare)
+            api.set(DnsChoice.Provider(DnsProvider.Cloudflare))
             fail("tenía que deshacerse")
         } catch (_: ChangeRevertedException) {
         }

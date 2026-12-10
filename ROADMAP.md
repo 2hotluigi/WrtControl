@@ -369,7 +369,15 @@ marcha guiada. Cada uno se apoya en los anteriores.
     por dominio conservados, proveedor que no contesta, reversión e intercepción), la captura
     `dns-internet` e `InternetDnsVmTest` (en la VM de QEMU con 25.12.6 lo cambia a Cloudflare, el
     router sigue resolviendo y vuelve a como estaba).
-  - DNS sobre HTTPS (DoH) con https-dns-proxy: ver *DNS privado* en "Más paquetes opcionales".
+  - ~~DNS sobre HTTPS (DoH) con https-dns-proxy: ver *DNS privado* en "Más paquetes opcionales".~~
+    Hecho: "Cómo viajan las preguntas" en la tarjeta (`openwrt/EncryptedDns.kt`, `DohRouter.kt`):
+    instala `luci-app-https-dns-proxy`, lo para al momento y lo deja sin tocar dnsmasq ni el
+    cortafuegos; la app apunta la instancia principal a su `wrtc_doh` (127.0.0.1:5153) con
+    `applySafely`, y un vigilante por cron vuelve al DNS de antes si el DoH no contesta 3 minutos (y
+    lo devuelve cuando contesta). Probado con `EncryptedDnsTest` (router simulado: instalar, cifrar,
+    volver, DoH bloqueado que se deshace, el script y el crontab), la captura `dns-internet` y
+    `EncryptedDnsVmTest` (en la VM de QEMU con 25.12.6: instala, cifra con Cloudflare, corta el 443
+    para ver que el vigilante vuelve al DNS de antes y lo recupera, y lo deja todo como estaba).
   - DNS sobre TLS (DoT) con stubby, con las mismas precauciones (no reescribir las instancias de
     los perfiles, vigilar que contesta).
   - Servidores propios (escribir las direcciones) y que el teléfono use el router como DNS aunque
@@ -590,7 +598,8 @@ marcha guiada. Cada uno se apoya en los anteriores.
     `setInitAction`). Se activa solo al instalarse (Cloudflare y Google). **Si el DoH no llega, la
     LAN se queda sin DNS** y no vuelve sola al DNS normal (probado: 90 s cortando el 443 del router).
     Va siempre con `applySafely` (resolver por el DoH desde el router antes de confirmar) y un
-    vigilante que lo retira si deja de responder. Antes, lo de dnsmasq de arriba.
+    vigilante que lo retira si deja de responder. Antes, lo de dnsmasq de arriba. Hecho en "DNS de
+    internet, también cifrado".
   - *Recuperarse solo sin internet* (`luci-app-watchcat`): **alcanzable, P1.** Solo UCI. Se activa
     solo al instalarse, en modo "reiniciar el router si no responde 8.8.8.8 en 6 h". Mejor
     `restart_iface` con la WAN: probado que la reinicia tras el periodo sin ping y lo deja escrito
