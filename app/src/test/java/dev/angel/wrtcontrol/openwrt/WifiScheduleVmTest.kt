@@ -52,7 +52,8 @@ class WifiScheduleVmTest {
         val api = WifiScheduleApi(UbusClient(RouterAddress.endpoint(vm!!), http, Credentials("root", password)))
 
         val existed = ssh("test -f $CRONTAB && echo si || echo no") == "si"
-        val original = if (existed) ssh("cat $CRONTAB") + "\n" else ""
+        // Un crontab que existe pero está vacío cuenta como "" (ssh recorta el salto de línea final).
+        val original = if (existed) ssh("cat $CRONTAB").let { if (it.isEmpty()) "" else it + "\n" } else ""
         val wasRunning = crondRunning()
         val foreign = "17 4 * * * true # prueba de WrtControl\n"
         val schedules = listOf(Schedule("0", setOf(DayOfWeek.SUNDAY), LocalTime.of(3, 0), LocalTime.of(3, 5)))
