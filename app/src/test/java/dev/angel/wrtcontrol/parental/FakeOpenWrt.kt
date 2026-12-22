@@ -473,7 +473,6 @@ class FakeOpenWrt(
     /** Como `/etc/init.d/firewall reload` fuera de la app (p. ej. al reiniciar el router). */
     fun reloadFirewall() = reload()
 
-
     /** Reglas del fichero incluido: (cadena, comentario). Solo mira los comentarios "!wrtcontrol: ". */
     private fun includedRules(): List<Pair<String, String>> {
         val include = committed["wrtc_include"] ?: return emptyList()

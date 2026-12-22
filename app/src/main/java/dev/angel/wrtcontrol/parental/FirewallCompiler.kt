@@ -102,6 +102,7 @@ fun routerEnv(
         .filter { it.type == "forwarding" && !uciFalse(it.text("enabled")) && it.text("src") != it.text("dest") }
         .mapNotNull { it.text("src") }.toSet()
     val names = lanZones.mapNotNull { it.text("name") }.distinct()
+
     // Una zona sin ningún dispositivo ahora (p. ej. el Wi-Fi de invitados apagado) haría que fw4
     // generara la regla MARK sin iifname, marcando todo lo que entra, también por la WAN: con la
     // cuarentena se rechazarían las conexiones que llegan de internet (redirecciones de puertos).

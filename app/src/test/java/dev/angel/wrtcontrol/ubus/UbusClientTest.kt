@@ -44,7 +44,6 @@ class UbusClientTest {
         assertTrue(client.session != tx.id)
     }
 
-
     private val creds = Credentials("root", "secreto")
     private fun session(id: String) = ok("""{"ubus_rpc_session":"$id","timeout":300,"expires":300}""")
 

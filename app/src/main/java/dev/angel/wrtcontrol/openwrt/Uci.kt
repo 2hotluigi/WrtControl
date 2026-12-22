@@ -42,9 +42,11 @@ data class UciSection(val name: String, val type: String, val options: Map<Strin
     }
 
     fun valuesJson(): JsonObject = buildJsonObject {
-        for ((key, value) in options) when (value) {
-            is UciValue.Text -> put(key, value.value)
-            is UciValue.Items -> putJsonArray(key) { value.values.forEach { add(it) } }
+        for ((key, value) in options) {
+            when (value) {
+                is UciValue.Text -> put(key, value.value)
+                is UciValue.Items -> putJsonArray(key) { value.values.forEach { add(it) } }
+            }
         }
     }
 }

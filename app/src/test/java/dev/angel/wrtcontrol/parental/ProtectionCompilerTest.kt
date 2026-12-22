@@ -484,8 +484,8 @@ class ProtectionCompilerTest {
 
     /** Marca (1 a 3) que ponen las reglas de corte de [tag] a una conexión nueva en [at]. */
     private fun NftInclude.newMark(tag: String, at: LocalDateTime): Int = rules(tag).filter { "ct state new" in it }.mapNotNull { rule ->
-        val before = Regex("meta time < \"([^\"]+)\"").find(rule)?.let { LocalDateTime.parse(it.groupValues[1], NFT_TIME) }
-        val after = Regex("meta time >= \"([^\"]+)\"").find(rule)?.let { LocalDateTime.parse(it.groupValues[1], NFT_TIME) }
+        val before = Regex("meta time < \"([^\"]+)\"").find(rule)?.let { LocalDateTime.parse(it.groupValues[1], nftTime) }
+        val after = Regex("meta time >= \"([^\"]+)\"").find(rule)?.let { LocalDateTime.parse(it.groupValues[1], nftTime) }
         val applies = (before == null || at.isBefore(before)) && (after == null || !at.isBefore(after))
         if (applies) (Regex("\\| 0x([0-9a-f]{8})").find(rule)!!.groupValues[1].toLong(16) shr 14).toInt() else null
     }.single()
@@ -500,12 +500,12 @@ class ProtectionCompilerTest {
                 val v = m.groupValues[2].toLong(16)
                 if (m.groupValues[1] == "==") mark == v else mark != v
             }
-            val from = Regex("meta time >= \"([^\"]+)\"").find(rule)?.let { LocalDateTime.parse(it.groupValues[1], NFT_TIME) }
+            val from = Regex("meta time >= \"([^\"]+)\"").find(rule)?.let { LocalDateTime.parse(it.groupValues[1], nftTime) }
             markOk && (from == null || !at.isBefore(from))
         }
     }
 
-    private val NFT_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+    private val nftTime = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
     @Test
     fun `reglas de corte con ventana - que se corta y cuando`() {

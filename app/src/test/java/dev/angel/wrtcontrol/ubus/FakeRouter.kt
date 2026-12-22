@@ -117,11 +117,13 @@ fun splitCommand(line: String): List<String> {
     val out = mutableListOf<String>()
     val cur = StringBuilder()
     var escaped = false
-    for (c in line) when {
-        escaped -> { cur.append(c); escaped = false }
-        c == '\\' -> escaped = true
-        c.isWhitespace() -> { if (cur.isNotEmpty()) out += cur.toString(); cur.clear() }
-        else -> cur.append(c)
+    for (c in line) {
+        when {
+            escaped -> { cur.append(c); escaped = false }
+            c == '\\' -> escaped = true
+            c.isWhitespace() -> { if (cur.isNotEmpty()) out += cur.toString(); cur.clear() }
+            else -> cur.append(c)
+        }
     }
     if (cur.isNotEmpty()) out += cur.toString()
     return out

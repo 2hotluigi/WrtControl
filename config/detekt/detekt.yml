@@ -22,6 +22,10 @@ style:
   MagicNumber:
     excludes: ['**/test/**']
     ignoreAnnotated: ['Composable']
+  # Marca también los textos con \n y \t (respuestas del router en las pruebas), que una cadena en
+  # crudo no puede escribir; y las expresiones regulares cortas se leen igual con \\d.
+  StringShouldBeRawString:
+    active: false
 
 ktlint:
   # Compose: funciones con nombre en PascalCase.

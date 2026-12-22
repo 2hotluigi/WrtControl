@@ -10,11 +10,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
-import kotlin.concurrent.thread
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * Prueba manual contra un OpenWrt de verdad (la VM de VirtualBox), con tráfico real.

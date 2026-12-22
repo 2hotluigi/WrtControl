@@ -479,9 +479,11 @@ private suspend fun UbusCaller.readState(): RouterState = coroutineScope {
 }
 
 private suspend fun UbusSession.stage(changes: List<Staged>) {
-    for ((config, change) in changes) when (change) {
-        is UciChange.Delete -> uciDelete(config, change.section)
-        is UciChange.Add -> uciAdd(config, change.section)
+    for ((config, change) in changes) {
+        when (change) {
+            is UciChange.Delete -> uciDelete(config, change.section)
+            is UciChange.Add -> uciAdd(config, change.section)
+        }
     }
 }
 

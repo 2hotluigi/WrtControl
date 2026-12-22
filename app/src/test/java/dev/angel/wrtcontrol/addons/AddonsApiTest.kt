@@ -295,8 +295,10 @@ class AddonsApiTest {
         f.install("luci-app-upnp")
         f.fake.section("config", "upnpd", "enabled" to "1", "secure_mode" to "1")
         f.upnpRules = mutableListOf(
-            mapOf("num" to "1", "proto" to "UDP", "extport" to 3074, "intaddr" to "192.168.1.20", "intport" to 3074,
-                "descr" to "Xbox ", "expires" to 3500, "host_hint" to "xbox"),
+            mapOf(
+                "num" to "1", "proto" to "UDP", "extport" to 3074, "intaddr" to "192.168.1.20", "intport" to 3074,
+                "descr" to "Xbox ", "expires" to 3500, "host_hint" to "xbox",
+            ),
             mapOf("num" to "2", "proto" to "TCP", "extport" to 51413, "intaddr" to "192.168.1.30", "intport" to 51413, "descr" to ""),
         )
         val api = api(f)
