@@ -47,6 +47,9 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
      */
     var upnpStopped = false
 
+    /** Lo que contesta el router al llamar a un objeto de un paquete sin instalar. */
+    var missingObject: Reply = accessDenied
+
     val protos = mutableSetOf("dhcp", "dhcpv6", "static", "ppp")
 
     /**
@@ -316,7 +319,7 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
                 }.toString())
                 else -> null
             }
-            "luci.ddns.get_services_status" -> if ("luci-app-ddns" !in installed) accessDenied else ok(buildJsonObject {
+            "luci.ddns.get_services_status" -> if ("luci-app-ddns" !in installed) missingObject else ok(buildJsonObject {
                 val running = ddnsRunning()
                 fake.committed.filter { (_, v) -> v[".type"]?.jsonPrimitive?.content == "service" }.keys.forEach { name ->
                     putJsonObject(name) {
@@ -325,9 +328,9 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
                     }
                 }
             }.toString())
-            "luci.ddns.get_services_log" -> if ("luci-app-ddns" !in installed) accessDenied else
+            "luci.ddns.get_services_log" -> if ("luci-app-ddns" !in installed) missingObject else
                 ok(buildJsonObject { put("result", ddnsLog ?: "File not found or empty") }.toString())
-            "luci.upnp.get_status" -> if ("luci-app-upnp" !in installed) accessDenied else ok(buildJsonObject {
+            "luci.upnp.get_status" -> if ("luci-app-upnp" !in installed) missingObject else ok(buildJsonObject {
                 putJsonArray("rules") {
                     upnpRules.forEach { r ->
                         addJsonObject {
@@ -336,14 +339,14 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
                     }
                 }
             }.toString())
-            "luci.upnp.delete_rule" -> if ("luci-app-upnp" !in installed) accessDenied else {
+            "luci.upnp.delete_rule" -> if ("luci-app-upnp" !in installed) missingObject else {
                 val token = arg("token")!!
                 deletedRules += token
                 upnpRules.removeAll { it["num"].toString() == token }
                 ok("""{"result":"OK"}""")
             }
             // Como `wg show all dump`: las interfaces WireGuard que netifd levantó con su configuración.
-            "luci.wireguard.getWgInstances" -> if ("luci-proto-wireguard" !in installed) accessDenied else ok(buildJsonObject {
+            "luci.wireguard.getWgInstances" -> if ("luci-proto-wireguard" !in installed) missingObject else ok(buildJsonObject {
                 wgKernel.forEach { (dev, keys) ->
                     putJsonObject(dev) {
                         put("name", dev)
@@ -360,7 +363,7 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
                     }
                 }
             }.toString())
-            "luci.wireguard.generateKeyPair" -> if ("luci-proto-wireguard" !in installed) accessDenied else {
+            "luci.wireguard.generateKeyPair" -> if ("luci-proto-wireguard" !in installed) missingObject else {
                 val priv = X25519.generatePrivateKey()
                 ok("""{"keys":{"priv":"$priv","pub":"${X25519.publicKey(priv)}"}}""")
             }
