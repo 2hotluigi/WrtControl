@@ -10,6 +10,9 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 - Widget "Estado de casa" para la pantalla de inicio: si hay internet, cuántos aparatos hay en línea,
   si alguno espera que lo apruebes y de qué hora son los datos. Solo mira: no cambia nada.
 
+### Cambiado
+- El acceso remoto, con las últimas correcciones de seguridad de Go.
+
 ## [0.10.0]
 
 Elegir el DNS de internet de la casa y cifrarlo, y saber si el proveedor intercepta el DNS.
