@@ -156,9 +156,9 @@ func (s *Server) authKey(meta ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permiss
 	return nil, errors.New("llave desconocida")
 }
 
-func (s *Server) authCode(meta ssh.ConnMetadata, password []byte) (*ssh.Permissions, error) {
-	if meta.User() == UserEnroll && s.cfg.Store.InviteValid(string(password)) {
-		return &ssh.Permissions{Extensions: map[string]string{roleKey: UserEnroll, codeKey: string(password)}}, nil
+func (s *Server) authCode(meta ssh.ConnMetadata, code []byte) (*ssh.Permissions, error) {
+	if meta.User() == UserEnroll && s.cfg.Store.InviteValid(string(code)) {
+		return &ssh.Permissions{Extensions: map[string]string{roleKey: UserEnroll, codeKey: string(code)}}, nil
 	}
 	s.limiter.fail(remoteIP(meta.RemoteAddr()))
 	return nil, errors.New("código no válido")
