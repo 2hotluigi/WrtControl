@@ -55,6 +55,8 @@ anything on the router.
 - **Your network at a glance.** Whether the internet works and since when, a cable that keeps
   dropping ("your internet cable disconnected 13 times in 10 minutes and runs at 100 Mbps:
   replace it"), how many devices are connected, and what needs your attention.
+- **"Home status" widget.** On your phone's home screen: whether the internet works, how many
+  devices are online and if any is waiting for your approval, always with the time of the data.
 - **Devices with an identity.** Vendor from the MAC address (offline, no lookups), names you
   choose (saved on the router), private-MAC detection, a fixed address, who it belongs to,
   online or not. Pause or block any single device, or turn a computer on from the router

@@ -56,6 +56,18 @@
                 <data android:scheme="wrtc-relay" />
             </intent-filter>
         </activity>
+        <!-- El widget "Estado de casa" (ui/widget). -->
+        <receiver
+            android:name=".ui.widget.HomeWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget" />
+        </receiver>
         <!-- El informe del router se comparte como archivo (ver ui/home/ReportUi.kt). -->
         <provider
             android:name="androidx.core.content.FileProvider"

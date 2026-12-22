@@ -129,6 +129,9 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.fragment)
+    // El widget de la pantalla de inicio, y WorkManager para refrescarlo sin la app abierta.
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.work.runtime)
     // Acceso remoto: WireGuard en espacio de usuario (tunnel/, compilado con tools/build-tunnel.sh).
     implementation(files("libs/wrtcvpn.aar"))
     debugImplementation(libs.androidx.compose.ui.tooling)
