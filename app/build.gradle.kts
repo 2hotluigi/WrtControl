@@ -99,6 +99,17 @@ detekt {
     parallel = true
 }
 
+// detekt corre con su propio classpath: las mismas versiones mínimas que en build.gradle.kts, y el
+// lz4 que se mantiene en lugar del abandonado.
+listOf("detekt", "detektPlugins").forEach { name ->
+    configurations.named(name) {
+        resolutionStrategy.dependencySubstitution {
+            substitute(module("org.lz4:lz4-java")).using(module(libs.build.lz4.get().toString()))
+        }
+    }
+    libs.bundles.build.detekt.get().forEach { dependencies.constraints.add(name, it) }
+}
+
 // Cobertura de las pruebas unitarias: `gradlew koverHtmlReportDebug` / `koverXmlReportDebug`.
 kover {
     reports {
