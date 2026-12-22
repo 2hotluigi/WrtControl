@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
+    <string name="widget_name">Estado de casa</string>
+    <string name="widget_description">Si hay internet, cuántos aparatos hay en línea y si alguno espera que lo apruebes</string>
+    <string name="widget_preview_devices">12 en línea</string>
+    <string name="widget_refresh">Actualizar</string>
+    <string name="widget_refreshing">Actualizando…</string>
+    <string name="widget_loading">Leyendo el router…</string>
+    <string name="widget_signed_out">Abre la app para conectar con tu router</string>
+    <string name="widget_unreachable">No se llega al router. Toca para abrir la app.</string>
+    <string name="widget_updated">Actualizado: %1$s</string>
+    <string name="widget_stale">Datos de: %1$s</string>
+    <string name="widget_no_answer">Sin respuesta</string>
+    <plurals name="widget_online">
+        <item quantity="one">%1$d en línea</item>
+        <item quantity="other">%1$d en línea</item>
+        <item quantity="many">%1$d en línea</item>
+    </plurals>
+    <plurals name="widget_waiting">
+        <item quantity="one">%1$d por aprobar</item>
+        <item quantity="other">%1$d por aprobar</item>
+        <item quantity="many">%1$d por aprobar</item>
+    </plurals>
+</resources>

@@ -54,6 +54,8 @@ deshace solo si algo sale mal. Para empezar no hay que instalar nada en el route
 - **Tu red de un vistazo.** Si hay internet y desde cuándo, un cable que se cae ("tu cable de
   internet se desconectó 13 veces en 10 minutos y va a 100 Mbps: cámbialo"), cuántos aparatos hay
   conectados y qué pide tu atención.
+- **Widget "Estado de casa".** En la pantalla de inicio del teléfono: si hay internet, cuántos
+  aparatos hay en línea y si alguno espera que lo apruebes, siempre con la hora de los datos.
 - **Dispositivos con identidad.** Fabricante por la MAC (sin conexión, sin consultar a nadie),
   nombres que tú eliges (guardados en el router), aviso de MAC privada, dirección fija, de quién
   es y si está en línea. Pausar o bloquear cualquier aparato suelto, o encender un ordenador desde
