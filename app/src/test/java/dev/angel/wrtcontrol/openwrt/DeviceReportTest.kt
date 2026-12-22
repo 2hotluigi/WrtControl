@@ -46,6 +46,8 @@ class DeviceReportTest {
         "Ana", "tele-salon", "tele_salon", "Tele de Ana",
         // El identificador DHCPv6 del router.
         "000404d5ca7df6d44afb96fc708158a5e06a",
+        // Las opciones de DHCPv6 en hexadecimal (un DNS del proveedor) y el UUID de UPnP.
+        "280602f09021", "0f1e2d3c-4b5a-4678-8abc-def012345678",
     )
 
     private fun parse(text: String): JsonElement = UbusJson.parseToJsonElement(text)
@@ -62,7 +64,8 @@ class DeviceReportTest {
              "route":[{"target":"0.0.0.0","mask":0,"nexthop":"187.190.33.1"}]},
             {"interface":"wan6","up":true,"proto":"dhcpv6","l3_device":"pppoe-wan",
              "ipv6-address":[{"address":"2806:2f0:9021:ab12::5","mask":64}],
-             "ipv6-prefix":[{"address":"2806:2f0:9021:ab00::","mask":56}]}
+             "ipv6-prefix":[{"address":"2806:2f0:9021:ab00::","mask":56}],
+             "data":{"passthru":"00170010280602f0902100000000000000000053"}}
         ]}""",
     )
 
@@ -123,6 +126,9 @@ class DeviceReportTest {
                     """"wrtc_r_1":{".type":"redirect",".name":"wrtc_r_1","name":"WrtControl · Ana · DNS","src_mac":["A8:FE:9D:0D:0B:72"]}""",
                     """"wrtc_p_1":{".type":"wrtcontrol_profile",".name":"wrtc_p_1","name":"Ana","mac":["A8:FE:9D:0D:0B:72"]}""",
                 ),
+            ),
+            "upnpd" to Result.success(
+                uci(""""config":{".type":"upnpd",".name":"config","enabled":"1","uuid":"0f1e2d3c-4b5a-4678-8abc-def012345678"}"""),
             ),
             "system" to Result.success(uci(""""cfg01":{".type":"system",".name":"cfg01","hostname":"Casa-de-Perez","zonename":"America/Mexico_City"}""")),
             "ddns" to Result.success(

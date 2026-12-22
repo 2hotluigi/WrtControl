@@ -9,6 +9,10 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 ### Cambiado
 - El acceso remoto, con las últimas correcciones de seguridad de Go.
 
+### Corregido
+- "Compartir informe" tapa también el identificador de UPnP del router y las direcciones que el
+  proveedor manda por DHCPv6 en hexadecimal.
+
 ## [0.10.0]
 
 Elegir el DNS de internet de la casa y cifrarlo, y saber si el proveedor intercepta el DNS.

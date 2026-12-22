@@ -189,8 +189,8 @@ saber cómo es (`DeviceReport.kt`), para que quien tenga un router que no es el 
     de la red.
   - IPv6: el prefijo de sitio → `2001:db8:N` o `fd00:0:N` (ULA); la subred se queda y el
     identificador de interfaz, si no es corto como `::1`, → `::a:0:0:N` (suele llevar la MAC).
-  - Claves (de WireGuard y cualquier opción `*key`, `*password`, `*duid`), tokens, usuarios →
-    `secreto-N`. Las rutas de fichero (`/etc/uhttpd.key`) se quedan.
+  - Claves (de WireGuard y cualquier opción `*key`, `*password`, `*duid`), tokens, usuarios, el
+    UUID de UPnP y las opciones de DHCPv6 en hexadecimal (`passthru`) → `secreto-N`. Las rutas de fichero (`/etc/uhttpd.key`) se quedan.
   - SSID, nombre del router, de perfiles, aparatos y teléfonos, nombres de reglas que no son de
     serie (llevan el del perfil), dominios, correos y URL (menos las de openwrt.org) → `nombre-N`.
 - **Revisión final** (`ReportAnonymizer.leaks`): antes de compartir se vuelve a mirar el texto y,
