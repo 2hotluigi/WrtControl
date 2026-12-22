@@ -17,7 +17,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * - IPv6: el prefijo de sitio → 2001:db8:N (globales) o fd00:0:N (ULA), y el identificador de
  *   interfaz, si no es uno corto como ::1, → ::a:0:0:N (suele llevar la MAC). La subred se queda.
  *   (Ver ReportAddresses.kt.)
- * - Claves de WireGuard, contraseñas, tokens, el DUID… → secreto-N.
+ * - Claves de WireGuard, contraseñas, tokens, el DUID, el UUID de UPnP… → secreto-N.
  * - SSID, nombre del router, de los perfiles, aparatos y teléfonos, dominios, URL… → nombre-N.
  *
  * [ReportAnonymizer.leaks] vuelve a mirar el texto final: si algo se escapó, no se comparte.
@@ -28,6 +28,10 @@ private val SECRET_KEYS = setOf(
     "key", "password", "private_key", "preshared_key", "public_key", "psk", "sae_password", "auth_secret",
     "priv_key_pwd", "token", "secret", "username", "param_enc", "update_url", "update_script", "duid", "clientid",
     "iaid", "ip6hostid",
+    // El identificador único con el que miniupnpd se anuncia en la red.
+    "uuid",
+    // Las opciones de DHCPv6 tal como llegan, en hexadecimal: direcciones del proveedor, a veces con la MAC de su equipo.
+    "passthru",
 )
 
 /** Terminaciones de opciones con secretos (`ssh_key`, `admin_password`, `dhcp_default_duid`…). */
