@@ -45,21 +45,22 @@ class WidgetRefreshTest {
     private var state = WidgetState(refreshing = true)
     private var atHome = true
     private var time = 1_000L
+    private var network: String? = "1:100"
 
-    private fun TestScope.refresh(): WidgetRefresh {
+    private fun TestScope.refresh(current: () -> String? = { network }): WidgetRefresh {
         val api = OpenWrtApi(router.client(Credentials("root", "x"), io = StandardTestDispatcher(testScheduler)))
         val access = object : RouterAccess {
             override suspend fun <T> use(block: suspend (OpenWrtApi) -> T): T = block(api)
         }
         val monitor = RouterMonitor(backgroundScope, access, { raw(it.message.orEmpty()) }, { testScheduler.currentTime })
-        return WidgetRefresh(connection, monitor, { atHome }, { change -> state = change(state) }, { time })
+        return WidgetRefresh(connection, monitor, { _, _ -> atHome }, { change -> state = change(state) }, current, { time })
     }
 
     private fun asked() = synchronized(router.calls) { router.calls.size }
 
     @Test
     fun `en casa lee y apunta de cuando es`() = runTest {
-        refresh().run(asked = false)
+        refresh().run(RefreshCause.Periodic)
         assertEquals(HomeSummary(online = true, onlineDevices = null, newDevices = 0, at = 1_000), state.summary)
         assertFalse(state.failed)
         assertFalse(state.refreshing)
@@ -72,12 +73,12 @@ class WidgetRefreshTest {
         state = WidgetState(summary = before)
         val refresh = refresh()
 
-        refresh.run(asked = false)
+        refresh.run(RefreshCause.Periodic)
         assertEquals("ni una petición: levantaría el acceso remoto", 0, asked())
         assertEquals("se queda lo último, con su hora", before, state.summary)
         assertFalse("no se ha intentado: no es un fallo", state.failed)
 
-        refresh.run(asked = true)
+        refresh.run(RefreshCause.Asked)
         assertEquals(1_000L, state.summary?.at)
     }
 
@@ -86,7 +87,7 @@ class WidgetRefreshTest {
         val before = HomeSummary(online = true, onlineDevices = 3, newDevices = 0, at = 5)
         state = WidgetState(summary = before, refreshing = true)
         routerDown = true
-        refresh().run(asked = true)
+        refresh().run(RefreshCause.Asked)
         assertEquals(before, state.summary)
         assertTrue(state.failed)
         assertFalse(state.refreshing)
@@ -94,10 +95,65 @@ class WidgetRefreshTest {
     }
 
     @Test
+    fun `recuerda la red en la que contesto el router, y solo esa`() = runTest {
+        refresh().run(RefreshCause.Asked)
+        assertEquals("1:100", state.network)
+
+        // Por el acceso remoto no hay red directa: se conserva la de casa.
+        network = null
+        refresh().run(RefreshCause.Asked)
+        assertEquals("1:100", state.network)
+
+        // En otra red donde no contesta no se apunta.
+        network = "1:101"
+        routerDown = true
+        refresh().run(RefreshCause.Asked)
+        assertEquals("1:100", state.network)
+
+        connection.value = Connection.SignedOut()
+        refresh().run(RefreshCause.Periodic)
+        assertNull("al salir se olvida", state.network)
+    }
+
+    @Test
+    fun `si se cambia de red mientras lee no se apunta ninguna`() = runTest {
+        val networks = ArrayDeque(listOf("1:100", "1:101"))
+        refresh { networks.removeFirst() }.run(RefreshCause.Asked)
+        assertEquals(1_000L, state.summary?.at)
+        assertNull(state.network)
+    }
+
+    @Test
+    fun `lo que no contesto fuera no se arrastra al volver`() = runTest {
+        val before = HomeSummary(online = true, onlineDevices = 3, newDevices = 0, at = 5)
+        state = WidgetState(summary = before, failed = true)
+        atHome = false
+        refresh().run(RefreshCause.Periodic)
+        assertFalse(state.failed)
+        assertEquals("con su hora de antes", before, state.summary)
+
+        // Sin nada leído, que no se llegó es lo único que hay que decir.
+        state = WidgetState(failed = true)
+        refresh().run(RefreshCause.Periodic)
+        assertTrue(state.failed)
+    }
+
+    @Test
+    fun `lo leido hace un momento en otra red no hace conocida a esta`() = runTest {
+        val refresh = refresh()
+        refresh.run(RefreshCause.Asked)
+        network = "1:101"
+        routerDown = true
+        refresh.run(RefreshCause.Asked)
+        assertEquals("1:100", state.network)
+        assertTrue(state.failed)
+    }
+
+    @Test
     fun `sin sesion no queda nada de la casa a la vista`() = runTest {
         state = WidgetState(summary = HomeSummary(true, 3, 0, 5))
         connection.value = Connection.SignedOut()
-        refresh().run(asked = true)
+        refresh().run(RefreshCause.Asked)
         assertNull(state.summary)
         assertFalse(state.signedIn)
         assertEquals(0, asked())
@@ -107,7 +163,7 @@ class WidgetRefreshTest {
     fun `espera a que la app sepa si hay router guardado`() = runTest {
         connection.value = Connection.Loading
         val refresh = refresh()
-        val job = launch { refresh.run(asked = false) }
+        val job = launch { refresh.run(RefreshCause.Periodic) }
         runCurrent()
         assertTrue(job.isActive)
         connection.value = signedIn

@@ -233,6 +233,33 @@ class RouterTransportTest {
     }
 
     @Test
+    fun `para saber si esta en casa saluda solo a su direccion de casa`() {
+        val engine = FakeEngine(answering = setOf("127.0.0.1:51820"))
+        val t = transport(engine)
+        assertEquals("sin acceso remoto no se puede saber", false, t.greetsAtHome("127.0.0.1", closedPort))
+        t.config = config
+        assertTrue(t.greetsAtHome("127.0.0.1", closedPort))
+        assertEquals(Link.Tunnel, t.link.value)
+        assertEquals("un nombre no es una dirección a la que saludar", false, transport(engine).apply { config = this@RouterTransportTest.config }
+            .greetsAtHome("router.lan", closedPort))
+    }
+
+    @Test
+    fun `si quien contesta en su direccion no es el router, ni se busca fuera ni cuenta como fallo`() {
+        // Solo saluda desde internet: en esta red, la IP del router es de otro aparato.
+        val engine = FakeEngine(answering = setOf("[2001:db8::1]:51820"))
+        val t = transport(engine)
+        t.config = config
+        assertEquals(false, t.greetsAtHome("127.0.0.1", closedPort))
+        assertEquals(listOf("127.0.0.1:51820"), engine.endpoints)
+        assertEquals(Link.Direct, t.link.value)
+
+        // Al abrir la app justo después, el acceso remoto se intenta como siempre.
+        assertEquals("por el túnel: 127.0.0.1:$closedPort", get(client(t)))
+        assertEquals(Link.Tunnel, t.link.value)
+    }
+
+    @Test
     fun `cambiar solo donde buscar el router no tira el tunel, cambiar las claves si`() {
         val engine = FakeEngine(answering = setOf("127.0.0.1:51820"))
         val t = transport(engine)

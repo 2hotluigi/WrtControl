@@ -126,6 +126,9 @@ class RouterTransport(
     @Volatile
     private var failure: TunnelUnavailableException? = null
 
+    /** Solo se pregunta si el router está en casa ([greetsAtHome]); se cambia con [startLock]. */
+    private var asking = false
+
     /** Peticiones en marcha: no se quita el túnel debajo de ellas. */
     private val inFlight = AtomicInteger()
 
@@ -245,9 +248,38 @@ class RouterTransport(
         ))
     }
 
+    /**
+     * ¿Está aquí, en casa, nuestro router? Lo dice el saludo de WireGuard con [routerHost], sin
+     * mandarle nada más y sin buscarlo fuera. Si contesta, el túnel queda puesto. Es una pregunta:
+     * que no conteste no cuenta como fallo del acceso remoto. false también si no hay acceso remoto.
+     */
+    fun greetsAtHome(routerHost: String, routerPort: Int): Boolean = synchronized(startLock) {
+        stopIfIdle()
+        checkAlive()
+        val cfg = config
+        when {
+            tunnel != null -> {
+                lastUse = now() // que no se quite por inactivo justo antes de usarlo
+                true
+            }
+            cfg == null || !wantsTunnel(cfg) || !isIpLiteral(routerHost.trim('[', ']')) -> false
+            else -> try {
+                asking = true
+                startTunnel(cfg.copy(endpoints = emptyList(), hostname = null), routerHost, routerPort)
+                true
+            } catch (_: TunnelUnavailableException) {
+                false
+            } finally {
+                asking = false
+            }
+        }
+    }
+
     private fun fail(e: TunnelUnavailableException): Nothing {
-        failedAt = now()
-        failure = e
+        if (!asking) {
+            failedAt = now()
+            failure = e
+        }
         throw e
     }
 
@@ -284,7 +316,10 @@ class RouterTransport(
     /** Quita el túnel (o la conexión con el relay) si lleva [idleMs] sin usarse y no hay nada en marcha. */
     fun stopIfIdle() {
         if (tunnel != null && inFlight.get() == 0 && now() - lastUse > idleMs) dropTunnel()
-        if (inFlight.get() == 0) relay.stopIfIdle()
+        if (inFlight.get() == 0 && relay.viaRelay) {
+            relay.stopIfIdle()
+            if (!relay.viaRelay && tunnel == null) _link.value = Link.Direct
+        }
     }
 
     /**

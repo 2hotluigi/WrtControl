@@ -3,6 +3,7 @@ package dev.angel.wrtcontrol.ui.parental
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.provider.Settings
 import java.net.Inet4Address
 
 /**
@@ -27,6 +28,20 @@ fun homeGateway(context: Context): String? = homeLink(context)?.second
 fun onWifiBehind(context: Context, router: String): Boolean {
     val (wifi, gateway) = homeLink(context) ?: return false
     return wifi && gateway == router
+}
+
+/**
+ * El Wi-Fi al que está conectado el teléfono, mientras no se desconecte: Android da un número nuevo
+ * a cada conexión, y con el de arranques no se repite al reiniciar. null si no está en un Wi-Fi.
+ */
+fun wifiNetwork(context: Context): String? {
+    val cm = context.getSystemService(ConnectivityManager::class.java)
+    val network = cm?.activeNetwork
+    val capabilities = network?.let(cm::getNetworkCapabilities)
+    val wifi = capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true &&
+        !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+    val boots = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
+    return if (wifi) "$boots:${network.networkHandle}" else null
 }
 
 /** Si el teléfono está en una red de casa: si es por Wi-Fi, y su puerta de enlace. */

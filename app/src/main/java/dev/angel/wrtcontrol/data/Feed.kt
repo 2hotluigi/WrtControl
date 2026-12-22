@@ -108,6 +108,9 @@ class Feed<T : Any>(
         if (stale || at == null || now() - at >= maxAge.inWholeMilliseconds) null else _state.value.data
     }
 
+    /** ¿Contestó el router a esta lectura hace menos de [maxAge]? */
+    fun answeredWithin(maxAge: Duration): Boolean = recent(maxAge) != null
+
     /**
      * Lo leído ya no vale (se acaba de cambiar algo en el router). Si alguien lo mira se vuelve a
      * leer ya; si no, en cuanto lo miren.
