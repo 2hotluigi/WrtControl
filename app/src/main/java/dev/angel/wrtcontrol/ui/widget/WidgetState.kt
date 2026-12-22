@@ -14,6 +14,9 @@ import kotlin.time.Duration.Companion.hours
 
 private val Context.widgetDataStore by preferencesDataStore(name = "widget")
 
+/** Hasta cuándo vale lo leído: el refresco es cada media hora y Android lo puede retrasar. */
+private val MAX_AGE = 1.hours
+
 /** Lo que el widget recuerda de casa: solo cifras, sin nombres ni direcciones (la pantalla de inicio la ve cualquiera). */
 @Serializable
 data class HomeSummary(
@@ -28,7 +31,10 @@ data class HomeSummary(
 
 /**
  * Lo que enseña el widget. [summary] es lo último que se leyó, aunque la última vez ([failed]) no
- * se llegara al router: el widget dice siempre de cuándo es.
+ * se llegara al router: el widget dice siempre de cuándo es. [network]: la red en la que se llegó
+ * directo al router (ver `wifiNetwork`), la única en la que se vuelve a leer sin que lo pida nadie.
+ *
+ * Sin `companion` privado: por él pasa quien guarda y lee este JSON, y fallaría al ejecutarse.
  */
 @Serializable
 data class WidgetState(
@@ -36,16 +42,12 @@ data class WidgetState(
     val summary: HomeSummary? = null,
     val failed: Boolean = false,
     val refreshing: Boolean = false,
+    val network: String? = null,
 ) {
     /** ¿Se puede dar por bueno lo que enseña? Si es viejo o no se llegó al router, no se pinta de verde. */
     fun current(now: Long): Boolean {
         val age = now - (summary?.at ?: return false)
         return !failed && age in 0..MAX_AGE.inWholeMilliseconds
-    }
-
-    private companion object {
-        /** El refresco es cada media hora y Android lo puede retrasar. */
-        val MAX_AGE = 1.hours
     }
 }
 

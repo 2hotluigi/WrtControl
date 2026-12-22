@@ -21,25 +21,38 @@ private val READ_TIMEOUT = 45.seconds
 /** Si la app se acaba de leer lo mismo, vale. */
 private val REUSE = 10.seconds
 
+/** Por qué se pone al día el widget. */
+enum class RefreshCause {
+    /** Lo pidió el usuario: se lee, aunque haya que levantar el acceso remoto. */
+    Asked,
+
+    /** Se acaba de dejar la app, que ya estaba hablando con el router. */
+    LeftApp,
+
+    /** Cada media hora, sin nadie delante. */
+    Periodic,
+}
+
 /**
- * Pone al día lo que enseña el widget. [reachable]: ¿se llega al router sin levantar el acceso
- * remoto? Si no, solo se lee cuando lo pide el usuario ([run] con `asked`): cada media hora
- * gastaría batería y datos para algo que quizá no mire nadie.
+ * Pone al día lo que enseña el widget. [allowed]: ¿se puede leer ahora sin que lo pida nadie? Leer
+ * puede mandar la contraseña guardada, así que tiene que ser nuestro router y no otro aparato con
+ * su misma dirección. [network]: la red por la que se está llegando directo al router, o null.
  */
 class WidgetRefresh(
     private val connection: StateFlow<Connection>,
     private val monitor: RouterMonitor,
-    private val reachable: (Connection.SignedIn) -> Boolean,
+    private val allowed: suspend (Connection.SignedIn, RefreshCause) -> Boolean,
     private val update: suspend ((WidgetState) -> WidgetState) -> Unit,
+    private val network: () -> String? = { null },
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    suspend fun run(asked: Boolean) {
+    suspend fun run(cause: RefreshCause) {
         try {
             // Android arranca la app solo para esto: puede que aún esté leyendo el router guardado.
             val signed = connection.first { it != Connection.Loading } as? Connection.SignedIn
             when {
                 signed == null -> forget()
-                asked || reachable(signed) -> read(signed)
+                cause == RefreshCause.Asked || allowed(signed, cause) -> read(signed)
             }
         } finally {
             // También si Android corta el trabajo a medias.
@@ -48,6 +61,7 @@ class WidgetRefresh(
     }
 
     private suspend fun read(signed: Connection.SignedIn) {
+        val before = network()
         val summary = try {
             withTimeoutOrNull(READ_TIMEOUT) { monitor.readOverview(signed.emptyPassword) }?.summary(now())
         } catch (e: CancellationException) {
@@ -59,7 +73,11 @@ class WidgetRefresh(
             // El router ya no acepta la contraseña guardada: la app se salió sola.
             connection.value !is Connection.SignedIn -> forget()
             summary == null -> update { it.copy(signedIn = true, failed = true) }
-            else -> update { WidgetState(summary = summary) }
+            // Si se cambió de red a medias, no se sabe en cuál contestó.
+            else -> {
+                val answered = network().takeIf { it == before }
+                update { WidgetState(summary = summary, network = answered ?: it.network) }
+            }
         }
     }
 
