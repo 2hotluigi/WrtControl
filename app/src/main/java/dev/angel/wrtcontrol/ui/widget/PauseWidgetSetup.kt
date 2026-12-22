@@ -47,6 +47,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
 private val REFRESH = 15.seconds
+private val RECENT = 30.seconds
 
 /** Al poner un widget "Pausar internet" (o al cambiarlo): de quién es. */
 class PauseWidgetSetup : FragmentActivity() {
@@ -67,7 +68,9 @@ class PauseWidgetSetup : FragmentActivity() {
                         LocalNetworkGate {
                             val connection by app.repository.state.collectAsState()
                             val family by remember { app.repository.monitor.parental.watch(REFRESH) }.collectAsState(Loadable())
-                            PickPerson(connection, family, onOpenApp = ::openApp) { person, snapshot -> choose(app, widget, person, snapshot) }
+                            PickPerson(connection, family, ::openApp) { person, snapshot ->
+                                choose(app, widget, person, snapshot)
+                            }
                         }
                     }
                 }
@@ -85,8 +88,10 @@ class PauseWidgetSetup : FragmentActivity() {
     private fun choose(app: WrtApp, widget: Int, person: Profile, snapshot: ParentalSnapshot) {
         lifecycleScope.launch {
             val store = WidgetStore(app)
+            // Lo que se enseñó puede ser de hace rato, o de antes de un fallo: entonces se espera a leerlo.
+            val recent = app.repository.monitor.parental.answeredWithin(RECENT)
             val people = snapshot.people(System.currentTimeMillis())
-            store.update { it.copy(signedIn = true, people = people) }
+            store.update { it.copy(signedIn = true, people = if (recent) people else null) }
             store.choose(widget, person.id)
             updateWidgets(app)
             WidgetWorker.schedule(app)

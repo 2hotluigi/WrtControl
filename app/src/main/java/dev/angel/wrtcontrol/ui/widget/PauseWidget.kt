@@ -140,7 +140,8 @@ internal fun PauseWidgetContent(state: WidgetState, person: String?, locked: Boo
     val shown = person?.let { state.people?.get(it) }
     val choose = state.signedIn && (person == null || (state.people != null && shown == null))
     Column(
-        GlanceModifier.fillMaxSize().appWidgetBackground().background(color { card }).cornerRadius(18.dp).padding(12.dp)
+        GlanceModifier.fillMaxSize().appWidgetBackground().background(color { card }).cornerRadius(18.dp)
+            .padding(horizontal = 12.dp, vertical = 7.dp)
             .clickable(if (choose) actionStartActivity(setup) else actionStartActivity<MainActivity>()),
     ) {
         if (state.signedIn && person != null && shown != null) {
@@ -186,8 +187,8 @@ private fun ColumnScope.Person(state: WidgetState, id: String, person: PersonSta
     val wide = LocalSize.current.width >= HomeWidget.WIDE.width
     // A lo ancho, los botones solo dicen cuánto.
     val text = if (wide && change == null && person.pausable(now)) context.getString(R.string.pause_widget_pause_for, status) else status
-    Text(text, style = style(12, color { secondary }), maxLines = 2)
-    Spacer(GlanceModifier.defaultWeight())
+    // Si falta sitio, se corta el texto y no los botones.
+    Text(text, GlanceModifier.defaultWeight(), style = style(12, color { secondary }), maxLines = 2)
     if (change == null) Buttons(id, person, locked, now)
 }
 
@@ -246,7 +247,8 @@ private fun Buttons(id: String, person: PersonState, locked: Boolean, now: Long)
         LocalSize.current.width >= HomeWidget.WIDE.width -> Row(GlanceModifier.fillMaxWidth()) {
             OPTIONS.forEachIndexed { i, option ->
                 if (i > 0) Spacer(GlanceModifier.width(6.dp))
-                Button(context.getString(option.short), context.getString(option.full), action(option.minutes), GlanceModifier.defaultWeight())
+                val description = context.getString(option.full)
+                Button(context.getString(option.short), description, action(option.minutes), GlanceModifier.defaultWeight())
             }
         }
         else -> Button(context.getString(HOUR.short), context.getString(HOUR.full), action(HOUR.minutes), GlanceModifier.fillMaxWidth())

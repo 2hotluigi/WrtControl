@@ -135,6 +135,23 @@ class WidgetRefreshTest {
     }
 
     @Test
+    fun `al entrar en otro router deja de decir que no hay ninguno aunque no se pueda leer`() = runTest {
+        state = WidgetState(signedIn = false)
+        atHome = false
+        refresh().run(RefreshCause.Periodic)
+        assertTrue(state.signedIn)
+    }
+
+    @Test
+    fun `lo que se confirmo mientras se leia gana a lo leido`() {
+        val old = PersonState("Juan", PersonAccess.Allowed, null, at = 50)
+        val paused = PersonState("Juan", PersonAccess.Paused, null, at = 40)
+        assertEquals(mapOf("j1" to paused), mapOf("j1" to old).keepingNewer(mapOf("j1" to paused), started = 30))
+        assertEquals("de antes de leer: vale lo leído", mapOf("j1" to old), mapOf("j1" to old).keepingNewer(mapOf("j1" to paused), started = 45))
+        assertTrue("quien ya no está no vuelve", emptyMap<String, PersonState>().keepingNewer(mapOf("j1" to paused), started = 30).isEmpty())
+    }
+
+    @Test
     fun `lo que no contesto fuera no se arrastra al volver`() = runTest {
         val before = HomeSummary(online = true, onlineDevices = 3, newDevices = 0, at = 5)
         state = WidgetState(summary = before, failed = true)

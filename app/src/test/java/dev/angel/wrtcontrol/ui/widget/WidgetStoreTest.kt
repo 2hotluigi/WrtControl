@@ -1,5 +1,6 @@
 package dev.angel.wrtcontrol.ui.widget
 
+import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -7,9 +8,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** Con el almacén de verdad: el estado se guarda como JSON y tiene que poder volver a leerse. */
 @RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class) // la de verdad, sin sesión, borraría lo guardado
 class WidgetStoreTest {
 
     @Test

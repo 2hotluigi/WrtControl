@@ -55,7 +55,7 @@ class WidgetRefresh(
                 signed == null -> forget()
                 cause == RefreshCause.Asked || allowed(signed, cause) -> read(signed)
                 // Que no contestara la última vez (quizá en la calle) no dice nada de ahora: queda lo leído, con su hora.
-                else -> update { if (it.summary != null) it.copy(failed = false) else it }
+                else -> update { it.copy(signedIn = true, failed = it.failed && it.summary == null) }
             }
         } finally {
             // También si Android corta el trabajo a medias.
@@ -65,6 +65,7 @@ class WidgetRefresh(
 
     private suspend fun read(signed: Connection.SignedIn) {
         val before = network()
+        val started = now()
         val reading = try {
             withTimeoutOrNull(READ_TIMEOUT) { monitor.readHome(signed.emptyPassword) }
         } catch (e: CancellationException) {
@@ -86,7 +87,7 @@ class WidgetRefresh(
                     WidgetState(
                         summary = reading.overview.summary(at),
                         network = answered ?: it.network,
-                        people = people ?: it.people,
+                        people = people?.keepingNewer(it.people.orEmpty(), started) ?: it.people,
                         changes = it.changes,
                     )
                 }
@@ -100,6 +101,10 @@ class WidgetRefresh(
 
 /** Lo leído del router: lo de Inicio y, si se pudo, lo de Familia. */
 internal class HomeReading(val overview: Overview, val family: ParentalSnapshot?)
+
+/** Lo que se confirmó desde un widget mientras se leía ([started]) es más nuevo que lo leído. */
+internal fun Map<String, PersonState>.keepingNewer(known: Map<String, PersonState>, started: Long) =
+    mapValues { (id, read) -> known[id]?.takeIf { it.at > started } ?: read }
 
 /** Cómo está cada persona, por su identificador. */
 internal fun ParentalSnapshot.people(at: Long): Map<String, PersonState> = profiles.associate { it.id to it.personState(routerNow, at) }

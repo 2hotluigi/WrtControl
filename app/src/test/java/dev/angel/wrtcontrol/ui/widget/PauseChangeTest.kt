@@ -54,12 +54,12 @@ class PauseChangeTest {
     private suspend fun OpenWrtApi.withJuan(pause: Pause? = null) =
         parental.updateProfiles { _, _ -> listOf(Profile("j1", "Juan", listOf("AA:BB:CC:DD:EE:01"), pause)) }
 
-    private fun TestScope.change(api: OpenWrtApi): PauseChange {
+    private fun TestScope.change(api: OpenWrtApi, now: () -> Long = { NOW + 1_000 }): PauseChange {
         val access = object : RouterAccess {
             override suspend fun <T> use(block: suspend (OpenWrtApi) -> T): T = block(api)
         }
         val monitor = RouterMonitor(backgroundScope, access, { raw(it.message.orEmpty()) }, { testScheduler.currentTime })
-        return PauseChange(connection, access, monitor, { change -> state = change(state) }, now = { NOW + 1_000 })
+        return PauseChange(connection, access, monitor, { change -> state = change(state) }, now = now)
     }
 
     private fun applies() = fake.calls.count { it == "uci.confirm" }
@@ -130,6 +130,48 @@ class PauseChangeTest {
 
         assertNull(change(api).run(PauseRequest("j1", 60, NOW - HOUR_MS), repeated = false))
         assertEquals("ni una petición: puede ser otra red", before, fake.calls.size)
+    }
+
+    @Test
+    fun `si para cuando se llega al router ya es tarde no se escribe nada`() = runTest {
+        val api = api()
+        api.withJuan()
+        val before = applies()
+        val times = ArrayDeque(listOf(NOW + 1_000))
+        assertNull(change(api, now = { times.removeFirstOrNull() ?: (NOW + HOUR_MS) }).run(PauseRequest("j1", 60, NOW), repeated = false))
+        assertEquals(before, applies())
+        assertEquals(setOf("j1"), state.changeFailed)
+    }
+
+    @Test
+    fun `lo que tarda en aplicarse no alarga la pausa`() = runTest {
+        val api = api()
+        api.withJuan()
+        val start = testScheduler.currentTime
+        change(api, now = { NOW + testScheduler.currentTime - start }).run(PauseRequest("j1", 60, NOW), repeated = false)
+        val juan = state.people!!.getValue("j1")
+        assertTrue("se apunta cuándo se confirmó", juan.at >= NOW + 1_000)
+        assertEquals((NOW + HOUR_MS).toDouble(), juan.changesAt!!.toDouble(), 999.0)
+    }
+
+    @Test
+    fun `no apunta a nadie como administrador`() = runTest {
+        val api = api()
+        api.withJuan()
+        change(api).run(PauseRequest("j1", 60, NOW), repeated = false)
+        assertTrue(api.parental.load().settings.admins.isEmpty())
+    }
+
+    @Test
+    fun `si se corta antes de saber si hay router no se borra nada`() = runTest {
+        connection.value = Connection.Loading
+        val people = mapOf("j1" to PersonState("Juan", PersonAccess.Allowed, null, NOW))
+        state = state.copy(people = people)
+        val job = launch { change(api()).run(PauseRequest("j1", 60, NOW), repeated = false) }
+        advanceTimeBy(1_000)
+        job.cancelAndJoin()
+        assertTrue(state.signedIn)
+        assertEquals(people, state.people)
     }
 
     @Test

@@ -75,6 +75,12 @@ class PauseWidgetScreenshotTest {
     fun `en pausa`() = capture("widget-pausar-en-pausa", lucia(PersonAccess.Paused, now + HOUR_MS))
 
     @Test
+    fun `lo mas pequeño con dos lineas`() = capture("widget-pausar-minimo", lucia(PersonAccess.Paused, now + HOUR_MS), HomeWidget.SMALL)
+
+    @Test
+    fun `ancho con dos lineas`() = capture("widget-pausar-ancho-extra", lucia(PersonAccess.ExtraTime, now + HOUR_MS), HomeWidget.WIDE)
+
+    @Test
     fun pausando() =
         capture("widget-pausar-pausando", lucia(PersonAccess.Allowed).copy(changes = mapOf("j1" to WidgetChange(pausing = true, at = now))))
 

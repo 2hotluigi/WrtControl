@@ -28,11 +28,21 @@ import dev.angel.wrtcontrol.R
 import dev.angel.wrtcontrol.ui.design.DarkPalette
 import dev.angel.wrtcontrol.ui.design.LightPalette
 import dev.angel.wrtcontrol.ui.design.Palette
+import kotlinx.coroutines.flow.first
 
 /** Vuelve a pintar todos los widgets puestos con lo que hay guardado. */
 suspend fun updateWidgets(context: Context) {
     HomeWidget().updateAll(context)
     PauseWidget().updateAll(context)
+}
+
+/** Se cerró la sesión: no queda nada de la casa a la vista. */
+suspend fun forgetWidgets(context: Context) {
+    val store = WidgetStore(context)
+    val empty = WidgetState(signedIn = false)
+    if (store.state.first() == empty) return
+    store.update { empty }
+    updateWidgets(context)
 }
 
 /** El botón de actualizar. */

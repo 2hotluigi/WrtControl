@@ -11,11 +11,9 @@ import dev.angel.wrtcontrol.WrtApp
 import dev.angel.wrtcontrol.data.Connection
 import dev.angel.wrtcontrol.data.RouterAccess
 import dev.angel.wrtcontrol.data.RouterMonitor
-import dev.angel.wrtcontrol.openwrt.remembered
 import dev.angel.wrtcontrol.parental.ParentalConfig
 import dev.angel.wrtcontrol.parental.Pause
 import dev.angel.wrtcontrol.parental.verifiedFeatures
-import dev.angel.wrtcontrol.ui.parental.phoneAddresses
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
@@ -31,20 +29,19 @@ private val MAX_WAIT = 2.minutes
 /** Lo que se tocó en un widget: pausar a [person] [minutes] minutos, o reanudar si es null. [at]: cuándo. */
 data class PauseRequest(val person: String, val minutes: Long?, val at: Long)
 
-/** La persona ya no está en Familia (o es otro router): no se escribe nada. */
-private class PersonGoneException : Exception("La persona del widget no está en el router")
+/** La persona ya no está en Familia (o es otro router), o se tardó demasiado en llegar a él: no se escribe nada. */
+private class NotPausedException(why: String) : Exception(why)
 
 /**
  * Pausa o reanuda a una persona desde su widget, igual que desde Familia: con `applySafely`, así que
- * si algo falla o Android corta el trabajo a medias, el router lo deshace solo. [phoneIps]: las de
- * este teléfono, para que siga contando como uno de los que administran.
+ * si algo falla o Android corta el trabajo a medias, el router lo deshace solo. No apunta este
+ * teléfono entre los que administran: fuera de casa, su IP puede ser la de otro aparato de la casa.
  */
 class PauseChange(
     private val connection: StateFlow<Connection>,
     private val router: RouterAccess,
     private val monitor: RouterMonitor,
     private val update: suspend ((WidgetState) -> WidgetState) -> Unit,
-    private val phoneIps: () -> Set<String> = { emptySet() },
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     /** Hace lo pedido y devuelve la configuración que quedó, o null si no se pudo. [repeated]: Android ya lo había empezado. */
@@ -52,18 +49,17 @@ class PauseChange(
         var done: ParentalConfig? = null
         try {
             val signed = connection.first { it != Connection.Loading } is Connection.SignedIn
-            val inTime = !repeated && now() - request.at in 0..MAX_WAIT.inWholeMilliseconds
-            if (signed && inTime) {
+            if (signed && !repeated && request.inTime()) {
                 done = apply(request)
                 // No se sabe cómo quedó: se mira. Solo ahora que se acaba de tocar, no si Android lo repite más tarde.
                 if (done == null) reread()
             }
         } finally {
             withContext(NonCancellable) {
-                val signed = connection.value is Connection.SignedIn
+                val signedOut = connection.value is Connection.SignedOut
                 update {
                     when {
-                        !signed -> WidgetState(signedIn = false)
+                        signedOut -> WidgetState(signedIn = false)
                         done != null -> it.copy(changes = it.changes - request.person, changeFailed = it.changeFailed - request.person)
                         else -> it.copy(changes = it.changes - request.person, changeFailed = it.changeFailed + request.person)
                     }
@@ -73,6 +69,8 @@ class PauseChange(
         return done
     }
 
+    private fun PauseRequest.inTime() = now() - at in 0..MAX_WAIT.inWholeMilliseconds
+
     private suspend fun reread() {
         val family = withTimeoutOrNull(READ_TIMEOUT) { monitor.parental.orNull() } ?: return
         val people = family.people(now())
@@ -80,13 +78,14 @@ class PauseChange(
     }
 
     private suspend fun apply(request: PauseRequest): ParentalConfig? = try {
-        val ips = phoneIps()
-        val phone = monitor.devices.orNull().orEmpty().filter { d -> !d.remembered && d.ipv4.any { it in ips } }.map { it.mac }.toSet()
-        var clock: LocalDateTime? = null
+        // La hora del router y, a la vez, la del teléfono: aplicar el cambio tarda.
+        var clock: Pair<LocalDateTime, Long>? = null
         val config = router.use { api ->
-            api.parental.updateProfiles(phone) { profiles, routerNow ->
-                if (profiles.none { it.id == request.person }) throw PersonGoneException()
-                clock = routerNow
+            api.parental.updateProfiles { profiles, routerNow ->
+                if (profiles.none { it.id == request.person }) throw NotPausedException("La persona del widget no está en el router")
+                // Otra vez: puede haber esperado a que acabara otro cambio.
+                if (!request.inTime()) throw NotPausedException("Se tardó demasiado en llegar al router")
+                clock = routerNow to now()
                 val pause = request.minutes?.let { Pause.Until(routerNow.plusMinutes(it).withNano(0)) }
                 profiles.map { if (it.id == request.person) it.copy(pause = pause) else it }
             }
@@ -95,7 +94,8 @@ class PauseChange(
         val person = config.profiles.firstOrNull { it.id == request.person }
         val time = clock
         if (person != null && time != null) {
-            update { it.copy(failed = false, people = it.people.orEmpty() + (person.id to person.personState(time, now()))) }
+            val shown = person.personState(time.first, time.second).copy(at = now())
+            update { it.copy(failed = false, people = it.people.orEmpty() + (person.id to shown)) }
         }
         config
     } catch (e: CancellationException) {
@@ -117,8 +117,11 @@ class PauseWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val person = inputData.getString(PERSON) ?: return Result.success()
         val request = PauseRequest(person, inputData.getLong(MINUTES, 0).takeIf { it > 0 }, inputData.getLong(ASKED_AT, 0))
         try {
-            val change = PauseChange(repository.state, repository, repository.monitor, store::update, { phoneAddresses(app) })
-            val config = change.run(request, repeated = runAttemptCount > 0)
+            val change = PauseChange(repository.state, repository, repository.monitor, store::update)
+            val repeated = runAttemptCount > 0
+            val config = change.run(request, repeated)
+            // Quizá llegó a cambiarse antes de que Android lo cortara: se mira, si se puede sin que lo pida nadie.
+            if (repeated) WidgetWorker.refresh(app, RefreshCause.Periodic)
             config?.verifiedFeatures()?.forEach { repository.markVerified(it) }
         } finally {
             withContext(NonCancellable) { updateWidgets(app) }
