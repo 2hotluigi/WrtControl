@@ -792,7 +792,8 @@ marcha guiada. Cada uno se apoya en los anteriores.
   - ~~*Widget "Estado de casa".*~~ Hecho: internet, aparatos en línea, los que esperan aprobación y
     la hora de los datos. Se refresca cada media hora en el Wi-Fi de casa; fuera, solo al tocar
     Actualizar (no levanta el acceso remoto por su cuenta). Probado con pruebas unitarias del
-    refresco contra un router de pega y capturas de sus RemoteViews; falta verlo en un teléfono.
+    refresco contra un router de pega, capturas de sus RemoteViews y, con la 0.11.0 publicada, en el
+    emulador (se refresca solo a los 30 minutos) y en un teléfono.
   - Pausar internet y compartir el Wi-Fi de invitados.
 - Laboratorio de hardware: un MT7621 de 128 MB, un Filogic (OpenWrt One, AX3000T o GL.iNet) y un
   x86, para probar instalación de paquetes, memoria y rendimiento. Ya hay un GL-MT6000 (Filogic,
