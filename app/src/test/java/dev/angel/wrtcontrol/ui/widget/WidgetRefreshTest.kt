@@ -124,6 +124,17 @@ class WidgetRefreshTest {
     }
 
     @Test
+    fun `leer no pierde a las personas ni lo que se esta cambiando`() = runTest {
+        val people = mapOf("j1" to PersonState("Juan", PersonAccess.Allowed, null, at = 5))
+        val changes = mapOf("j1" to WidgetChange(pausing = true, at = 900))
+        state = WidgetState(people = people, changes = changes, changeFailed = setOf("j2"))
+        refresh().run(RefreshCause.Asked) // el router de esta prueba no deja leer Familia
+        assertEquals(people, state.people)
+        assertEquals(changes, state.changes)
+        assertTrue("el aviso de que no se pudo dura hasta volver a mirar", state.changeFailed.isEmpty())
+    }
+
+    @Test
     fun `lo que no contesto fuera no se arrastra al volver`() = runTest {
         val before = HomeSummary(online = true, onlineDevices = 3, newDevices = 0, at = 5)
         state = WidgetState(summary = before, failed = true)

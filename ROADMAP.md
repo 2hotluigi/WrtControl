@@ -794,7 +794,11 @@ marcha guiada. Cada uno se apoya en los anteriores.
     Actualizar (no levanta el acceso remoto por su cuenta). Probado con pruebas unitarias del
     refresco contra un router de pega, capturas de sus RemoteViews y, con la 0.11.0 publicada, en el
     emulador (se refresca solo a los 30 minutos) y en un teléfono.
-  - Pausar internet y compartir el Wi-Fi de invitados.
+  - ~~*Widget "Pausar internet".*~~ Hecho: uno por persona, que se elige al ponerlo; pausa o reanuda
+    con `applySafely`, como Familia. No cambia nada con el teléfono bloqueado ni si la app pide la
+    huella (la abre), y un toque que no se pudo atender en 2 minutos se descarta. Probado con pruebas
+    unitarias contra el router simulado y capturas; falta verlo en un teléfono.
+  - Compartir el Wi-Fi de invitados.
 - Laboratorio de hardware: un MT7621 de 128 MB, un Filogic (OpenWrt One, AX3000T o GL.iNet) y un
   x86, para probar instalación de paquetes, memoria y rendimiento. Ya hay un GL-MT6000 (Filogic,
   25.12.6) en uso en una casa, al que se llega por un túnel de desarrollo: las pruebas de VM valen
