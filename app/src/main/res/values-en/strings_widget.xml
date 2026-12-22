@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Home status</string>
+    <string name="widget_description">Whether the internet is up, how many devices are online and if any is waiting for your approval</string>
+    <string name="widget_preview_devices">12 online</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_refreshing">Refreshing…</string>
+    <string name="widget_loading">Reading the router…</string>
+    <string name="widget_signed_out">Open the app to connect to your router</string>
+    <string name="widget_unreachable">Can\'t reach the router. Tap to open the app.</string>
+    <string name="widget_updated">Updated: %1$s</string>
+    <string name="widget_stale">Data from: %1$s</string>
+    <string name="widget_no_answer">No answer</string>
+    <plurals name="widget_online">
+        <item quantity="one">%1$d online</item>
+        <item quantity="other">%1$d online</item>
+    </plurals>
+    <plurals name="widget_waiting">
+        <item quantity="one">%1$d to approve</item>
+        <item quantity="other">%1$d to approve</item>
+    </plurals>
+</resources>

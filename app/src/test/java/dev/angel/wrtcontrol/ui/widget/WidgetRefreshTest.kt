@@ -1,0 +1,127 @@
+package dev.angel.wrtcontrol.ui.widget
+
+import dev.angel.wrtcontrol.data.Connection
+import dev.angel.wrtcontrol.data.RouterAccess
+import dev.angel.wrtcontrol.data.RouterMonitor
+import dev.angel.wrtcontrol.openwrt.OpenWrtApi
+import dev.angel.wrtcontrol.raw
+import dev.angel.wrtcontrol.ubus.Credentials
+import dev.angel.wrtcontrol.ubus.FakeRouter
+import dev.angel.wrtcontrol.ubus.Reply
+import dev.angel.wrtcontrol.ubus.ok
+import dev.angel.wrtcontrol.ubus.status
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class WidgetRefreshTest {
+
+    private var routerDown = false
+
+    private val router = FakeRouter { call ->
+        when {
+            routerDown -> Reply.NetworkError
+            call.name == "session.login" -> ok("""{"ubus_rpc_session":"s1","timeout":300,"expires":300}""")
+            call.name == "network.interface.dump" -> ok(
+                """{"interface":[{"interface":"wan","up":true,"device":"eth1","route":[{"target":"0.0.0.0","mask":0}]}]}""",
+            )
+            // Lo demás (equipos, perfiles, cable) no lo deja leer: el widget enseña lo que hay.
+            else -> status(4)
+        }
+    }
+
+    private val signedIn = Connection.SignedIn("192.168.1.1", "root")
+    private val connection = MutableStateFlow<Connection>(signedIn)
+    private var state = WidgetState(refreshing = true)
+    private var atHome = true
+    private var time = 1_000L
+
+    private fun TestScope.refresh(): WidgetRefresh {
+        val api = OpenWrtApi(router.client(Credentials("root", "x"), io = StandardTestDispatcher(testScheduler)))
+        val access = object : RouterAccess {
+            override suspend fun <T> use(block: suspend (OpenWrtApi) -> T): T = block(api)
+        }
+        val monitor = RouterMonitor(backgroundScope, access, { raw(it.message.orEmpty()) }, { testScheduler.currentTime })
+        return WidgetRefresh(connection, monitor, { atHome }, { change -> state = change(state) }, { time })
+    }
+
+    private fun asked() = synchronized(router.calls) { router.calls.size }
+
+    @Test
+    fun `en casa lee y apunta de cuando es`() = runTest {
+        refresh().run(asked = false)
+        assertEquals(HomeSummary(online = true, onlineDevices = null, newDevices = 0, at = 1_000), state.summary)
+        assertFalse(state.failed)
+        assertFalse(state.refreshing)
+    }
+
+    @Test
+    fun `fuera de casa no llama al router por su cuenta, pero si cuando se lo piden`() = runTest {
+        atHome = false
+        val before = HomeSummary(online = true, onlineDevices = 3, newDevices = 1, at = 5)
+        state = WidgetState(summary = before)
+        val refresh = refresh()
+
+        refresh.run(asked = false)
+        assertEquals("ni una petición: levantaría el acceso remoto", 0, asked())
+        assertEquals("se queda lo último, con su hora", before, state.summary)
+        assertFalse("no se ha intentado: no es un fallo", state.failed)
+
+        refresh.run(asked = true)
+        assertEquals(1_000L, state.summary?.at)
+    }
+
+    @Test
+    fun `si no se llega al router se conserva lo ultimo y se dice`() = runTest {
+        val before = HomeSummary(online = true, onlineDevices = 3, newDevices = 0, at = 5)
+        state = WidgetState(summary = before, refreshing = true)
+        routerDown = true
+        refresh().run(asked = true)
+        assertEquals(before, state.summary)
+        assertTrue(state.failed)
+        assertFalse(state.refreshing)
+        assertFalse("no se pinta de verde", state.current(6))
+    }
+
+    @Test
+    fun `sin sesion no queda nada de la casa a la vista`() = runTest {
+        state = WidgetState(summary = HomeSummary(true, 3, 0, 5))
+        connection.value = Connection.SignedOut()
+        refresh().run(asked = true)
+        assertNull(state.summary)
+        assertFalse(state.signedIn)
+        assertEquals(0, asked())
+    }
+
+    @Test
+    fun `espera a que la app sepa si hay router guardado`() = runTest {
+        connection.value = Connection.Loading
+        val refresh = refresh()
+        val job = launch { refresh.run(asked = false) }
+        runCurrent()
+        assertTrue(job.isActive)
+        connection.value = signedIn
+        job.join()
+        assertEquals(1_000L, state.summary?.at)
+    }
+
+    @Test
+    fun `lo de hace mas de una hora ya no es de ahora`() {
+        val hour = 3_600_000L
+        val read = WidgetState(summary = HomeSummary(true, 3, 0, at = hour))
+        assertTrue(read.current(hour * 2))
+        assertFalse(read.current(hour * 2 + 1))
+        assertFalse("el reloj del teléfono se atrasó", read.current(hour - 1))
+        assertFalse(WidgetState().current(hour))
+    }
+}

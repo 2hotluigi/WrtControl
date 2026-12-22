@@ -15,6 +15,7 @@ import dev.angel.wrtcontrol.ui.AppRoot
 import dev.angel.wrtcontrol.ui.LocalNetworkGate
 import dev.angel.wrtcontrol.ui.WrtTheme
 import dev.angel.wrtcontrol.ui.design.LocalPalette
+import dev.angel.wrtcontrol.ui.widget.WidgetWorker
 
 /** FragmentActivity: la pide BiometricPrompt para el bloqueo con huella o PIN. */
 class MainActivity : FragmentActivity() {
@@ -36,6 +37,11 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) WidgetWorker.refreshIfPlaced(applicationContext)
     }
 
     override fun onNewIntent(intent: Intent) {

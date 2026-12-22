@@ -788,7 +788,12 @@ marcha guiada. Cada uno se apoya en los anteriores.
 
 - iOS: separar `ubus`, `openwrt` y `parental` en módulos Kotlin puros, listos para Kotlin
   Multiplatform.
-- Widgets y accesos directos (pausar internet, compartir el Wi-Fi de invitados).
+- Widgets y accesos directos:
+  - ~~*Widget "Estado de casa".*~~ Hecho: internet, aparatos en línea, los que esperan aprobación y
+    la hora de los datos. Se refresca cada media hora en el Wi-Fi de casa; fuera, solo al tocar
+    Actualizar (no levanta el acceso remoto por su cuenta). Probado con pruebas unitarias del
+    refresco contra un router de pega y capturas de sus RemoteViews; falta verlo en un teléfono.
+  - Pausar internet y compartir el Wi-Fi de invitados.
 - Laboratorio de hardware: un MT7621 de 128 MB, un Filogic (OpenWrt One, AX3000T o GL.iNet) y un
   x86, para probar instalación de paquetes, memoria y rendimiento. Ya hay un GL-MT6000 (Filogic,
   25.12.6) en uso en una casa, al que se llega por un túnel de desarrollo: las pruebas de VM valen
