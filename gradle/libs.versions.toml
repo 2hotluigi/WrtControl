@@ -20,9 +20,10 @@ detekt = "2.0.0-alpha.8"
 kover = "0.9.11"
 roborazzi = "1.82.0"
 robolectric = "4.18.1"
-# Librerías que AGP, Kover y lint traen al build con versiones vulnerables (alertas de Dependabot).
-# Solo se usan al compilar y ninguna va en el APK. Se fuerzan hacia arriba en build.gradle.kts y
-# app/build.gradle.kts; quitarlas cuando el plugin que las trae ya pida una versión igual o mayor.
+# Librerías que AGP, Kover, lint y detekt traen al build con versiones vulnerables (alertas de
+# Dependabot). Solo se usan al compilar y ninguna va en el APK. Se fuerzan hacia arriba en
+# build.gradle.kts y app/build.gradle.kts; quitarlas cuando el plugin que las trae ya pida una
+# versión igual o mayor.
 buildGuava = "33.8.0-jre"
 buildFreemarker = "2.3.35"
 buildBouncycastle = "1.87"
@@ -30,6 +31,9 @@ buildJose4j = "0.9.7"
 buildJdom2 = "2.0.6.1"
 buildCommonsLang3 = "3.22.0"
 buildHttpclient = "4.5.14"
+buildOpentelemetry = "1.69.1"
+# org.lz4 ya no se mantiene y no tendrá arreglo; at.yawk.lz4 lo continúa con las mismas clases.
+buildLz4 = "1.16.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -67,9 +71,12 @@ build-jose4j = { group = "org.bitbucket.b_c", name = "jose4j", version.ref = "bu
 build-jdom2 = { group = "org.jdom", name = "jdom2", version.ref = "buildJdom2" }
 build-commons-lang3 = { group = "org.apache.commons", name = "commons-lang3", version.ref = "buildCommonsLang3" }
 build-httpclient = { group = "org.apache.httpcomponents", name = "httpclient", version.ref = "buildHttpclient" }
+build-opentelemetry = { group = "io.opentelemetry", name = "opentelemetry-api", version.ref = "buildOpentelemetry" }
+build-lz4 = { group = "at.yawk.lz4", name = "lz4-java", version.ref = "buildLz4" }
 
 [bundles]
 build-seguras = ["build-guava", "build-freemarker", "build-bcprov", "build-bcpkix", "build-bcutil", "build-jose4j", "build-jdom2", "build-commons-lang3", "build-httpclient"]
+build-detekt = ["build-guava", "build-opentelemetry"]
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
