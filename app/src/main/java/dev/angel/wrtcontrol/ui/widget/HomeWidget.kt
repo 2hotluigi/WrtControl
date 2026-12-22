@@ -78,7 +78,7 @@ class HomeWidgetReceiver : GlanceAppWidgetReceiver() {
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
         WidgetWorker.schedule(context)
-        WidgetWorker.refresh(context, asked = true)
+        WidgetWorker.refresh(context, RefreshCause.Asked)
     }
 
     /** Se quitó el último: no se vuelve a leer del router. */
@@ -93,7 +93,7 @@ class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         WidgetStore(context).update { it.copy(refreshing = true) }
         HomeWidget().updateAll(context)
-        WidgetWorker.refresh(context, asked = true)
+        WidgetWorker.refresh(context, RefreshCause.Asked)
     }
 }
 

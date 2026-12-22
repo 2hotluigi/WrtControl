@@ -5,11 +5,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import androidx.glance.appwidget.updateAll
-import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -21,7 +19,12 @@ import dev.angel.wrtcontrol.data.Connection
 import dev.angel.wrtcontrol.data.Link
 import dev.angel.wrtcontrol.data.RouterAddress
 import dev.angel.wrtcontrol.ui.parental.onWifiBehind
+import dev.angel.wrtcontrol.ui.parental.wifiNetwork
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.minutes
 
 /** Lee del router y vuelve a pintar el widget. */
 class WidgetWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -29,30 +32,51 @@ class WidgetWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     override suspend fun doWork(): Result {
         val app = applicationContext as WrtApp
         val repository = app.repository
+        val store = WidgetStore(app)
         WidgetRefresh(
             connection = repository.state,
             monitor = repository.monitor,
-            reachable = { signed -> repository.transport?.link?.value == Link.Tunnel || atHome(signed) },
-            update = WidgetStore(app)::update,
-        ).run(asked = inputData.getBoolean(ASKED, false))
+            allowed = { signed, cause -> allowed(signed, cause, store.state.first().network) },
+            update = store::update,
+            network = { if (repository.transport?.link?.value == Link.Direct) wifiNetwork(app) else null },
+        ).run(RefreshCause.entries.firstOrNull { it.name == inputData.getString(CAUSE) } ?: RefreshCause.Periodic)
         // También sin haber leído: lo que era de ahora puede haberse quedado viejo.
         HomeWidget().updateAll(app)
         return Result.success()
     }
 
-    private fun atHome(signed: Connection.SignedIn): Boolean =
-        onWifiBehind(applicationContext, RouterAddress.endpoint(signed.address).host)
+    /**
+     * Que la puerta de enlace tenga la IP del router no basta sin nadie delante: en otra casa puede
+     * ser la misma. Hace falta seguir en la red en la que ya contestó o que salude por WireGuard.
+     */
+    private suspend fun allowed(signed: Connection.SignedIn, cause: RefreshCause, known: String?): Boolean {
+        val repository = (applicationContext as WrtApp).repository
+        val transport = repository.transport
+        // Se pudo abrir sin pasar del bloqueo, o Android repetir el trabajo mucho después.
+        val justUsed = cause == RefreshCause.LeftApp && repository.monitor.interfaces.answeredWithin(JUST_USED)
+        val endpoint = RouterAddress.endpoint(signed.address)
+        val atHome = onWifiBehind(applicationContext, endpoint.host)
+        return when {
+            known != null && known == wifiNetwork(applicationContext) -> true
+            justUsed -> atHome || transport?.link?.value == Link.Tunnel
+            else -> atHome && transport != null && withContext(Dispatchers.IO) { transport.greetsAtHome(endpoint.host, endpoint.port) }
+        }
+    }
 
     companion object {
-        private const val ASKED = "asked"
+        private const val CAUSE = "cause"
         private const val EVERY = "widget-periodic"
         private const val ONCE = "widget-once"
         private const val EVERY_MINUTES = 30L
+        private val JUST_USED = 1.minutes
 
-        /** Cada media hora mientras haya algún widget puesto. */
+        /**
+         * Cada media hora mientras haya algún widget puesto. Sin pedir red: para Android, un Wi-Fi sin
+         * internet no lo es, y entonces hay que decir que se cayó o, si el teléfono se pasó a los datos
+         * móviles y no se llega al router, dejar de pintarlo de verde cuando lo leído sea viejo.
+         */
         fun schedule(context: Context) {
-            val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-            val request = PeriodicWorkRequestBuilder<WidgetWorker>(EVERY_MINUTES, TimeUnit.MINUTES).setConstraints(online).build()
+            val request = PeriodicWorkRequestBuilder<WidgetWorker>(EVERY_MINUTES, TimeUnit.MINUTES).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(EVERY, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
 
@@ -60,9 +84,10 @@ class WidgetWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             WorkManager.getInstance(context).cancelUniqueWork(EVERY)
         }
 
-        /** Ahora. [asked]: lo pidió el usuario, así que se lee aunque haya que levantar el acceso remoto. */
-        fun refresh(context: Context, asked: Boolean) {
-            val request = OneTimeWorkRequestBuilder<WidgetWorker>().setInputData(workDataOf(ASKED to asked))
+        /** Ahora. */
+        fun refresh(context: Context, cause: RefreshCause) {
+            val asked = cause == RefreshCause.Asked
+            val request = OneTimeWorkRequestBuilder<WidgetWorker>().setInputData(workDataOf(CAUSE to cause.name))
             // Antes de Android 12, lo urgente necesita una notificación: ahí va como un trabajo normal.
             if (asked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
@@ -75,7 +100,10 @@ class WidgetWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         fun refreshIfPlaced(context: Context) {
             val placed = AppWidgetManager.getInstance(context)
                 ?.getAppWidgetIds(ComponentName(context, HomeWidgetReceiver::class.java))
-            if (placed != null && placed.isNotEmpty()) refresh(context, asked = false)
+            if (placed == null || placed.isEmpty()) return
+            // Si se borraron los datos de la app con el widget puesto, se había perdido.
+            schedule(context)
+            refresh(context, RefreshCause.LeftApp)
         }
     }
 }

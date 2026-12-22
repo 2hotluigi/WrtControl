@@ -106,7 +106,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        openwrt: ['22.03.7', '23.05.6', '24.10.8', '25.12.6', SNAPSHOT]
+        openwrt: ['22.03.7', '23.05.6', '24.10.8', '25.12.7', SNAPSHOT]
     steps:
       - uses: actions/checkout@v7
 

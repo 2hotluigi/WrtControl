@@ -6,6 +6,10 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+## [0.11.0]
+
+Un widget para ver el estado de casa sin abrir la app.
+
 ### Añadido
 - Widget "Estado de casa" para la pantalla de inicio: si hay internet, cuántos aparatos hay en línea,
   si alguno espera que lo apruebes y de qué hora son los datos. Solo mira: no cambia nada.
@@ -14,8 +18,13 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 - El acceso remoto, con las últimas correcciones de seguridad de Go.
 
 ### Corregido
+- "Funciones del router" no se abría ("respondió con algo que la app no entiende") en algunos routers
+  sin los paquetes de UPnP, WireGuard o DNS dinámico, como los recién instalados con 25.12.7.
 - "Compartir informe" tapa también el identificador de UPnP del router y las direcciones que el
   proveedor manda por DHCPv6 en hexadecimal.
+- "Compartir informe" tapa también el nombre de los aparatos con puertos abiertos por UPnP, los
+  dominios propios apuntados en el DNS del router, las notas del sistema y claves menos comunes
+  (túnel 6in4, PIN de la SIM, Wi-Fi de empresa).
 
 ## [0.10.0]
 
