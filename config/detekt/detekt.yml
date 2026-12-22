@@ -56,3 +56,6 @@ ktlint:
     active: false
   BlankLineBetweenWhenConditions:
     active: false
+  # Desde ktlint 2.0 obliga a partir `{ a(); b() }` en varias líneas; aquí se escribe en una si cabe.
+  NoSemicolons:
+    active: false
