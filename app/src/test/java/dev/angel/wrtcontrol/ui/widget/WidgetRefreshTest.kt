@@ -124,6 +124,32 @@ class WidgetRefreshTest {
     }
 
     @Test
+    fun `lo que no contesto fuera no se arrastra al volver`() = runTest {
+        val before = HomeSummary(online = true, onlineDevices = 3, newDevices = 0, at = 5)
+        state = WidgetState(summary = before, failed = true)
+        atHome = false
+        refresh().run(RefreshCause.Periodic)
+        assertFalse(state.failed)
+        assertEquals("con su hora de antes", before, state.summary)
+
+        // Sin nada leído, que no se llegó es lo único que hay que decir.
+        state = WidgetState(failed = true)
+        refresh().run(RefreshCause.Periodic)
+        assertTrue(state.failed)
+    }
+
+    @Test
+    fun `lo leido hace un momento en otra red no hace conocida a esta`() = runTest {
+        val refresh = refresh()
+        refresh.run(RefreshCause.Asked)
+        network = "1:101"
+        routerDown = true
+        refresh.run(RefreshCause.Asked)
+        assertEquals("1:100", state.network)
+        assertTrue(state.failed)
+    }
+
+    @Test
     fun `sin sesion no queda nada de la casa a la vista`() = runTest {
         state = WidgetState(summary = HomeSummary(true, 3, 0, 5))
         connection.value = Connection.SignedOut()

@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.minutes
 
 /** Lee del router y vuelve a pintar el widget. */
 class WidgetWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -49,12 +50,15 @@ class WidgetWorker(context: Context, params: WorkerParameters) : CoroutineWorker
      * ser la misma. Hace falta seguir en la red en la que ya contestó o que salude por WireGuard.
      */
     private suspend fun allowed(signed: Connection.SignedIn, cause: RefreshCause, known: String?): Boolean {
-        val transport = (applicationContext as WrtApp).repository.transport
+        val repository = (applicationContext as WrtApp).repository
+        val transport = repository.transport
+        // Se pudo abrir sin pasar del bloqueo, o Android repetir el trabajo mucho después.
+        val justUsed = cause == RefreshCause.LeftApp && repository.monitor.interfaces.answeredWithin(JUST_USED)
         val endpoint = RouterAddress.endpoint(signed.address)
         val atHome = onWifiBehind(applicationContext, endpoint.host)
         return when {
             known != null && known == wifiNetwork(applicationContext) -> true
-            cause == RefreshCause.LeftApp -> atHome || transport?.link?.value == Link.Tunnel
+            justUsed -> atHome || transport?.link?.value == Link.Tunnel
             else -> atHome && transport != null && withContext(Dispatchers.IO) { transport.greetsAtHome(endpoint.host, endpoint.port) }
         }
     }
@@ -64,10 +68,12 @@ class WidgetWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         private const val EVERY = "widget-periodic"
         private const val ONCE = "widget-once"
         private const val EVERY_MINUTES = 30L
+        private val JUST_USED = 1.minutes
 
         /**
          * Cada media hora mientras haya algún widget puesto. Sin pedir red: para Android, un Wi-Fi sin
-         * internet no lo es, y justo entonces hay que decir que se cayó (o dejar de pintarlo de verde).
+         * internet no lo es, y entonces hay que decir que se cayó o, si el teléfono se pasó a los datos
+         * móviles y no se llega al router, dejar de pintarlo de verde cuando lo leído sea viejo.
          */
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<WidgetWorker>(EVERY_MINUTES, TimeUnit.MINUTES).build()

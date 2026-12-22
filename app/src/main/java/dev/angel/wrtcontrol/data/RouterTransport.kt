@@ -126,6 +126,9 @@ class RouterTransport(
     @Volatile
     private var failure: TunnelUnavailableException? = null
 
+    /** Solo se pregunta si el router está en casa ([greetsAtHome]); se cambia con [startLock]. */
+    private var asking = false
+
     /** Peticiones en marcha: no se quita el túnel debajo de ellas. */
     private val inFlight = AtomicInteger()
 
@@ -255,22 +258,28 @@ class RouterTransport(
         checkAlive()
         val cfg = config
         when {
-            tunnel != null -> true
+            tunnel != null -> {
+                lastUse = now() // que no se quite por inactivo justo antes de usarlo
+                true
+            }
             cfg == null || !wantsTunnel(cfg) || !isIpLiteral(routerHost.trim('[', ']')) -> false
             else -> try {
+                asking = true
                 startTunnel(cfg.copy(endpoints = emptyList(), hostname = null), routerHost, routerPort)
                 true
             } catch (_: TunnelUnavailableException) {
-                failedAt = 0L
-                failure = null
                 false
+            } finally {
+                asking = false
             }
         }
     }
 
     private fun fail(e: TunnelUnavailableException): Nothing {
-        failedAt = now()
-        failure = e
+        if (!asking) {
+            failedAt = now()
+            failure = e
+        }
         throw e
     }
 

@@ -53,6 +53,8 @@ class WidgetRefresh(
             when {
                 signed == null -> forget()
                 cause == RefreshCause.Asked || allowed(signed, cause) -> read(signed)
+                // Que no contestara la última vez (quizá en la calle) no dice nada de ahora: queda lo leído, con su hora.
+                else -> update { if (it.summary != null) it.copy(failed = false) else it }
             }
         } finally {
             // También si Android corta el trabajo a medias.
@@ -87,7 +89,8 @@ class WidgetRefresh(
 
 /** Lo mismo que lee Inicio. Las redes hacen falta; sin lo demás, se enseña lo que haya. */
 internal suspend fun RouterMonitor.readOverview(emptyPassword: Boolean): Overview = coroutineScope {
-    val networks = async { interfaces.fresh(REUSE) }
+    // Sin aprovechar nada: también dice que el router contesta en la red de ahora (ver WidgetRefresh).
+    val networks = async { interfaces.fresh() }
     val equipment = async { devices.orNull() }
     val family = async { parental.orNull() }
     val cable = async { wanLink.orNull() }
