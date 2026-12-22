@@ -797,7 +797,9 @@ marcha guiada. Cada uno se apoya en los anteriores.
   - ~~*Widget "Pausar internet".*~~ Hecho: uno por persona, que se elige al ponerlo; pausa o reanuda
     con `applySafely`, como Familia. No cambia nada con el teléfono bloqueado ni si la app pide la
     huella (la abre), y un toque que no se pudo atender en 2 minutos se descarta. Probado con pruebas
-    unitarias contra el router simulado y capturas; falta verlo en un teléfono.
+    unitarias contra el router simulado, capturas y la versión optimizada en el emulador contra un
+    OpenWrt 25.12 de QEMU (pausar, reanudar, sin red, con la app cerrada y al salir de la sesión);
+    falta verlo en un teléfono.
   - Compartir el Wi-Fi de invitados.
 - Laboratorio de hardware: un MT7621 de 128 MB, un Filogic (OpenWrt One, AX3000T o GL.iNet) y un
   x86, para probar instalación de paquetes, memoria y rendimiento. Ya hay un GL-MT6000 (Filogic,
