@@ -32,22 +32,39 @@ private val SECRET_KEYS = setOf(
     "uuid",
     // Las opciones de DHCPv6 tal como llegan, en hexadecimal: direcciones del proveedor, a veces con la MAC de su equipo.
     "passthru",
+    // La clave de un túnel 6in4, el PIN de la SIM y las del Wi-Fi antiguo (WEP) y el de empresa (802.11r).
+    "updatekey", "pincode", "key1", "key2", "key3", "key4", "r0kh", "r1kh",
 )
 
 /** Terminaciones de opciones con secretos (`ssh_key`, `admin_password`, `dhcp_default_duid`…). */
-private val SECRET_SUFFIXES = listOf("_key", "password", "duid")
+private val SECRET_SUFFIXES = listOf("_key", "password", "duid", "_secret", "_pwd", "_passwd", "_pin")
 
 /** Opciones y claves de JSON con nombres que pone la gente. */
 private val NAME_KEYS = setOf(
     "hostname", "ssid", "mesh_id", "descr", "domain", "lookup_host", "param_opt", "comment",
     LABEL_OPTION, "label", "endpoint_host", "dns_name", "fqdn",
+    // El aparato de cada puerto abierto por UPnP, y con quién entra el router en un Wi-Fi de empresa.
+    "host_hint", "identity", "anonymous_identity", "multi_ap_backhaul_ssid",
 )
 
 /**
  * En UCI, además: `description` la escribe la gente (el nombre de un teléfono en WireGuard). En
  * las respuestas de ubus es otra cosa (la versión del firmware en `system board`).
  */
-private val UCI_NAME_KEYS = setOf("description")
+private val UCI_NAME_KEYS = setOf("description", "notes")
+
+/** Opciones que llevan un dominio según el tipo de sección (en otras, `target` o `server` son otra cosa). */
+private val DOMAIN_OPTIONS = mapOf(
+    "cname" to setOf("cname", "target"),
+    "srvhost" to setOf("srv", "target"),
+    "mxhost" to setOf("relay"),
+    // El servidor de una VPN (L2TP, PPTP, OpenConnect…).
+    "interface" to setOf("server"),
+    "dnsmasq" to setOf("address", "server", "rebind_domain", "ipset", "nftset"),
+)
+
+/** Un dominio con punto; `lan` y otras zonas de una sola palabra dicen cómo es la red, no de quién. */
+private val DOTTED_DOMAIN = Regex("^[^/\\s]*[^/\\s.\\d][^/\\s]*\\.[^/\\s]+$")
 
 /** URL que no dicen nada de nadie (las descargas de OpenWrt). */
 private val STOCK_URL = Regex("^https?://([a-z0-9-]+\\.)*openwrt\\.org(/.*)?$")
@@ -59,7 +76,7 @@ private val NAMED_TYPES = setOf("host", "domain", "hostrecord", "cname", "wrtcon
 private val RULE_TYPES = setOf("rule", "redirect", "nat")
 
 /** Tipos de sección de UCI que la gente suele llamar como el aparato ("tele_salon"). */
-private val NAMED_SECTION_TYPES = setOf("host", "domain")
+private val NAMED_SECTION_TYPES = setOf("host", "domain", "service")
 
 /** Nombres de sección que no son de nadie: anónimas, de la app o `host_<mac>` (la MAC ya se cambia). */
 private val NEUTRAL_SECTION = Regex("^(cfg[0-9a-f]+|wrtc.*|host_[0-9A-Fa-f]{12})$")
@@ -108,6 +125,10 @@ class ReportAnonymizer {
         option.startsWith(".") -> value
         option == "name" && type in NAMED_TYPES -> mapStrings(value) { ruleOrName(type, it) }
         option.lowercase() in UCI_NAME_KEYS -> mapStrings(value, ::name)
+        // En dnsmasq van entre barras: `/nas.example/192.168.1.10`.
+        option in DOMAIN_OPTIONS[type].orEmpty() -> mapStrings(value) { text ->
+            text.split("/").joinToString("/") { if (isDomain(it)) name(it) else text(it) }
+        }
         else -> keyed(option, value, personalNames = false)
     }
 
@@ -176,6 +197,8 @@ class ReportAnonymizer {
     fun leaks(text: String): List<String> = macLeaks(text) + ipv4Leaks(text) + ipv6Leaks(text) + keyLeaks(text) +
         forbidden.filter { it.length >= MIN_SECRET && it in text }.map { "secreto ${it.take(SECRET_HINT)}…" }
 }
+
+private fun isDomain(value: String): Boolean = DOTTED_DOMAIN.matches(value) && !IPV4.containsMatchIn(value)
 
 private fun macLeaks(text: String): List<String> =
     MAC.findAll(text).map { it.value.uppercase() }.filter { !it.startsWith(MAC_PSEUDONYM) }.map { "MAC $it" }.toList()
