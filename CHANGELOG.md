@@ -6,6 +6,10 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+## [0.11.0]
+
+Un widget para ver el estado de casa sin abrir la app.
+
 ### Añadido
 - Widget "Estado de casa" para la pantalla de inicio: si hay internet, cuántos aparatos hay en línea,
   si alguno espera que lo apruebes y de qué hora son los datos. Solo mira: no cambia nada.
