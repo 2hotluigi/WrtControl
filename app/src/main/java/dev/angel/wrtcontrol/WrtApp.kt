@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.SystemClock
 import dev.angel.wrtcontrol.data.AppSettings
+import dev.angel.wrtcontrol.data.Connection
 import dev.angel.wrtcontrol.data.OkHttpDdns
 import dev.angel.wrtcontrol.data.PinnedTrust
 import dev.angel.wrtcontrol.data.RouterRepository
@@ -16,6 +17,7 @@ import dev.angel.wrtcontrol.data.relayClient
 import dev.angel.wrtcontrol.data.tunnelEngine
 import dev.angel.wrtcontrol.openwrt.VendorTable
 import dev.angel.wrtcontrol.ui.userMessage
+import dev.angel.wrtcontrol.ui.widget.forgetWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -90,6 +92,8 @@ class WrtApp : Application() {
             }
         }
         settings = AppSettings(this)
+        // Al salir, nada de esa casa se queda en los widgets, aunque se entre enseguida en otro router.
+        appScope.launch { repository.state.collect { if (it is Connection.SignedOut) forgetWidgets(this@WrtApp) } }
         appScope.launch { repository.restore() }
     }
 }

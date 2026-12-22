@@ -1,35 +1,24 @@
 package dev.angel.wrtcontrol.ui.widget
 
 import android.content.Context
-import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
-import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.background
-import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -43,12 +32,8 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
 import dev.angel.wrtcontrol.MainActivity
 import dev.angel.wrtcontrol.R
-import dev.angel.wrtcontrol.ui.design.DarkPalette
-import dev.angel.wrtcontrol.ui.design.LightPalette
-import dev.angel.wrtcontrol.ui.design.Palette
 import kotlinx.coroutines.flow.first
 
 /** "Estado de casa": si hay internet, cuántos aparatos hay en línea y si alguno espera aprobación. */
@@ -81,24 +66,12 @@ class HomeWidgetReceiver : GlanceAppWidgetReceiver() {
         WidgetWorker.refresh(context, RefreshCause.Asked)
     }
 
-    /** Se quitó el último: no se vuelve a leer del router. */
+    /** Se quitó el último: si tampoco hay de los otros, no se vuelve a leer del router. */
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
-        WidgetWorker.cancel(context)
+        WidgetWorker.cancelIfNonePlaced(context)
     }
 }
-
-/** El botón de actualizar. */
-class RefreshAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        WidgetStore(context).update { it.copy(refreshing = true) }
-        HomeWidget().updateAll(context)
-        WidgetWorker.refresh(context, RefreshCause.Asked)
-    }
-}
-
-/** El mismo papel de la paleta en claro y en oscuro: lo elige el sistema al pintar. */
-private fun color(role: Palette.() -> Color) = ColorProvider(day = LightPalette.role(), night = DarkPalette.role())
 
 @Composable
 internal fun HomeWidgetContent(state: WidgetState, now: Long) {
@@ -156,18 +129,6 @@ private fun Header(state: WidgetState, summary: HomeSummary, current: Boolean) {
     }
 }
 
-@Composable
-private fun RefreshButton() {
-    Box(GlanceModifier.size(32.dp).clickable(actionRunCallback<RefreshAction>()), contentAlignment = Alignment.Center) {
-        Image(
-            ImageProvider(R.drawable.ic_restart),
-            contentDescription = LocalContext.current.getString(R.string.widget_refresh),
-            modifier = GlanceModifier.size(18.dp),
-            colorFilter = ColorFilter.tint(color { accent }),
-        )
-    }
-}
-
 /** Cuántos en línea y, si los hay, cuántos esperan: al lado si cabe y debajo si no. */
 @Composable
 private fun Devices(summary: HomeSummary) {
@@ -202,14 +163,3 @@ private fun Footer(state: WidgetState, summary: HomeSummary, now: Long) {
         RefreshButton()
     }
 }
-
-/** La hora; con el día delante si no es de hoy. */
-private fun readAt(context: Context, at: Long, now: Long): String {
-    val sameDay = DateUtils.formatDateTime(context, at, DAY) == DateUtils.formatDateTime(context, now, DAY)
-    return DateUtils.formatDateTime(context, at, if (sameDay) DateUtils.FORMAT_SHOW_TIME else DateUtils.FORMAT_SHOW_TIME or DAY)
-}
-
-private const val DAY = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR or DateUtils.FORMAT_ABBREV_ALL
-
-private fun style(size: Int, color: androidx.glance.unit.ColorProvider, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(color = color, fontSize = size.sp, fontWeight = weight)

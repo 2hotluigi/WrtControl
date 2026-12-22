@@ -3,6 +3,7 @@ package dev.angel.wrtcontrol.ui.widget
 import dev.angel.wrtcontrol.data.Connection
 import dev.angel.wrtcontrol.data.Feed
 import dev.angel.wrtcontrol.data.RouterMonitor
+import dev.angel.wrtcontrol.parental.ParentalSnapshot
 import dev.angel.wrtcontrol.ui.home.Overview
 import dev.angel.wrtcontrol.ui.home.overview
 import kotlinx.coroutines.CancellationException
@@ -16,7 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 
 /** Lo más que se espera al router: fuera de casa hay que levantar antes el acceso remoto. */
-private val READ_TIMEOUT = 45.seconds
+internal val READ_TIMEOUT = 45.seconds
 
 /** Si la app se acaba de leer lo mismo, vale. */
 private val REUSE = 10.seconds
@@ -54,7 +55,7 @@ class WidgetRefresh(
                 signed == null -> forget()
                 cause == RefreshCause.Asked || allowed(signed, cause) -> read(signed)
                 // Que no contestara la última vez (quizá en la calle) no dice nada de ahora: queda lo leído, con su hora.
-                else -> update { if (it.summary != null) it.copy(failed = false) else it }
+                else -> update { it.copy(signedIn = true, failed = it.failed && it.summary == null) }
             }
         } finally {
             // También si Android corta el trabajo a medias.
@@ -64,8 +65,9 @@ class WidgetRefresh(
 
     private suspend fun read(signed: Connection.SignedIn) {
         val before = network()
-        val summary = try {
-            withTimeoutOrNull(READ_TIMEOUT) { monitor.readOverview(signed.emptyPassword) }?.summary(now())
+        val started = now()
+        val reading = try {
+            withTimeoutOrNull(READ_TIMEOUT) { monitor.readHome(signed.emptyPassword) }
         } catch (e: CancellationException) {
             throw e
         } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
@@ -74,11 +76,21 @@ class WidgetRefresh(
         when {
             // El router ya no acepta la contraseña guardada: la app se salió sola.
             connection.value !is Connection.SignedIn -> forget()
-            summary == null -> update { it.copy(signedIn = true, failed = true) }
+            reading == null -> update { it.copy(signedIn = true, failed = true) }
             // Si se cambió de red a medias, no se sabe en cuál contestó.
             else -> {
                 val answered = network().takeIf { it == before }
-                update { WidgetState(summary = summary, network = answered ?: it.network) }
+                val at = now()
+                val people = reading.family?.people(at)
+                update {
+                    // Lo que se esté cambiando desde un widget sigue en marcha: lo quita quien lo hace.
+                    WidgetState(
+                        summary = reading.overview.summary(at),
+                        network = answered ?: it.network,
+                        people = people?.keepingNewer(it.people.orEmpty(), started) ?: it.people,
+                        changes = it.changes,
+                    )
+                }
             }
         }
     }
@@ -87,17 +99,28 @@ class WidgetRefresh(
     private suspend fun forget() = update { WidgetState(signedIn = false) }
 }
 
+/** Lo leído del router: lo de Inicio y, si se pudo, lo de Familia. */
+internal class HomeReading(val overview: Overview, val family: ParentalSnapshot?)
+
+/** Lo que se confirmó desde un widget mientras se leía ([started]) es más nuevo que lo leído. */
+internal fun Map<String, PersonState>.keepingNewer(known: Map<String, PersonState>, started: Long) =
+    mapValues { (id, read) -> known[id]?.takeIf { it.at > started } ?: read }
+
+/** Cómo está cada persona, por su identificador. */
+internal fun ParentalSnapshot.people(at: Long): Map<String, PersonState> = profiles.associate { it.id to it.personState(routerNow, at) }
+
 /** Lo mismo que lee Inicio. Las redes hacen falta; sin lo demás, se enseña lo que haya. */
-internal suspend fun RouterMonitor.readOverview(emptyPassword: Boolean): Overview = coroutineScope {
+internal suspend fun RouterMonitor.readHome(emptyPassword: Boolean): HomeReading = coroutineScope {
     // Sin aprovechar nada: también dice que el router contesta en la red de ahora (ver WidgetRefresh).
     val networks = async { interfaces.fresh() }
     val equipment = async { devices.orNull() }
     val family = async { parental.orNull() }
     val cable = async { wanLink.orNull() }
-    overview(networks.await(), equipment.await(), family.await(), emptyPassword, cable.await()?.link)
+    val people = family.await()
+    HomeReading(overview(networks.await(), equipment.await(), people, emptyPassword, cable.await()?.link), people)
 }
 
-private suspend fun <T : Any> Feed<T>.orNull(): T? = try {
+internal suspend fun <T : Any> Feed<T>.orNull(): T? = try {
     fresh(REUSE)
 } catch (e: CancellationException) {
     throw e

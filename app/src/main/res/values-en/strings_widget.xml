@@ -19,4 +19,24 @@
         <item quantity="one">%1$d to approve</item>
         <item quantity="other">%1$d to approve</item>
     </plurals>
+    <string name="pause_widget_name">Pause internet</string>
+    <string name="pause_widget_description">Pause one person\'s internet, or give it back, with one tap</string>
+    <string name="pause_widget_pick_title">Who is this widget for?</string>
+    <string name="pause_widget_pick_body">Their name will show on your home screen. You can add one widget per person.</string>
+    <string name="pause_widget_no_people">There is no one in Family yet. Create a profile there with their devices, then add the widget again.</string>
+    <string name="pause_widget_open_app">Open the app</string>
+    <string name="pause_widget_choose">Tap to choose who it is for</string>
+    <string name="pause_widget_gone">That person is no longer in Family. Tap to choose someone else.</string>
+    <string name="pause_widget_allowed">Online</string>
+    <string name="pause_widget_paused">Paused</string>
+    <string name="pause_widget_paused_until">Paused until: %1$s</string>
+    <string name="pause_widget_blocked_until">Off hours until: %1$s</string>
+    <string name="pause_widget_extra_until">Extra time until: %1$s</string>
+    <string name="pause_widget_pausing">Pausing…</string>
+    <string name="pause_widget_resuming">Resuming…</string>
+    <string name="pause_widget_failed">Couldn\'t change it</string>
+    <string name="pause_widget_pause_for">%1$s · Pause for:</string>
+    <string name="pause_widget_pause_hour">Pause 1 hour</string>
+    <string name="pause_widget_pause_30">Pause 30 minutes</string>
+    <string name="pause_widget_pause_120">Pause 2 hours</string>
 </resources>

@@ -21,4 +21,24 @@
         <item quantity="other">%1$d por aprobar</item>
         <item quantity="many">%1$d por aprobar</item>
     </plurals>
+    <string name="pause_widget_name">Pausar internet</string>
+    <string name="pause_widget_description">Pausa o devuelve el internet de una persona con un toque</string>
+    <string name="pause_widget_pick_title">¿De quién es este widget?</string>
+    <string name="pause_widget_pick_body">Su nombre se verá en la pantalla de inicio. Puedes poner un widget para cada persona.</string>
+    <string name="pause_widget_no_people">Aún no hay nadie en Familia. Crea ahí un perfil con sus dispositivos y vuelve a poner el widget.</string>
+    <string name="pause_widget_open_app">Abrir la app</string>
+    <string name="pause_widget_choose">Toca para elegir de quién es</string>
+    <string name="pause_widget_gone">Esa persona ya no está en Familia. Toca para elegir otra.</string>
+    <string name="pause_widget_allowed">Con internet</string>
+    <string name="pause_widget_paused">En pausa</string>
+    <string name="pause_widget_paused_until">En pausa hasta: %1$s</string>
+    <string name="pause_widget_blocked_until">Fuera de horario hasta: %1$s</string>
+    <string name="pause_widget_extra_until">Tiempo extra hasta: %1$s</string>
+    <string name="pause_widget_pausing">Pausando…</string>
+    <string name="pause_widget_resuming">Reanudando…</string>
+    <string name="pause_widget_failed">No se pudo cambiar</string>
+    <string name="pause_widget_pause_for">%1$s · Pausar durante:</string>
+    <string name="pause_widget_pause_hour">Pausar 1 hora</string>
+    <string name="pause_widget_pause_30">Pausar 30 minutos</string>
+    <string name="pause_widget_pause_120">Pausar 2 horas</string>
 </resources>

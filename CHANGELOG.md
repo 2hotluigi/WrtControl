@@ -6,6 +6,11 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+### Añadido
+- Widget "Pausar internet" para la pantalla de inicio: uno por persona de Familia, con cómo está ahora y
+  un botón para pausarle el internet (30 minutos, 1 hora o 2 horas) o devolvérselo sin abrir la app. Si
+  la app pide la huella o el PIN, el botón la abre en vez de cambiar nada.
+
 ## [0.11.0]
 
 Un widget para ver el estado de casa sin abrir la app.
