@@ -181,6 +181,45 @@ class DeviceReportTest {
     }
 
     @Test
+    fun `los aparatos con puertos abiertos por UPnP salen sin nombre`() {
+        val rules = parse("""{"rules":[{"num":"1","host_hint":"PC-de-Ana","intaddr":"192.168.1.50","extport":"3074","descr":"Consola"}]}""")
+        val out = ReportAnonymizer().json(rules).toString()
+        assertFalse(out, "PC-de-Ana" in out || "Consola" in out)
+        assertTrue(out, "192.168.1.50" in out && "3074" in out)
+    }
+
+    @Test
+    fun `las claves menos comunes tampoco salen`() {
+        val config = parse(
+            """{"henet":{".type":"interface","proto":"6in4","updatekey":"clave-tunel"},"wwan":{".type":"interface","proto":"qmi","pincode":"4821"},
+                "wifi":{".type":"wifi-iface","key":"1","key1":"clave-wep","r0kh":["94:83:C4:12:34:56,nas,clave-r0kh"],"r1kh":"clave-r1kh",
+                "wps_pin":"12345670","acct_secret":"radius-uno","dae_secret":"radius-dos","private_key_passwd":"paso-uno",
+                "priv_key2_pwd":"paso-dos","identity":"aperez","anonymous_identity":"anonimo-p","multi_ap_backhaul_ssid":"RedPerez"}}""",
+        )
+        val out = ReportAnonymizer().uci(config as JsonObject).toString()
+        val found = listOf(
+            "clave-tunel", "4821", "clave-wep", "clave-r0kh", "clave-r1kh", "12345670", "radius-uno", "radius-dos", "paso-uno", "paso-dos",
+            "aperez", "anonimo-p", "RedPerez",
+        ).filter { it in out }
+        assertTrue("en el informe: $found", found.isEmpty())
+    }
+
+    @Test
+    fun `los dominios propios y las notas no salen, y lo demas de dnsmasq se queda`() {
+        val config = parse(
+            """{"cfg01":{".type":"dnsmasq","address":["/perez.duckdns.org/192.168.1.10","/perez2.example/#"],
+                "server":["/oficina-perez.example/10.0.0.1","127.0.0.1#5053","/lan/","/use-application-dns.net/"],"rebind_domain":["perez3.example"]},
+                "cfg02":{".type":"cname","cname":"nas.perez4.example","target":"perez5.example"},
+                "perez_duckdns":{".type":"service",".name":"perez_duckdns"},
+                "vpn":{".type":"interface",".name":"vpn","proto":"l2tp","server":"vpn.perez6.example"},
+                "cfg03":{".type":"system","notes":"Router de Ana Perez"}}""",
+        )
+        val out = ReportAnonymizer().uci(config as JsonObject).toString()
+        assertFalse(out, out.contains("perez", ignoreCase = true))
+        listOf("/192.168.1.10", "/10.0.0.1", "127.0.0.1#5053", "/lan/", "/#", "\"vpn\"").forEach { assertTrue("falta $it en $out", it in out) }
+    }
+
+    @Test
     fun `la revision final encuentra lo que se haya escapado`() {
         val a = ReportAnonymizer()
         assertFalse(a.leaks("mac 94:83:C4:12:34:56").isEmpty())

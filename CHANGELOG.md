@@ -16,6 +16,9 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 ### Corregido
 - "Compartir informe" tapa también el identificador de UPnP del router y las direcciones que el
   proveedor manda por DHCPv6 en hexadecimal.
+- "Compartir informe" tapa también el nombre de los aparatos con puertos abiertos por UPnP, los
+  dominios propios apuntados en el DNS del router, las notas del sistema y claves menos comunes
+  (túnel 6in4, PIN de la SIM, Wi-Fi de empresa).
 
 ## [0.10.0]
 
