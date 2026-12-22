@@ -167,16 +167,16 @@ class UbusClient(
         return info
     }
 
-    /**
-     * Abre una sesión aparte con las credenciales guardadas, sin tocar la que usan las
-     * consultas periódicas. Ojo: si hay un `uci apply` pendiente de confirmar del mismo
-     * usuario, rpcd devuelve esa sesión en vez de una nueva (para poder confirmarlo).
-     */
     /** Cambia las credenciales para los próximos inicios de sesión (p. ej. tras cambiar la contraseña). */
     fun updateCredentials(credentials: Credentials) {
         this.credentials = credentials
     }
 
+    /**
+     * Abre una sesión aparte con las credenciales guardadas, sin tocar la que usan las
+     * consultas periódicas. Ojo: si hay un `uci apply` pendiente de confirmar del mismo
+     * usuario, rpcd devuelve esa sesión en vez de una nueva (para poder confirmarlo).
+     */
     suspend fun openSession(): UbusSession {
         val creds = credentials ?: throw UbusException.SessionExpired()
         return UbusSession(this, newSession(creds).id)

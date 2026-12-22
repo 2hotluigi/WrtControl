@@ -144,7 +144,8 @@ fun AddonsScreen(address: String) {
                 item { SectionTitle(stringResource(R.string.addons_remote_title)) }
                 item {
                     AddonCard(Addon.WireGuard, status(Addon.WireGuard), canInstall = tool != null, busy = busy,
-                        onInstall = { vm.error = null; installing = Addon.WireGuard }, onFinish = vm::finishWireGuard) {
+                        onInstall = { vm.error = null; installing = Addon.WireGuard }, onFinish = vm::finishWireGuard,
+                    ) {
                         RemoteAccessContent(data, busy, onEnable = { vm.enableRemoteAccess(phoneName()) }, onRemove = { vm.error = null; removingPeer = it })
                         if (data.phoneHasAccess && outsideVm.available) {
                             OutsideCheckContent(
@@ -162,7 +163,8 @@ fun AddonsScreen(address: String) {
                 item { RelayCard(address, phoneName()) }
                 item {
                     AddonCard(Addon.Ddns, status(Addon.Ddns), canInstall = tool != null, busy = busy,
-                        onInstall = { installing = Addon.Ddns }, onFinish = {}) {
+                        onInstall = { installing = Addon.Ddns }, onFinish = {},
+                    ) {
                         DdnsContent(
                             services = s.ddns.orEmpty(),
                             publicAddresses = s.publicAddresses,
@@ -178,7 +180,8 @@ fun AddonsScreen(address: String) {
                 item { DnsCard(address) }
                 item {
                     AddonCard(Addon.Sqm, status(Addon.Sqm), canInstall = tool != null, busy = busy,
-                        onInstall = { installing = Addon.Sqm }, onFinish = {}) {
+                        onInstall = { installing = Addon.Sqm }, onFinish = {},
+                    ) {
                         SqmContent(
                             queues = s.sqm.orEmpty(),
                             internetDevice = s.internetDevice,
@@ -192,7 +195,8 @@ fun AddonsScreen(address: String) {
                 }
                 item {
                     AddonCard(Addon.Upnp, status(Addon.Upnp), canInstall = tool != null, busy = busy,
-                        onInstall = { installing = Addon.Upnp }, onFinish = {}) {
+                        onInstall = { installing = Addon.Upnp }, onFinish = {},
+                    ) {
                         s.upnp?.let { UpnpContent(it, s.internetIpv4.takeIf { s.behindNat }, busy, vm::setUpnp, vm::setUpnpSecure, vm::closeMapping) }
                     }
                 }
