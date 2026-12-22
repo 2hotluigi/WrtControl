@@ -388,6 +388,12 @@ marcha guiada. Cada uno se apoya en los anteriores.
     Android tenga "DNS privado" activado: queda para después.
 - **Centro de seguridad:** contraseña del router, servicios abiertos hacia la WAN, puertos abiertos
   por UPnP, firmware antiguo, reglas activas. Una puntuación y acciones de un toque.
+- **Fallo: "El router respondió algo que la app no entiende" en Funciones del router.** Visto el
+  2026-12-09 con la app publicada (0.8.2 y la compilación de la 0.9.0) contra la VM de la demo con
+  OpenWrt 25.12.6. El listado de paquetes responde bien, así que falla otra llamada de la pantalla.
+  Las pruebas de VM pasan, pero corren sin minificar: comparar la compilación de release con una sin
+  R8. La noche del 2026-12-18 una prueba de nlbwmon dio el mismo tipo de error
+  (`UbusException.Protocol`) en 24.10 y no se ha repetido; mirar si tiene la misma causa.
 - **Funciones por resultado** en lugar de paquetes: "Entrar desde fuera de casa" (WireGuard),
   "Juegos y videollamadas sin lag" (SQM, midiendo la velocidad en vez de pedirla, desde el
   teléfono: medida desde el propio router la limita su CPU, 189 Mbit/s en una línea de 300), "Nombre fijo
@@ -543,6 +549,13 @@ marcha guiada. Cada uno se apoya en los anteriores.
     habla la casa" lo dicen debajo de la lista. Probado con `FlowsTest`, la captura
     `ficha-dispositivo-flujos-hw` y `FlowsVmTest` (en la VM de QEMU lo pone en la configuración sin
     recargar el cortafuegos y lo deja como estaba). Falta lo mismo en "Quién gasta más" (nlbwmon).
+  - **Fallo: los historiales no sobreviven a una actualización de OpenWrt.** `/etc/wrtc_vnstat` y
+    `/etc/wrtc_nlbwmon` no están en la lista de lo que conserva `sysupgrade`, así que al subir de
+    versión se pierden (visto el 2026-12-21 al pasar un GL-MT6000 de 25.12.6 a 25.12.7: añadidos a
+    mano, se conservaron). La app tiene que añadirlos a `/etc/sysupgrade.conf` al instalar, y
+    también si ya estaban instalados, sin tocar las demás líneas. El ACL de `luci-mod-system` deja
+    leerlo y escribirlo en 25.12.7; falta mirarlo en 24.10. Comprobarlo con
+    `sysupgrade --list-backup`, que ese ACL también deja ejecutar.
   - *softflowd* (`softflowd` 1.1.0, opcional y solo para routers con holgura): NetFlow/IPFIX de
     verdad, con **todos** los flujos y no solo los vivos, para tener historial sin depender de que
     la app esté abierta. Ocupa 0,3 MB con `libpcap1` (medido con `apk add --simulate` en 25.12.6
@@ -709,6 +722,8 @@ marcha guiada. Cada uno se apoya en los anteriores.
   depender de IPv6 ni de abrir puertos en casa (CGNAT, doble NAT). El router sale con `dbclient -R`
   (Dropbear, de serie), el teléfono entra por SSH y dentro va el HTTPS del router con su
   certificado fijado: el relay no ve el contenido. WireGuard se queda hasta que esto funcione.
+  **En pausa desde el 2026-12-21:** de momento se sigue con WireGuard. Queda pendiente rodarlo un
+  tiempo con la app publicada y, después, la fase 4.
   - ~~*Fase 0, comprobar que se puede con el ACL de LuCI.*~~ Hecho en la VM (25.12.6) por JSON-RPC,
     con un sshd desechable de relay: el ACL no deja ejecutar `dbclient`, pero sí escribir
     `/etc/luci-uploads/*` (con `mode` y `base64`) y el crontab y reiniciar cron, así que cron lanza
@@ -759,9 +774,12 @@ marcha guiada. Cada uno se apoya en los anteriores.
         script conecta a la IPv4 del relay (el nombre de la Firewalla publica una IPv6 que no
         llega), la espera sube a 150 s (cron puede saltarse un minuto si el reloj del router
         salta) y el cliente copia la llave (#101: el runtime de Go abortaba en Android).
-      - *Falta:* probarlo en el teléfono de verdad con el router de casa, desde casa y por datos. Antes de activarlo, comprobar desde casa que la web del router
-    contesta por HTTPS: `listen_https` en uhttpd no basta (sin `libustream`, uhttpd no escucha en
-    el 443 aunque lo diga su configuración; pasó en la imagen de la CI, sin luci-ssl).
+        Probado el 2026-12-01 en un teléfono de verdad contra un GL-MT6000: alta y entrada por
+        datos móviles sin IPv6.
+      - *Falta:* probarlo por datos con IPv6. Antes de activarlo, comprobar desde casa que la web
+        del router contesta por HTTPS: `listen_https` en uhttpd no basta (sin `libustream`, uhttpd
+        no escucha en el 443 aunque lo diga su configuración; pasó en la imagen de la CI, sin
+        luci-ssl).
   - *Fase 4:* quitar WireGuard y `labvpn`.
 - **Varios routers y puntos de acceso**, y después mesh y roaming (usteer, 802.11r).
 - **HTTPS con certificado fijado** en el primer uso cuando uhttpd tenga TLS.
