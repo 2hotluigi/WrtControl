@@ -5,6 +5,7 @@ import dev.angel.wrtcontrol.openwrt.PackageInstallException
 import dev.angel.wrtcontrol.openwrt.PackageTool
 import dev.angel.wrtcontrol.parental.ChangeRevertedException
 import dev.angel.wrtcontrol.ubus.Credentials
+import dev.angel.wrtcontrol.ubus.Reply
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -42,6 +43,18 @@ class AddonsApiTest {
         assertEquals("eth1", state.internetDevice)
         assertEquals(listOf("eth1", "br-lan"), state.devices)
         assertEquals(71680L, state.freeKiB)
+    }
+
+    @Test
+    fun `sin los paquetes, que el router diga que el objeto no existe no es un fallo`() = runTest {
+        val f = FakeAddons()
+        // Visto en 25.12.7.
+        f.missingObject = Reply.Result("""{"error":{"code":-32000,"message":"Object not found"}}""")
+        val api = api(f)
+        val packages = api.packages()!!
+        val state = api.state()
+        Addon.entries.forEach { assertEquals(it.name, AddonStatus.Missing, state.status(it, packages)) }
+        assertEquals("lo demás se lee igual", "eth1", state.internetDevice)
     }
 
     @Test

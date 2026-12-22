@@ -14,6 +14,8 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 - El acceso remoto, con las últimas correcciones de seguridad de Go.
 
 ### Corregido
+- "Funciones del router" no se abría ("respondió con algo que la app no entiende") en algunos routers
+  sin los paquetes de UPnP, WireGuard o DNS dinámico, como los recién instalados con 25.12.7.
 - "Compartir informe" tapa también el identificador de UPnP del router y las direcciones que el
   proveedor manda por DHCPv6 en hexadecimal.
 

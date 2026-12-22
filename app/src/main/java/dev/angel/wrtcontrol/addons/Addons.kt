@@ -596,6 +596,9 @@ private suspend fun <T> optional(block: suspend () -> T): T? = try {
     null
 } catch (_: UbusException.Status) {
     null
+} catch (_: UbusException.Protocol) {
+    // Sin el paquete, el router puede decir "Object not found" como error de JSON-RPC (visto en 25.12.7).
+    null
 }
 
 /** Como [optional], y además null si el router aún no responde (se está reiniciando la red). */
