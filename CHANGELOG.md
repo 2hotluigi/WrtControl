@@ -6,6 +6,9 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+### Cambiado
+- El acceso remoto, con las últimas correcciones de seguridad de Go.
+
 ## [0.10.0]
 
 Elegir el DNS de internet de la casa y cifrarlo, y saber si el proveedor intercepta el DNS.

@@ -29,6 +29,25 @@ updates:
       go:
         patterns: ["*"]
 
+  # Relay del acceso remoto (relay/go.mod). Tras subirlo hay que volver a desplegar el relay.
+  - package-ecosystem: gomod
+    directory: /relay
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "Relay"
+    groups:
+      go:
+        patterns: ["*"]
+
+  # Imagen con la que se compila el relay (relay/Dockerfile): la misma versión de Go que go.mod.
+  - package-ecosystem: docker
+    directory: /relay
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "Relay"
+
   # Acciones de los workflows de la CI.
   - package-ecosystem: github-actions
     directory: /
