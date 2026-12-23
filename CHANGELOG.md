@@ -23,6 +23,11 @@ El router bloquea lo peligroso de internet, y un widget para pausar el internet 
   virus, sin instalar nada, con una lista que se actualiza cada madrugada y "Permitir un sitio" por si
   alguno es de fiar.
 
+### Corregido
+- Al instalar lo que cuenta el consumo de internet, la app espera a que el router vuelva a estar estable:
+  a veces daba error justo después de instalarlo.
+- El acceso remoto por servidor intermedio no se podía activar con la versión publicada.
+
 ## [0.11.0]
 
 Un widget para ver el estado de casa sin abrir la app.

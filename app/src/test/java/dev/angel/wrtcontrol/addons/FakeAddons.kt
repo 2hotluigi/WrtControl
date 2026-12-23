@@ -163,6 +163,9 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
     /** Los puertos que dejan pasar las reglas cargadas (no los de la configuración). */
     var banipOpenPorts: List<String> = emptyList()
 
+    /** Órdenes a banIP que se cumplen, pero cuya primera respuesta se pierde por el camino. */
+    val lostReplies = mutableSetOf<String>()
+
     /** Lo que contesta a las próximas lecturas de configuración, como rpcd recargándose tras instalar un paquete. */
     val settling = ArrayDeque<Reply>()
 
@@ -416,7 +419,7 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
                     "start", "restart" -> upnpStopped = false
                     "stop" -> upnpStopped = true
                 }
-                if (call.name == "rc.init") ok() else ok("""{"result":true}""")
+                if (arg("name") == "banip" && lostReplies.remove(arg("action"))) Reply.NetworkError else if (call.name == "rc.init") ok() else ok("""{"result":true}""")
             }
             "service.list" -> if (oldRouter) accessDenied else when (arg("name")) {
                 "miniupnpd" -> ok(buildJsonObject {

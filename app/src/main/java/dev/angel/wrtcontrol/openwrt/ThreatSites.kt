@@ -51,8 +51,7 @@ private val SECTION_NAME = Regex("^[A-Za-z0-9_]+$")
 /** El script para la sección [section] de dnsmasq. */
 internal fun threatSitesScript(section: String): String {
     require(SECTION_NAME.matches(section)) { "sección no válida" }
-    val template = checkNotNull(ThreatSites::class.java.getResourceAsStream("wrtc-threat-sites.sh")) { "falta wrtc-threat-sites.sh" }
-        .bufferedReader().use { it.readText() }
+    val template = routerScript("openwrt/wrtc-threat-sites.sh")
     val values = mapOf(
         "SECTION" to section,
         "URL" to SITES_URL,
@@ -62,7 +61,7 @@ internal fun threatSitesScript(section: String): String {
         "MIN_LINES" to SITES_MIN.toString(),
         "CANARY" to SITES_CANARY,
     )
-    return values.entries.fold(template.replace("\r\n", "\n")) { text, (name, value) -> text.replace("@$name@", value) }
+    return values.entries.fold(template) { text, (name, value) -> text.replace("@$name@", value) }
 }
 
 /** [crontab] con la línea que lanza el script (una sola vez, con [on]) o sin ella; lo demás, como estaba. */

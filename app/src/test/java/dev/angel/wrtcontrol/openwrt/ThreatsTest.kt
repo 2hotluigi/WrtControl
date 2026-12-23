@@ -67,6 +67,20 @@ class ThreatsTest {
     }
 
     @Test
+    fun `si se pierde la respuesta a una orden, se enciende igual`() = runTest {
+        for (order in listOf("enable", "stop", "start")) {
+            val (addons, api) = setup()
+            addons.lostReplies += order
+            api.set(true)
+            assertTrue(order, addons.lostReplies.isEmpty() && (api.read() as ThreatGuard.Ready).on)
+            // Ya encendida: un puerto nuevo de WireGuard la vuelve a arrancar.
+            addons.lostReplies += order
+            api.set(true)
+            assertTrue(order, addons.lostReplies.isEmpty() && (api.read() as ThreatGuard.Ready).on)
+        }
+    }
+
+    @Test
     fun `apaga lo que podria dejar fuera al dueno o cortar sus servicios`() = runTest {
         val (addons, api) = setup()
         api.set(true)

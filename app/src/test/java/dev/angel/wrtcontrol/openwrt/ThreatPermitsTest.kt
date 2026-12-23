@@ -77,6 +77,7 @@ class ThreatPermitsTest {
         assertEquals("insiste hasta que la carga", s.allowlist, s.addons.banipAllowed)
         assertEquals(listOf(ThreatPermit("203.0.113.7", untilNight = false)), s.permits.read()!!.permits)
 
+        s.addons.lostReplies += "reload" // empieza a cargar, pero la respuesta no llega
         s.permits.revoke("203.0.113.7")
         assertEquals(uplink, s.allowlist)
         assertEquals(uplink, s.addons.banipAllowed)

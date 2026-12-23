@@ -40,7 +40,7 @@ internal class BanipReload(private val ubus: UbusCaller, private val pollMs: Lon
     } ?: false
 
     private suspend fun started(before: String): Boolean = withTimeoutOrNull(START_TIMEOUT_MS) {
-        while (runtime() == before) delay(pollMs)
+        while (!changedFrom(before)) delay(pollMs)
         true
     } ?: false
 
@@ -51,7 +51,15 @@ internal class BanipReload(private val ubus: UbusCaller, private val pollMs: Lon
             // Aún ocupado: se vuelve a pedir.
         } catch (_: UbusException.Status) {
             // Igual, por `rc init`.
+        } catch (_: UbusException.Network) {
+            // Quizá solo se perdió la respuesta: lo dice si empieza a cargar.
         }
+    }
+
+    private suspend fun changedFrom(before: String): Boolean = try {
+        runtime() != before
+    } catch (_: UbusException.Network) {
+        false
     }
 
     private suspend fun runtime(): String = ubus.fileRead(BANIP_RUNTIME).orEmpty()
