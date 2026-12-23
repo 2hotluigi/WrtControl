@@ -46,7 +46,7 @@ internal class BanipReload(private val ubus: UbusCaller, private val pollMs: Lon
 
     private suspend fun askReload() {
         try {
-            ubus.initAction(BANIP_SERVICE, "reload")
+            ubus.banipAction("reload")
         } catch (_: UbusException.Refused) {
             // Aún ocupado: se vuelve a pedir.
         } catch (_: UbusException.Status) {
