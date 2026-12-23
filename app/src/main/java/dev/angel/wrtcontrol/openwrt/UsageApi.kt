@@ -38,6 +38,9 @@ internal const val POLL_MS = 3_000L
 /** Tras instalar un paquete de LuCI, rpcd se recarga: lo que se espera a que vuelva a contestar. */
 private const val RPCD_WAIT_MS = 45_000L
 
+/** Respuestas seguidas para dar por estable a rpcd recién instalado un paquete. */
+private const val STEADY_ANSWERS = 3
+
 /** Lo que lee la app del consumo y lo que hace para que el router lo guarde. */
 class UsageApi internal constructor(
     private val ubus: UbusClient,
@@ -160,19 +163,27 @@ class UsageApi internal constructor(
 
 /**
  * Tras instalar un paquete de LuCI, rpcd se recarga y tarda en volver a atender: se espera a que
- * conteste leyendo la configuración [config] que trae el paquete.
+ * conteste leyendo la configuración [config] que trae el paquete. A veces se cae al recargarse
+ * (visto en 25.12.7) y procd lo levanta a los 5 s; la petición que llegue entonces se pierde. Por
+ * eso tiene que contestar varias veces seguidas, y vale también que diga que no existe lo que se pide.
  */
 internal suspend fun UbusClient.awaitAfterInstall(config: String, pollMs: Long) {
+    var answers = 0
     withTimeoutOrNull(RPCD_WAIT_MS) {
-        while (true) {
-            try {
-                uciSections(config)
-                return@withTimeoutOrNull
-            } catch (_: UbusException.Network) {
-                delay(pollMs)
-            }
+        while (answers < STEADY_ANSWERS) {
+            answers = if (answers(config)) answers + 1 else 0
+            if (answers < STEADY_ANSWERS) delay(pollMs)
         }
     } ?: throw UbusException.Network("El router no volvió a responder después de instalar el paquete.")
+}
+
+private suspend fun UbusClient.answers(config: String): Boolean = try {
+    uciSections(config)
+    true
+} catch (_: UbusException.Network) {
+    false
+} catch (_: UbusException.Protocol) {
+    false
 }
 
 /** rw------- : el crontab es de root. */
