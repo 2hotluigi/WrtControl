@@ -20,6 +20,13 @@ import kotlinx.serialization.json.JsonObject
  *   WireGuard se deja siempre abierto (`ban_allowflag`) para no perder el acceso desde fuera.
  *   WireGuard no contesta a quien no tiene clave.
  * - Con `ban_logoutbound`, cada bloqueo de salida queda en el registro con el aparato y el destino.
+ *   Solo desde 25.12: en 24.10 el límite de apuntes va en la misma regla que corta, y lo que pasa de
+ *   10 conexiones por segundo no se cortaría.
+ * - En 24.10 quita los repetidos entre todas las listas sin mirar su sentido: una dirección de una
+ *   lista de salida desaparecería de una de entrada. Con `ban_deduplicate 0` se queda en las dos.
+ * - En 24.10 `hagezi` solo mira los puertos de la web; con `ban_feedreset`, todos, como en 25.12.
+ * - Mientras carga las listas (y 5 s más) no acepta `restart`: sale con error y sigue con lo de
+ *   antes. `stop` sí lo acepta siempre, así que se para y se arranca.
  * - No actualiza las listas solo: lo hace una línea del crontab, una vez al día. Esa línea también
  *   arregla un cambio a medias: si el router deshizo la configuración pero banIP seguía en marcha,
  *   al ver que está apagado quita sus reglas.
@@ -107,22 +114,28 @@ internal fun foreignThreats(section: UciSection): Boolean = !ownsThreats(section
         FOREIGN_LISTS.any { section.items(it).isNotEmpty() }
     )
 
-/** Los nombres de las listas de [json] (`banip.feeds`); vacío si no se entiende. */
-internal fun parseFeedNames(json: String): Set<String> = try {
-    (UbusJson.parseToJsonElement(json) as? JsonObject)?.keys.orEmpty()
-} catch (_: SerializationException) {
-    emptySet()
+/** Lo que hay en `banip.feeds`: las listas que conoce esta versión de banIP y si sabe apuntar sin dejar de cortar. */
+internal data class ThreatFeeds(val names: Set<String>, val safeLog: Boolean)
+
+/** Lee [json] (`banip.feeds`); sin listas si no se entiende. El formato de 24.10 separa `rule_4` y `rule_6`. */
+internal fun parseThreatFeeds(json: String): ThreatFeeds {
+    val feeds = try {
+        UbusJson.parseToJsonElement(json) as? JsonObject
+    } catch (_: SerializationException) {
+        null
+    }.orEmpty()
+    return ThreatFeeds(feeds.keys, safeLog = feeds.values.none { "rule_4" in (it as? JsonObject).orEmpty() })
 }
 
 /** Lo que se escribe en la sección de banIP: opciones sueltas y listas (una vacía se quita). */
 internal data class ThreatOptions(val values: Map<String, String>, val lists: Map<String, List<String>>)
 
 /**
- * La configuración de la app. [available]: las listas que conoce esta versión de banIP; [wan]: las
+ * La configuración de la app. [feeds]: lo que trae esta versión de banIP; [wan]: las
  * interfaces de internet; [vpnPorts]: los puertos de WireGuard del router.
  */
-internal fun threatOptions(available: Set<String>, wan: List<String>, vpnPorts: List<Int>): ThreatOptions {
-    val chosen = ThreatList.entries.mapNotNull { list -> list.names.firstOrNull { it in available }?.let { list to it } }
+internal fun threatOptions(feeds: ThreatFeeds, wan: List<String>, vpnPorts: List<Int>): ThreatOptions {
+    val chosen = ThreatList.entries.mapNotNull { list -> list.names.firstOrNull { it in feeds.names }?.let { list to it } }
     return ThreatOptions(
         values = mapOf(
             BANIP_MARK to "1",
@@ -135,14 +148,20 @@ internal fun threatOptions(available: Set<String>, wan: List<String>, vpnPorts: 
             "ban_udplimit" to "0",
             "ban_icmplimit" to "0",
             "ban_nftcount" to "0",
+            "ban_deduplicate" to "0",
             "ban_loginbound" to "0",
             "ban_logprerouting" to "0",
-            "ban_logoutbound" to "1",
+            "ban_logoutbound" to if (feeds.safeLog) "1" else "0",
             // Un aparato infectado insiste sin parar: que no llene el registro del router.
             "ban_logratelimit" to "1",
             "ban_nftloglevel" to "notice",
         ),
-        lists = mapOf("ban_feed" to chosen.map { it.second }, "ban_trigger" to wan, "ban_allowflag" to vpnFlags(vpnPorts)) +
+        lists = mapOf(
+            "ban_feed" to chosen.map { it.second },
+            "ban_feedreset" to chosen.filter { it.first == ThreatList.Hagezi }.map { it.second },
+            "ban_trigger" to wan,
+            "ban_allowflag" to vpnFlags(vpnPorts),
+        ) +
             ThreatDirection.entries.associate { d -> d.option to chosen.filter { it.first.direction == d }.map { it.second } },
     )
 }

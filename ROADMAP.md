@@ -609,7 +609,8 @@ marcha guiada. Cada uno se apoya en los anteriores.
        `ban_nftcount`. Probado en la VM (25.12) con `ThreatsVmTest`: instala, corta desde un cliente una
        dirección de una lista, deja pasar lo demás y se apaga. De 207 direcciones de 96 sitios
        corrientes, ninguna estaba en las listas.
-    2. Qué se bloqueó (qué aparato y a dónde iba) y "Permitir".
+    2. Qué se bloqueó (qué aparato y a dónde iba) y "Permitir". Sale del registro, así que solo
+       desde 25.12: en 24.10 apuntar los bloqueos deja pasar parte (ver docs/como-funciona.md).
     3. Dominios maliciosos, con el mismo "Permitir".
   - *Bloquear anuncios en toda la casa* (`luci-app-adblock-fast`): **alcanzable, P1.** Viene apagado
     y sin listas activas (trae Hagezi, OISD, StevenBlack...). rpcd propio `luci.adblock-fast`:

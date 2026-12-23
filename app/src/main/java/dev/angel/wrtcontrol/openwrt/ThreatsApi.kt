@@ -2,6 +2,7 @@ package dev.angel.wrtcontrol.openwrt
 
 import dev.angel.wrtcontrol.R
 import dev.angel.wrtcontrol.UserFacingException
+import dev.angel.wrtcontrol.parental.ChangeRevertedException
 import dev.angel.wrtcontrol.parental.applySafely
 import dev.angel.wrtcontrol.parental.ensureNoPendingApply
 import dev.angel.wrtcontrol.txt
@@ -10,7 +11,6 @@ import dev.angel.wrtcontrol.ubus.UbusClient
 import dev.angel.wrtcontrol.ubus.UbusException
 import dev.angel.wrtcontrol.ubus.UbusSession
 import dev.angel.wrtcontrol.ubus.callAs
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -72,23 +72,25 @@ class ThreatsApi internal constructor(
         val before = stageOn(tx)
         // Antes de aplicar: si el cambio se queda a medias, esta línea lo arregla (ver Threats.kt).
         setUpdates(true)
+        var restarted = false
         try {
             tx.applySafely(
                 failure = txt(R.string.threats_error_not_applied),
                 isReverted = { fresh -> fresh.threatSection()?.sameSwitch(before) == true },
                 afterApply = {
                     ubus.initAction(BANIP_SERVICE, "enable")
-                    ubus.initAction(BANIP_SERVICE, "restart")
+                    relaunch()
+                    restarted = true
                 },
-                afterRevert = { if (before.enabled) ubus.initAction(BANIP_SERVICE, "restart") else stop() },
+                afterRevert = { if (before.enabled) relaunch() else stopAndDisable() },
                 rollbackSeconds = LOAD_ROLLBACK_SECONDS,
                 verifyTimeoutMs = LOAD_TIMEOUT_MS,
-                isLive = { tx.threatCounters()?.lists?.isNotEmpty() == true && tx.hasDns() },
+                // Si ya estaba encendida, las reglas de antes no dicen que valga la configuración nueva.
+                isLive = { (restarted || !before.enabled) && tx.threatCounters()?.lists?.isNotEmpty() == true && tx.hasDns() },
             )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            if (!before.enabled) withContext(NonCancellable) { optional { setUpdates(false) } }
+        } catch (e: ChangeRevertedException) {
+            // Solo si se sabe que quedó parada: en la duda, la línea es la que lo arregla.
+            if (!before.enabled) withContext(NonCancellable) { optional { if (tx.threatCounters() == null) setUpdates(false) } }
             throw e
         }
     }
@@ -97,7 +99,7 @@ class ThreatsApi internal constructor(
     private suspend fun stageOn(tx: UbusSession): UciSection {
         val before = tx.threatSection()
         val options = threatOptions(
-            available = parseFeedNames(tx.fileRead(BANIP_FEEDS).orEmpty()),
+            feeds = parseThreatFeeds(tx.fileRead(BANIP_FEEDS).orEmpty()),
             wan = tx.callAs<InterfaceDump>("network.interface", "dump").interfaces.filter { it.hasDefaultRoute && it.up }.map { it.name },
             vpnPorts = wireGuardPorts(tx.uciSections("network")),
         )
@@ -122,22 +124,37 @@ class ThreatsApi internal constructor(
             tx.applySafely(
                 failure = txt(R.string.threats_error_not_stopped),
                 isReverted = { fresh -> fresh.threatSection()?.sameSwitch(before) == true },
-                afterApply = { stop() },
-                afterRevert = {
-                    ubus.initAction(BANIP_SERVICE, "enable")
-                    ubus.initAction(BANIP_SERVICE, "start")
-                },
+                // Sin desactivarlo aún: si el router lo deshace, tiene que poder volver a arrancar.
+                afterApply = { ubus.initAction(BANIP_SERVICE, "stop") },
+                afterRevert = { relaunch() },
                 isLive = { tx.threatCounters() == null },
             )
-        } else {
-            stop()
         }
+        stopAndDisable()
+        if (tx.threatCounters() != null) throw UserFacingException(txt(R.string.threats_error_not_stopped))
         setUpdates(false)
     }
 
-    private suspend fun stop() {
+    /** Vuelve a arrancar banIP aunque esté a medias de cargar (ver Threats.kt). */
+    private suspend fun relaunch() {
         ubus.initAction(BANIP_SERVICE, "stop")
-        ubus.initAction(BANIP_SERVICE, "disable")
+        ubus.initAction(BANIP_SERVICE, "start")
+    }
+
+    /** En 24.10, con banIP apagado en su configuración, estas órdenes acaban en error aunque hagan su trabajo. */
+    private suspend fun stopAndDisable() {
+        runTolerant("stop")
+        runTolerant("disable")
+    }
+
+    private suspend fun runTolerant(action: String) {
+        try {
+            ubus.initAction(BANIP_SERVICE, action)
+        } catch (_: UbusException.Refused) {
+            // Se comprueba después si quedan reglas puestas.
+        } catch (_: UbusException.Status) {
+            // Igual, por `rc init`.
+        }
     }
 
     /** Pone o quita la línea del crontab que actualiza las listas. */

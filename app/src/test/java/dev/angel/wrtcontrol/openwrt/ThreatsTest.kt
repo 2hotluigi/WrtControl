@@ -37,7 +37,7 @@ class ThreatsTest {
         assertNull("instalar no enciende nada", addons.banipLists)
 
         api.set(true)
-        assertTrue("banip enable" in addons.initActions && "banip restart" in addons.initActions)
+        assertTrue("banip enable" in addons.initActions && "banip start" in addons.initActions)
         assertEquals(listOf("feodo", "spamhaus", "threat", "hagezi", "cinsscore", "dshield"), addons.banipLists)
         assertEquals("17 4 * * * /etc/init.d/banip reload # wrtc_banip\n", addons.crontab())
         addons.banipPackets = 2
@@ -69,10 +69,13 @@ class ThreatsTest {
 
     @Test
     fun `usa los nombres de las listas de cada version de banIP`() {
-        val old = threatOptions(setOf("feodo", "drop", "threat", "hagezi", "cinsscore", "dshield"), listOf("wan"), emptyList())
+        val json = listOf("feodo", "drop", "threat", "hagezi", "cinsscore", "dshield").joinToString(",", "{", "}") { "\"$it\":{\"rule_4\":\"x\"}" }
+        val old = threatOptions(parseThreatFeeds(json), listOf("wan"), emptyList())
+        assertEquals("en 24.10 apuntar deja pasar lo que va muy seguido", "0", old.values["ban_logoutbound"])
+        assertEquals(listOf("hagezi"), old.lists["ban_feedreset"])
         assertEquals(listOf("feodo", "drop", "threat", "hagezi", "cinsscore", "dshield"), old.lists["ban_feed"])
-        assertEquals(emptyList<String>(), threatOptions(setOf("otra"), listOf("wan"), emptyList()).lists["ban_feed"])
-        assertEquals(emptySet<String>(), parseFeedNames("esto no es json"))
+        assertEquals(emptyList<String>(), threatOptions(ThreatFeeds(setOf("otra"), safeLog = true), listOf("wan"), emptyList()).lists["ban_feed"])
+        assertEquals(emptySet<String>(), parseThreatFeeds("esto no es json").names)
     }
 
     @Test
@@ -85,11 +88,13 @@ class ThreatsTest {
 
         addons.fake.section("wrtcvpn", "interface", "proto" to "wireguard", "listen_port" to "51820")
         addons.fake.section("otra", "interface", "proto" to "wireguard", "listen_port" to "1194")
+        addons.banipBusy = true // aún cargando las listas: no acepta `restart`
         api.syncVpnPorts()
         assertEquals(listOf("udp", "1194", "51820"), addons.fake.list("global", "ban_allowflag"))
-        val restarts = addons.initActions.count { it == "banip restart" }
+        assertEquals("también en las reglas cargadas", listOf("udp", "1194", "51820"), addons.banipOpenPorts)
+        val restarts = addons.initActions.count { it == "banip start" }
         api.syncVpnPorts()
-        assertEquals("si ya está, no se reinicia", restarts, addons.initActions.count { it == "banip restart" })
+        assertEquals("si ya está, no se reinicia", restarts, addons.initActions.count { it == "banip start" })
 
         addons.fake.committed.remove("wrtcvpn")
         addons.fake.committed.remove("otra")
@@ -138,10 +143,13 @@ class ThreatsTest {
     fun `si sigue bloqueando aunque la configuracion diga apagado, se ve encendido y se puede apagar`() = runTest {
         val (addons, api) = setup()
         // La app se cerró a mitad: el router deshizo la configuración, pero banIP siguió en marcha.
+        addons.banipOld = true
+        addons.fake.files[CRONTAB] = threatsCronLine(5) + "\n"
         addons.banipLists = listOf("feodo")
         assertTrue((api.read() as ThreatGuard.Ready).on)
         api.set(false)
         assertNull(addons.banipLists)
+        assertEquals("", addons.crontab())
         assertFalse((api.read() as ThreatGuard.Ready).on)
     }
 

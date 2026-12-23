@@ -55,8 +55,9 @@ class ThreatsVmTest {
         assumeTrue("La VM necesita internet", clientOpens("openwrt.org"))
         val crontab = ssh("cat /etc/crontabs/root 2>/dev/null")
         val api = ThreatsApi(client())
+        // Antes del try: lo que no puso la prueba no se borra al acabar.
+        assumeTrue("banIP ya está instalado", api.read() is ThreatGuard.Missing)
         try {
-            assertTrue("sin instalar: ${api.read()}", api.read() is ThreatGuard.Missing)
             api.install()
             assertEquals(ThreatGuard.Ready(on = false, counters = null), api.read())
 
@@ -75,7 +76,18 @@ class ThreatsVmTest {
             assertFalse("la corta", clientOpens(bad))
             assertTrue("deja pasar lo demás", clientOpens("openwrt.org"))
             assertTrue((api.read() as ThreatGuard.Ready).counters!!.outgoing > 0)
-            assertTrue("queda apuntado quién fue", "DST=$bad" in ssh("logread | grep banIP/outbound"))
+            if (ssh("uci get banip.global.ban_logoutbound") == "1") {
+                assertTrue("queda apuntado quién fue", "DST=$bad" in ssh("logread | grep banIP/outbound"))
+            }
+
+            // Un puerto de WireGuard nuevo queda abierto en las reglas, también con banIP recién encendido.
+            ssh(
+                "uci set network.wrtc_test=interface; uci set network.wrtc_test.proto=wireguard; " +
+                    "uci set network.wrtc_test.disabled=1; uci set network.wrtc_test.listen_port=$VPN_PORT; uci commit network",
+            )
+            api.set(true)
+            api.syncVpnPorts()
+            assertTrue("$VPN_PORT" in ssh("nft list chain inet banIP wan-input"))
             assertFalse("no mira quién falla la contraseña", "log service (" in ssh("logread -e banIP-"))
 
             api.set(false)
@@ -85,16 +97,17 @@ class ThreatsVmTest {
             assertTrue(clientOpens("openwrt.org"))
         } finally {
             ssh(
-                "rm -rf $CLIENT_ETC; /etc/init.d/banip stop; /etc/init.d/banip disable;" +
+                "uci -q delete network.wrtc_test; uci commit network; rm -rf $CLIENT_ETC; /etc/init.d/banip stop; /etc/init.d/banip disable;" +
                     "(apk del luci-app-banip banip || opkg remove luci-app-banip banip) >/dev/null 2>&1;" +
                     "rm -rf /etc/config/banip* /etc/banip /tmp/banIP-*;" +
-                    (if (crontab.isEmpty()) ": >" else "printf '%s\\n' '${crontab.replace("'", "")}' >") + " /etc/crontabs/root; /etc/init.d/cron restart",
+                    (if (crontab.isEmpty()) ": >" else "printf '%s\\n' '${crontab.replace("'", "'\\''")}' >") + " /etc/crontabs/root; /etc/init.d/cron restart",
             )
         }
     }
 
     private companion object {
         const val LOAD_WAIT_SECONDS = 60
+        const val VPN_PORT = 51899
         const val CLIENT_ETC = "/etc/netns/wrtc_client"
     }
 }

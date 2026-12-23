@@ -124,6 +124,15 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
     /** banIP no consigue bajar ninguna lista. */
     var banipOffline = false
 
+    /** banIP está a medias de cargar: rechaza `restart` y `start` hasta que se para, como el de verdad. */
+    var banipBusy = false
+
+    /** Los puertos que dejan pasar las reglas cargadas (no los de la configuración). */
+    var banipOpenPorts: List<String> = emptyList()
+
+    /** banIP 1.5.6 (24.10): con `ban_enabled 0`, `disable` acaba en error. */
+    var banipOld = false
+
     /** Paquetes que llevan cortados las reglas de cada lista, en cada sentido. */
     var banipPackets = 0L
 
@@ -187,9 +196,14 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
 
     private fun banip(action: String?) {
         when (action) {
-            "start", "restart" ->
+            "start", "restart" -> if (!banipBusy) {
+                banipOpenPorts = fake.list("global", "ban_allowflag")
                 banipLists = fake.list("global", "ban_feed").takeIf { fake.option("global", "ban_enabled") == "1" && !banipOffline }
-            "stop" -> banipLists = null
+            }
+            "stop" -> {
+                banipLists = null
+                banipBusy = false
+            }
         }
     }
 
@@ -344,7 +358,10 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
                 if (arg("name") == "ddns" && arg("action") in setOf("start", "restart")) ddnsStarted = ddnsEnabled().toSet()
                 if (arg("name") == "ddns" && arg("action") == "stop") ddnsStarted = emptySet()
                 if (arg("name") == "network" && arg("action") == "restart" && "wireguard-tools" in installed) protos += "wireguard"
-                if (arg("name") == "banip") banip(arg("action"))
+                if (arg("name") == "banip") {
+                    banip(arg("action"))
+                    if (banipOld && arg("action") == "disable" && fake.option("global", "ban_enabled") == "0") return ok("""{"result":false}""")
+                }
                 if (arg("name") == "https-dns-proxy") when (arg("action")) {
                     "start", "restart" -> startDoh()
                     "stop" -> stopDoh()
