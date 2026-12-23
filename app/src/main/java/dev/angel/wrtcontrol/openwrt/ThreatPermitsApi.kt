@@ -7,11 +7,9 @@ import dev.angel.wrtcontrol.txt
 import dev.angel.wrtcontrol.ubus.UbusCaller
 import dev.angel.wrtcontrol.ubus.UbusException
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.random.Random
 
 /** Lo que la protección contra amenazas ha cortado y lo que deja pasar (ver ThreatLog.kt). */
@@ -21,6 +19,8 @@ class ThreatPermitsApi internal constructor(
     private val pollMs: Long = POLL_MS,
     private val updateMinute: () -> Int = { Random.nextInt(MINUTES_PER_HOUR) },
 ) {
+    private val reloader = BanipReload(ubus, pollMs)
+
     /** Lo último que cortó y lo que se deja pasar, o null si la app no gestiona la protección de este router. */
     suspend fun read(): ThreatActivity? {
         val section = ifAvailable { ubus.threatSection() }?.takeIf(::ownsThreats) ?: return null
@@ -50,22 +50,32 @@ class ThreatPermitsApi internal constructor(
     private suspend fun ensureOn() {
         val section = ubus.threatSection()
         if (section == null || !ownsThreats(section) || !section.enabled) throw UserFacingException(txt(R.string.threats_error_off))
+        // En 24.10 su ACL no deja leer cómo va la carga, y sin bloqueos apuntados no hay qué permitir.
+        if (section.text("ban_logoutbound") != "1") throw UserFacingException(txt(R.string.threats_blocked_unrecorded))
     }
 
-    /** Escribe la lista y la carga. Si banIP no llega a cargarla, la deja como estaba. */
+    /**
+     * Escribe la lista y la carga. Si banIP no llega a empezar, la deja como estaba; si empezó, ya la
+     * ha leído (es lo primero que carga) y volver atrás dejaría el fichero distinto de lo que vale.
+     */
     private suspend fun change(edit: (String) -> String) {
-        awaitIdle()
+        reloader.awaitIdle()
         val before = ubus.fileRead(BANIP_ALLOWLIST) ?: throw UserFacingException(txt(R.string.threats_error_permit_denied))
         val after = edit(before)
         if (after == before) return
         ubus.fileWrite(BANIP_ALLOWLIST, after)
-        var loaded = false
+        var started = false
         try {
-            loaded = reload()
+            started = reloader.start()
         } finally {
-            if (!loaded) withContext(NonCancellable) { restore(before) }
+            if (!started) withContext(NonCancellable) { restore(before) }
         }
-        if (!loaded) throw UserFacingException(txt(R.string.threats_error_permit))
+        val problem = when {
+            !started -> R.string.threats_error_permit
+            !reloader.finished() -> R.string.threats_error_permit_slow
+            else -> return
+        }
+        throw UserFacingException(txt(problem))
     }
 
     private suspend fun restore(before: String) = try {
@@ -73,53 +83,10 @@ class ThreatPermitsApi internal constructor(
     } catch (_: UbusException) {
         // Sin llegar al router no hay más que hacer: la próxima lectura dirá qué quedó.
     }
-
-    private suspend fun awaitIdle() {
-        withTimeoutOrNull(RELOAD_TIMEOUT_MS) { while (threatsIdle(runtime()) == false) delay(pollMs) }
-            ?: throw UserFacingException(txt(R.string.threats_error_busy))
-    }
-
-    /**
-     * Recarga y espera a que termine: su fichero de estado cambia (lleva la hora) y vuelve a "active".
-     * Unos segundos después de cada carga banIP aún rechaza órdenes, y `rc init` no lo dice: si no se le
-     * ve empezar, se insiste.
-     */
-    private suspend fun reload(): Boolean {
-        val before = runtime()
-        return withTimeoutOrNull(RELOAD_TIMEOUT_MS) {
-            do {
-                askReload()
-            } while (!started(before))
-            while (threatsIdle(runtime()) != true) delay(pollMs)
-            true
-        } ?: false
-    }
-
-    private suspend fun started(before: String): Boolean = withTimeoutOrNull(START_TIMEOUT_MS) {
-        while (runtime() == before) delay(pollMs)
-        true
-    } ?: false
-
-    private suspend fun askReload() {
-        try {
-            ubus.initAction(BANIP_SERVICE, "reload")
-        } catch (_: UbusException.Refused) {
-            // Aún ocupado: se vuelve a pedir.
-        } catch (_: UbusException.Status) {
-            // Igual, por `rc init`.
-        }
-    }
-
-    private suspend fun runtime(): String = ubus.fileRead(BANIP_RUNTIME).orEmpty()
 }
 
 /** De sobra para unas horas; el registro de serie (128 KB) guarda unas 1.000. */
 private const val LOG_LINES = 2_000
-
-private const val RELOAD_TIMEOUT_MS = 120_000L
-
-/** En la VM empieza en menos de un segundo. */
-private const val START_TIMEOUT_MS = 5_000L
 
 /** Quita los permisos que acababan de madrugada, sin recargar: al apagar la protección ya no hay tarea que los quite. */
 internal suspend fun UbusCaller.dropNightlyPermits() {

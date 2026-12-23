@@ -26,11 +26,10 @@
     <string name="threats_error_not_stopped">The router didn\'t remove the blocks, so it was left as it was.</string>
     <string name="threats_error_cron_denied">The router doesn\'t allow changing its scheduled tasks: without them the lists would go stale, so nothing was changed.</string>
     <string name="threats_blocked_title">Latest blocks</string>
-    <string name="threats_blocked_none">No device at home has tried to reach a dangerous address.</string>
+    <string name="threats_blocked_none">There are no recent blocks in the router\'s log.</string>
     <string name="threats_blocked_help">Tap one for details or to allow it. They come from the router\'s log, which is cleared when it restarts.</string>
     <string name="threats_blocked_unrecorded">Seeing which device it was needs OpenWrt 25.12 or later.</string>
     <string name="threats_blocked_more">Show more</string>
-    <string name="threats_router">The router itself</string>
     <string name="threats_kind_infected">Controls infected computers</string>
     <string name="threats_kind_criminal">Network used by criminals</string>
     <string name="threats_kind_malicious">Viruses, scams or impersonation</string>
@@ -53,4 +52,5 @@
     <string name="threats_error_busy">The router is still loading the lists. Try again in a minute.</string>
     <string name="threats_error_permit">The router didn\'t finish loading the change, so it was left as it was.</string>
     <string name="threats_error_permit_denied">The router doesn\'t allow reading its allowed addresses, so nothing was changed.</string>
+    <string name="threats_error_permit_slow">The change was saved, but the router hasn\'t finished loading the lists. It will apply when it does.</string>
 </resources>

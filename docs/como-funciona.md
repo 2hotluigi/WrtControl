@@ -566,7 +566,8 @@ Con banIP (`luci-app-banip`, 1,7 MB con sus dependencias; ver `openwrt/Threats.k
   marca (`# wrtc_permit` o `# wrtc_night`) y recarga banIP, que mientras tanto sigue bloqueando lo demás.
   La línea del crontab borra de madrugada los `wrtc_night` antes de actualizar las listas. Justo después
   de cargar, banIP rechaza órdenes unos segundos y `rc init` no lo dice: se insiste hasta que su fichero
-  de estado (`/var/run/banIP/banIP.runtime.json`) cambia. Si no termina, la lista vuelve a como estaba.
+  de estado (`/var/run/banIP/banIP.runtime.json`) cambia. Si no llega a empezar, la lista vuelve a como
+  estaba. En 24.10 no se ofrece.
 - Un banIP configurado fuera de la app se enseña, pero no se toca.
 
 ## Reiniciar y restablecer: qué hace en el router

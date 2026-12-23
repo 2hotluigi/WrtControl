@@ -111,11 +111,10 @@ class ThreatsVmTest {
     private suspend fun checkPermits(bad: String) {
         val permits = ThreatPermitsApi(client())
         val activity = permits.read()!!
-        if (activity.recorded) {
-            val block = activity.blocks.single { it.destination == bad }
-            assertEquals(ThreatList.Hagezi, block.list)
-            assertTrue("MAC del cliente: $block", block.mac != null && 80 in block.ports)
-        }
+        if (!activity.recorded) return // 24.10: no se ofrece (ver ThreatPermitsApi)
+        val block = activity.blocks.single { it.destination == bad }
+        assertEquals(ThreatList.Hagezi, block.list)
+        assertTrue("MAC del cliente: $block", block.mac != null && 80 in block.ports)
         permits.allow(ThreatPermit(bad, untilNight = true))
         assertEquals(listOf(ThreatPermit(bad, untilNight = true)), permits.read()!!.permits)
         assertTrue("permitida", "elements" in ssh("nft get element inet banIP allowlist.v4 '{ $bad }'"))

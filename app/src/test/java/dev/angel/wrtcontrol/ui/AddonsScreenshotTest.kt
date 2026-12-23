@@ -99,7 +99,7 @@ class AddonsScreenshotTest {
         val blocks = listOf(
             ThreatBlock(tablet, "192.168.1.20", "203.0.113.7", ThreatList.Hagezi, setOf(443), times = 12, last = 3),
             ThreatBlock("02:00:00:00:00:02", "192.168.1.31", "198.51.100.24", ThreatList.Feodo, setOf(8443), times = 2, last = 2),
-            ThreatBlock(null, "192.0.2.5", "198.51.100.80", ThreatList.Spamhaus, setOf(53), times = 1, last = 1),
+            ThreatBlock(null, "10.99.0.2", "198.51.100.80", ThreatList.Spamhaus, setOf(53), times = 1, last = 1),
         )
         val permits = listOf(ThreatPermit("203.0.113.90", untilNight = true), ThreatPermit("203.0.113.91", untilNight = false))
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

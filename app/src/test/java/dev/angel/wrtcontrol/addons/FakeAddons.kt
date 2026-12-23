@@ -133,6 +133,9 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
     /** Cuántas órdenes de recargar pasa por alto sin decirlo, como tras una carga. */
     var banipDeaf = 0
 
+    /** Cómo acaba cada recarga. */
+    var banipEndsAs = "active"
+
     /** `banip.allowlist` tal como la cargó banIP la última vez. */
     var banipAllowed = ""
     private var banipRuns = 0
@@ -216,7 +219,7 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
             "reload" -> if (banipDeaf > 0) banipDeaf-- else if (banipLists != null && !banipBusy && !banipStuck) {
                 banipAllowed = fake.files["/etc/banip/banip.allowlist"].orEmpty()
                 banipRuns++
-                fake.files["/var/run/banIP/banIP.runtime.json"] = """{ "status": "active", "last_run": "$banipRuns" }"""
+                fake.files["/var/run/banIP/banIP.runtime.json"] = """{ "status": "$banipEndsAs", "last_run": "$banipRuns" }"""
             }
             "stop" -> {
                 banipLists = null

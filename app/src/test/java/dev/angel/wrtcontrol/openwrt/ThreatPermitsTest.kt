@@ -46,14 +46,14 @@ class ThreatPermitsTest {
             "dnsmasq[1]: query banIP" to 2_500L,
             line("203.0.113.7", 8443) to 3_000L,
             "kernel: banIP/inbound/drop/cinsscore.v4: IN=eth1 OUT= SRC=203.0.113.9 DST=192.0.2.1 DPT=22" to 4_000L,
-            "kernel: banIP/outbound/reject/feodo.v4: IN= OUT=eth1 SRC=192.0.2.1 DST=203.0.113.8 PROTO=ICMP TYPE=8" to 500L,
+            "kernel: banIP/outbound/reject/feodo.v4: IN=wrtcvpn OUT=eth1 MAC= SRC=10.99.0.2 DST=203.0.113.8 PROTO=ICMP TYPE=8" to 500L,
             line("no-es-una-ip", 80) to 5_000L,
         ).map { (msg, time) -> LogJson.Line(msg, time) }
         assertEquals(
             listOf(
                 ThreatBlock("02:00:00:00:00:99", "192.168.1.99", "203.0.113.7", ThreatList.Hagezi, setOf(80, 8443), times = 2, last = 3_000),
                 ThreatBlock("02:00:00:00:00:aa", "192.168.1.5", "198.51.100.1", ThreatList.Spamhaus, setOf(443), times = 1, last = 2_000),
-                ThreatBlock(null, "192.0.2.1", "203.0.113.8", ThreatList.Feodo, emptySet(), times = 1, last = 500),
+                ThreatBlock(null, "10.99.0.2", "203.0.113.8", ThreatList.Feodo, emptySet(), times = 1, last = 500),
             ),
             parseThreatBlocks(log),
         )
@@ -83,7 +83,7 @@ class ThreatPermitsTest {
     }
 
     @Test
-    fun `si banIP no termina de cargarlo, la lista queda como estaba`() = runTest {
+    fun `si banIP no empieza a cargarlo, la lista queda como estaba`() = runTest {
         val s = setup()
         s.threats.set(true)
         s.addons.banipStuck = true
@@ -93,6 +93,20 @@ class ThreatPermitsTest {
         } catch (_: UserFacingException) {
         }
         assertEquals(uplink, s.allowlist)
+    }
+
+    @Test
+    fun `si empezo a cargarlo y acabo mal, el permiso se queda porque ya vale`() = runTest {
+        val s = setup()
+        s.threats.set(true)
+        s.addons.banipEndsAs = "error"
+        try {
+            s.permits.allow(ThreatPermit("203.0.113.7", untilNight = false))
+            fail("tenía que avisar")
+        } catch (_: UserFacingException) {
+        }
+        assertEquals(s.addons.banipAllowed, s.allowlist)
+        assertTrue("203.0.113.7" in s.allowlist)
     }
 
     @Test

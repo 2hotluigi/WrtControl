@@ -19,6 +19,7 @@ import dev.angel.wrtcontrol.openwrt.ThreatActivity
 import dev.angel.wrtcontrol.openwrt.ThreatBlock
 import dev.angel.wrtcontrol.openwrt.ThreatList
 import dev.angel.wrtcontrol.openwrt.ThreatPermit
+import dev.angel.wrtcontrol.ui.LocalAppLocked
 import dev.angel.wrtcontrol.ui.design.GroupCard
 import dev.angel.wrtcontrol.ui.design.GroupRow
 import dev.angel.wrtcontrol.ui.design.LocalPalette
@@ -54,10 +55,12 @@ fun ThreatActivityCard(
             }
         }
     }
-    chosen?.let { block ->
+    // Un diálogo es otra ventana: quedaría por encima de la pantalla de bloqueo.
+    val locked = LocalAppLocked.current
+    chosen?.takeIf { !locked }?.let { block ->
         BlockDialog(block, deviceName(block, names), onClose = { chosen = null }) { chosen = null; onAllow(it) }
     }
-    revoking?.let { address ->
+    revoking?.takeIf { !locked }?.let { address ->
         AlertDialog(
             onDismissRequest = { revoking = null },
             title = { Text(stringResource(R.string.threats_revoke_title, address)) },
@@ -106,9 +109,8 @@ private fun Blocks(recorded: Boolean, blocks: List<ThreatBlock>, names: Map<Stri
 @Composable
 private fun Heading(text: Int) = GroupRow(stringResource(text), labelColor = LocalPalette.current.secondary, divider = false)
 
-@Composable
 private fun deviceName(block: ThreatBlock, names: Map<String, String>): String =
-    if (block.mac == null) stringResource(R.string.threats_router) else names[block.mac] ?: block.source
+    block.mac?.let { names[it] } ?: block.source
 
 private fun kind(list: ThreatList?): Int = when (list) {
     ThreatList.Feodo -> R.string.threats_kind_infected

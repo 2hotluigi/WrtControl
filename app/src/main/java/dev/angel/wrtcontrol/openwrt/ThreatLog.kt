@@ -23,7 +23,7 @@ internal const val BANIP_RUNTIME = "/var/run/banIP/banIP.runtime.json"
 
 /** Un aparato que quiso ir a una dirección peligrosa. */
 data class ThreatBlock(
-    /** null: el propio router. */
+    /** null: entró por una interfaz sin MAC, como un teléfono conectado por WireGuard. */
     val mac: String?,
     val source: String,
     val destination: String,
@@ -95,9 +95,13 @@ private val BLOCK_IPV6 = Regex("""(?=.*:.*:)[0-9A-Fa-f:]{2,39}""")
 /** Una dirección suelta, sin nombres ni redes: lo único que se escribe en la lista de permitidas. */
 internal fun isIpAddress(text: String): Boolean = BLOCK_IPV4.matches(text) || BLOCK_IPV6.matches(text)
 
-/** ¿Ha terminado banIP de cargar? null si [json] (su fichero de estado) no lo dice. */
-internal fun threatsIdle(json: String): Boolean? = try {
-    ((UbusJson.parseToJsonElement(json) as? JsonObject)?.get("status") as? JsonPrimitive)?.contentOrNull?.let { it == "active" }
+/** Estados de banIP: cargando las listas y en marcha. Los demás (error, stopped, disabled) no cambian solos. */
+internal const val BANIP_LOADING = "processing"
+internal const val BANIP_ACTIVE = "active"
+
+/** Cómo está banIP según [json], su fichero de estado; null si no lo dice (lo está escribiendo). */
+internal fun threatsStatus(json: String): String? = try {
+    ((UbusJson.parseToJsonElement(json) as? JsonObject)?.get("status") as? JsonPrimitive)?.contentOrNull
 } catch (_: SerializationException) {
     null
 }

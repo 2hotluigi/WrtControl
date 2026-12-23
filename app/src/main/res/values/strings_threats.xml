@@ -26,11 +26,10 @@
     <string name="threats_error_not_stopped">El router no quitó los bloqueos, así que se dejó como estaba.</string>
     <string name="threats_error_cron_denied">El router no deja cambiar sus tareas programadas: sin ellas las listas se quedarían viejas, así que no se cambió nada.</string>
     <string name="threats_blocked_title">Últimos bloqueos</string>
-    <string name="threats_blocked_none">Ningún aparato de casa ha intentado ir a una dirección peligrosa.</string>
+    <string name="threats_blocked_none">No hay bloqueos recientes en el registro del router.</string>
     <string name="threats_blocked_help">Toca uno para ver los detalles o permitirlo. Salen del registro del router, que se borra al reiniciarlo.</string>
     <string name="threats_blocked_unrecorded">Para ver qué aparato fue hace falta OpenWrt 25.12 o más nuevo.</string>
     <string name="threats_blocked_more">Ver más</string>
-    <string name="threats_router">El propio router</string>
     <string name="threats_kind_infected">Controla equipos infectados</string>
     <string name="threats_kind_criminal">Red usada por delincuentes</string>
     <string name="threats_kind_malicious">Virus, estafas o suplantaciones</string>
@@ -53,4 +52,5 @@
     <string name="threats_error_busy">El router aún está cargando las listas. Prueba otra vez en un minuto.</string>
     <string name="threats_error_permit">El router no terminó de cargar el cambio, así que se dejó como estaba.</string>
     <string name="threats_error_permit_denied">El router no deja leer sus direcciones permitidas, así que no se cambió nada.</string>
+    <string name="threats_error_permit_slow">El cambio quedó guardado, pero el router no ha terminado de cargar las listas. Valdrá cuando termine.</string>
 </resources>
