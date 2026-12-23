@@ -13,6 +13,8 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 - Protección contra amenazas, en Funciones del router: el router corta la conexión con direcciones de
   internet que se sabe que son peligrosas (virus, estafas, equipos infectados, atacantes), con listas
   públicas que se actualizan cada madrugada, y cuenta lo que lleva cortado. Hacen falta 256 MB de memoria.
+- Con ella encendida (OpenWrt 25.12 o más nuevo), qué aparato quiso ir a una dirección peligrosa, y
+  "Permitir" esa dirección hasta la madrugada o para siempre.
 
 ## [0.11.0]
 

@@ -20,6 +20,7 @@ import dev.angel.wrtcontrol.openwrt.Recorder
 import dev.angel.wrtcontrol.openwrt.RouterLights
 import dev.angel.wrtcontrol.openwrt.Steering
 import dev.angel.wrtcontrol.openwrt.SystemInfo
+import dev.angel.wrtcontrol.openwrt.ThreatActivity
 import dev.angel.wrtcontrol.openwrt.ThreatGuard
 import dev.angel.wrtcontrol.openwrt.UsageHistory
 import dev.angel.wrtcontrol.openwrt.WanLink
@@ -67,6 +68,9 @@ data class PackageListing(val installed: InstalledPackages?)
 
 /** El DNS de internet, o null si el router no tiene dnsmasq o no deja leerlo. */
 data class DnsReading(val value: InternetDns?)
+
+/** Lo que cortó la protección contra amenazas, o null si la app no la gestiona en este router. */
+data class ThreatsReading(val value: ThreatActivity?)
 
 /** El reparto entre núcleos, o null si el router no deja leerlo. */
 data class SteeringReading(val value: Steering?)
@@ -243,6 +247,9 @@ class RouterMonitor(
 
     /** La protección contra amenazas del router y lo que lleva cortado. */
     val threats: Feed<ThreatGuard> = feed { router.use { it.threats.read() } }
+
+    /** Qué aparatos quisieron ir a direcciones peligrosas, y qué direcciones se dejan pasar. */
+    val threatActivity: Feed<ThreatsReading> = feed { router.use { ThreatsReading(it.threatPermits.read()) } }
 
     /** Cuánto reparte el router el tráfico entre los núcleos (null: no deja leerlo). */
     val steering: Feed<SteeringReading> = feed { router.use { SteeringReading(it.steering.read()) } }

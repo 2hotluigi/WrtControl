@@ -26,7 +26,7 @@ class ThreatsApi internal constructor(
     private val updateMinute: () -> Int = { Random.nextInt(MINUTES_PER_HOUR) },
 ) {
     suspend fun read(): ThreatGuard {
-        val section = optional { ubus.threatSection() }
+        val section = ifAvailable { ubus.threatSection() }
         if (section == null) {
             val info = ubus.callAs<SystemInfo>("system", "info")
             return when {
@@ -34,7 +34,7 @@ class ThreatsApi internal constructor(
                 else -> ThreatGuard.Missing(fits = info.root?.let { it.avail >= BANIP_SPACE_KIB } ?: true)
             }
         }
-        val counters = optional { ubus.threatCounters() }
+        val counters = ifAvailable { ubus.threatCounters() }
         val enabled = section.text("ban_enabled") == "1"
         return if (foreignThreats(section)) {
             ThreatGuard.Foreign(enabled, counters)
@@ -61,7 +61,7 @@ class ThreatsApi internal constructor(
      * abiertos (ver Threats.kt). Se llama al dar acceso remoto.
      */
     suspend fun syncVpnPorts() = writeLock.withLock {
-        val section = optional { ubus.threatSection() } ?: return@withLock
+        val section = ifAvailable { ubus.threatSection() } ?: return@withLock
         val on = ownsThreats(section) && section.text("ban_enabled") == "1"
         if (on && !allowsPorts(section, wireGuardPorts(ubus.uciSections("network")))) turnOn()
     }
@@ -141,6 +141,7 @@ class ThreatsApi internal constructor(
         }
         stopAndDisable()
         if (tx.threatCounters() != null) throw UserFacingException(txt(R.string.threats_error_not_stopped))
+        ifAvailable { ubus.dropNightlyPermits() }
         ubus.scheduleThreats(null)
     }
 
@@ -170,19 +171,19 @@ class ThreatsApi internal constructor(
     }
 }
 
-private const val MINUTES_PER_HOUR = 60
+internal const val MINUTES_PER_HOUR = 60
 
 /** Bajar y cargar las listas tarda 15 s en la VM; en un router lento o con una mala conexión, más. */
 private const val LOAD_TIMEOUT_MS = 150_000L
 private const val LOAD_ROLLBACK_SECONDS = 180
 
-private val UciSection.enabled: Boolean get() = text("ban_enabled") == "1"
+internal val UciSection.enabled: Boolean get() = text("ban_enabled") == "1"
 
 /** banIP escribe en su configuración (la WAN que encuentra) al arrancar: se compara solo lo que cambia la app. */
 private fun UciSection.sameSwitch(other: UciSection): Boolean =
     enabled == other.enabled && ownsThreats(this) == ownsThreats(other) && items("ban_allowflag") == other.items("ban_allowflag")
 
-private suspend fun UbusCaller.threatSection(): UciSection? = uciSections(BANIP_CONFIG).firstOrNull { it.type == "banip" }
+internal suspend fun UbusCaller.threatSection(): UciSection? = uciSections(BANIP_CONFIG).firstOrNull { it.type == "banip" }
 
 private suspend fun UbusSession.stageThreats(section: UciSection, options: ThreatOptions) {
     uciSet(BANIP_CONFIG, section.name, options.values)
@@ -205,7 +206,7 @@ private suspend fun UbusCaller.threatCounters(): ThreatCounters? {
 private suspend fun UbusCaller.hasDns(): Boolean = lookup(UPSTREAM_PROBE).let { it == Lookup.Resolved || it == Lookup.Unavailable }
 
 /** Lo que puede faltar (paquete sin instalar, sin permiso): null en vez de error. Si no se llega al router, sí falla. */
-private suspend fun <T> optional(block: suspend () -> T): T? = try {
+internal suspend fun <T> ifAvailable(block: suspend () -> T): T? = try {
     block()
 } catch (_: UbusException.AccessDenied) {
     null

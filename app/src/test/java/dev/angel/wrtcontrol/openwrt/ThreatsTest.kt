@@ -41,7 +41,7 @@ class ThreatsTest {
         api.set(true)
         assertTrue("banip enable" in addons.initActions && "banip start" in addons.initActions)
         assertEquals(listOf("feodo", "spamhaus", "threat", "hagezi", "cinsscore", "dshield"), addons.banipLists)
-        assertEquals("17 4 * * * /etc/init.d/banip reload # wrtc_banip\n", addons.crontab())
+        assertEquals(threatsCronLine(17) + "\n", addons.crontab())
         addons.banipPackets = 2
         val on = api.read() as ThreatGuard.Ready
         assertTrue(on.on && !on.loading)
