@@ -20,6 +20,7 @@ import dev.angel.wrtcontrol.openwrt.Recorder
 import dev.angel.wrtcontrol.openwrt.RouterLights
 import dev.angel.wrtcontrol.openwrt.Steering
 import dev.angel.wrtcontrol.openwrt.SystemInfo
+import dev.angel.wrtcontrol.openwrt.ThreatGuard
 import dev.angel.wrtcontrol.openwrt.UsageHistory
 import dev.angel.wrtcontrol.openwrt.WanLink
 import dev.angel.wrtcontrol.openwrt.WanUsage
@@ -239,6 +240,9 @@ class RouterMonitor(
 
     /** A quién pregunta el router los nombres de internet (null: no deja leerlo). */
     val internetDns: Feed<DnsReading> = feed { router.use { DnsReading(it.internetDns.read()) } }
+
+    /** La protección contra amenazas del router y lo que lleva cortado. */
+    val threats: Feed<ThreatGuard> = feed { router.use { it.threats.read() } }
 
     /** Cuánto reparte el router el tráfico entre los núcleos (null: no deja leerlo). */
     val steering: Feed<SteeringReading> = feed { router.use { SteeringReading(it.steering.read()) } }

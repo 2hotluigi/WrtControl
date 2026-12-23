@@ -90,6 +90,9 @@ anything on the router.
   intercepts DNS. One more tap encrypts it (DNS over HTTPS, installing https-dns-proxy): the
   provider can no longer see or answer the queries, and if encryption stops answering the router
   falls back to the previous DNS on its own until it answers again.
+- **Threat protection.** The router cuts connections with internet addresses known to be dangerous
+  (viruses, scams, infected computers, attackers), using public lists that it updates every night, and
+  the app shows how much it has blocked. It installs banIP and needs a router with 256 MB of memory.
 - **Router lights.** Turn them off at night (in a bedroom, say) and back on, and they go back
   to doing what they did before.
 - **Spread across cores.** Let the router use all its processor cores to move traffic, the

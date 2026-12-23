@@ -1,5 +1,6 @@
 package dev.angel.wrtcontrol.ui.addons
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -131,6 +132,7 @@ class AddonsViewModel(private val repo: RouterRepository) : ViewModel() {
                 endpoints = setup.publicAddresses.ifEmpty { config.endpoints },
             ),
         )
+        keepReachable(api)
     }
 
     /**
@@ -189,5 +191,19 @@ class AddonsViewModel(private val repo: RouterRepository) : ViewModel() {
             verifies?.let { repo.markVerified(it) }
         }
         if (started) notice = null
+    }
+}
+
+/**
+ * Con la protección contra amenazas encendida, deja siempre abierto el puerto del acceso remoto.
+ * El acceso ya funciona: si esto falla, solo se pierde esa garantía y no se da por fallido.
+ */
+private suspend fun keepReachable(api: OpenWrtApi) {
+    try {
+        api.threats.syncVpnPorts()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+        Log.w("WrtControl", "No se pudo dejar abierto el puerto del acceso remoto en banIP", e)
     }
 }

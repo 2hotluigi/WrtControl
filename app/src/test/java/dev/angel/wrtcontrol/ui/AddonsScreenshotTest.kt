@@ -18,11 +18,14 @@ import dev.angel.wrtcontrol.openwrt.DnsProtocol
 import dev.angel.wrtcontrol.openwrt.DnsProvider
 import dev.angel.wrtcontrol.openwrt.Interception
 import dev.angel.wrtcontrol.openwrt.InternetDns
+import dev.angel.wrtcontrol.openwrt.ThreatCounters
+import dev.angel.wrtcontrol.openwrt.ThreatGuard
 import dev.angel.wrtcontrol.txt
 import dev.angel.wrtcontrol.ui.addons.DnsCardContent
 import dev.angel.wrtcontrol.ui.addons.InterceptionCheck
 import dev.angel.wrtcontrol.ui.addons.RelayCardContent
 import dev.angel.wrtcontrol.ui.addons.RelayCheck
+import dev.angel.wrtcontrol.ui.addons.ThreatsCardContent
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -72,6 +75,25 @@ class AddonsScreenshotTest {
                 onInstallDoh = {},
                 onCheck = {},
             )
+        }
+    }
+
+    @Test
+    fun `proteccion contra amenazas`() = both("proteccion-amenazas") {
+        val counters = ThreatCounters(setOf("feodo", "hagezi"), outgoing = 12, incoming = 3480)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (guard in listOf(ThreatGuard.Missing(fits = true), ThreatGuard.Ready(on = true, counters))) {
+                ThreatsCardContent(guard, progress = null, enabled = true, canInstall = true, onChange = {}, onInstall = {})
+            }
+        }
+    }
+
+    @Test
+    fun `proteccion contra amenazas, otros casos`() = both("proteccion-amenazas-casos") {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (guard in listOf(ThreatGuard.Ready(on = true, counters = null), ThreatGuard.Foreign(on = true, null), ThreatGuard.LowMemory)) {
+                ThreatsCardContent(guard, progress = null, enabled = true, canInstall = true, onChange = {}, onInstall = {})
+            }
         }
     }
 

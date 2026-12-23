@@ -534,6 +534,33 @@ Con https-dns-proxy (`luci-app-https-dns-proxy`, unos 100 KB con libcurl ya en e
   cuando el DoH contesta otros 3 minutos, lo devuelve. No hace nada si la sección ya no está en DNS
   cifrado de la app. Al dejar de cifrar se quitan el script, su línea y el servicio.
 
+## Protección contra amenazas: qué hace en el router
+
+Con banIP (`luci-app-banip`, 1,7 MB con sus dependencias; ver `openwrt/Threats.kt`,
+`openwrt/ThreatsApi.kt`). Hacen falta 256 MB de memoria.
+
+- **Qué bloquea.** banIP baja listas públicas y pone sus reglas en una tabla propia de nftables
+  (`inet banIP`), aparte de la de fw4 y de las del control parental. En las dos direcciones, `feodo`,
+  `spamhaus` (`drop` en 24.10) y `threat`; solo lo que sale de casa, `hagezi`; solo lo que llega de
+  fuera, `cinsscore` y `dshield`. Son unas 45.000 direcciones y tardan unos 15 s en cargar en la VM.
+- **Qué apaga de lo que trae de serie.** El bloqueo de quien falla la contraseña de LuCI o de SSH
+  (`ban_loglimit 0`, `ban_autoblocklist 0`): dejaría fuera al dueño por equivocarse. Y los límites de
+  conexiones nuevas para toda la casa (`ban_synlimit`, `ban_udplimit`, `ban_icmplimit`), que cortarían
+  un servidor propio.
+- **En 24.10** (banIP 1.5.6) no apunta los bloqueos en el registro, porque ahí el límite de apuntes
+  va en la regla que corta y dejaría pasar lo que insiste mucho; `ban_feedreset` hace que `hagezi`
+  corte todos los puertos, y `ban_deduplicate 0` evita que una lista de salida vacíe una de entrada.
+- **El acceso remoto no se bloquea.** Los puertos de WireGuard van en `ban_allowflag`: la dirección de
+  un móvil se comparte y podría estar en una lista. Se vuelven a escribir al dar acceso remoto.
+- **Encender y apagar** va por `applySafely`: se da por bueno si carga alguna lista y el router sigue
+  resolviendo nombres; si no, se deshace y banIP se queda parado. Para arrancarlo se usa `stop` y
+  `start`: mientras carga, `restart` lo rechaza.
+- **Actualización.** Una línea en el crontab (`wrtc_banip`) recarga las listas de madrugada, en un
+  minuto al azar. Al apagar se quita.
+- **Lo que lleva cortado** se lee de los contadores de las reglas con `nft --terse --json list
+  ruleset`, que LuCI ya permite. Cuenta paquetes, no intentos, y vuelve a cero al recargar las listas.
+- Un banIP configurado fuera de la app se enseña, pero no se toca.
+
 ## Reiniciar y restablecer: qué hace en el router
 
 En Ajustes, con los mismos permisos que LuCI (`openwrt/RouterPower.kt`). Son lo único que deja la

@@ -178,6 +178,7 @@ fun AddonsScreen(address: String) {
 
                 item { SectionTitle(stringResource(R.string.addons_home_network_title)) }
                 item { DnsCard(address) }
+                item { ThreatsCard(address) }
                 item {
                     AddonCard(Addon.Sqm, status(Addon.Sqm), canInstall = tool != null, busy = busy,
                         onInstall = { installing = Addon.Sqm }, onFinish = {},

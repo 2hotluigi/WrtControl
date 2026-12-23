@@ -6,6 +6,7 @@ import dev.angel.wrtcontrol.ubus.RecordedCall
 import dev.angel.wrtcontrol.ubus.Reply
 import dev.angel.wrtcontrol.ubus.accessDenied
 import dev.angel.wrtcontrol.ubus.ok
+import dev.angel.wrtcontrol.ubus.status
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -118,6 +119,24 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
     /** Lo que había en cada instancia de dnsmasq antes de que https-dns-proxy la cambiara (sus doh_backup_*). */
     private val dohBackup = mutableMapOf<String, Pair<JsonElement?, JsonElement?>>()
 
+    /** Las listas que tiene cargadas banIP; null: no está en marcha (sin su tabla de nftables). */
+    var banipLists: List<String>? = null
+
+    /** banIP no consigue bajar ninguna lista. */
+    var banipOffline = false
+
+    /** banIP está a medias de cargar: rechaza `restart` y `start` hasta que se para, como el de verdad. */
+    var banipBusy = false
+
+    /** Los puertos que dejan pasar las reglas cargadas (no los de la configuración). */
+    var banipOpenPorts: List<String> = emptyList()
+
+    /** Lo que contesta a las próximas lecturas de configuración, como rpcd recargándose tras instalar un paquete. */
+    val settling = ArrayDeque<Reply>()
+
+    /** Paquetes que llevan cortados las reglas de cada lista, en cada sentido. */
+    var banipPackets = 0L
+
     init {
         fake.intercept = ::handle
         fake.otherDnsPort = { port -> if (dohRunning && port in dohPorts()) !dohBlocked else null }
@@ -156,17 +175,52 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
         dohBackup.clear()
     }
 
+    /** Como `nft --terse --json list ruleset` con la tabla de banIP: sus reglas, sin las direcciones. */
+    private fun banipRuleset(lists: List<String>) = buildJsonObject {
+        putJsonArray("nftables") {
+            addJsonObject { putJsonObject("table") { put("family", "inet"); put("name", "banIP") } }
+            for (chain in listOf("_inbound", "_outbound")) {
+                for (set in listOf("allowlist.v4") + lists.map { "$it.v4" } + "blocklist.v4") {
+                    addJsonObject {
+                        putJsonObject("rule") {
+                            put("family", "inet"); put("table", "banIP"); put("chain", chain)
+                            putJsonArray("expr") {
+                                addJsonObject { putJsonObject("match") { put("op", "=="); put("right", "@$set") } }
+                                addJsonObject { putJsonObject("counter") { put("packets", if (set == "blocklist.v4") 0 else banipPackets) } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun banip(action: String?) {
+        when (action) {
+            "start", "restart" -> if (!banipBusy) {
+                banipOpenPorts = fake.list("global", "ban_allowflag")
+                banipLists = fake.list("global", "ban_feed").takeIf { fake.option("global", "ban_enabled") == "1" && !banipOffline }
+            }
+            "stop" -> {
+                banipLists = null
+                banipBusy = false
+            }
+        }
+    }
+
     private val deps = mapOf(
         "luci-proto-wireguard" to listOf("wireguard-tools", "kmod-wireguard"),
         "luci-app-sqm" to listOf("sqm-scripts"),
         "luci-app-upnp" to listOf("miniupnpd-nftables"),
         "luci-app-ddns" to listOf("ddns-scripts"),
         "luci-app-https-dns-proxy" to listOf("https-dns-proxy"),
+        "luci-app-banip" to listOf("banip", "gawk"),
     )
 
     /** De qué paquete sale el permiso de LuCI para cada configuración u objeto ubus. */
     private val aclFrom = mapOf(
         "sqm" to "luci-app-sqm", "upnpd" to "luci-app-upnp", "ddns" to "luci-app-ddns", "https-dns-proxy" to "luci-app-https-dns-proxy",
+        "banip" to "luci-app-banip",
     )
 
     fun install(vararg names: String) {
@@ -194,6 +248,14 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
             fake.section("cfg01doh", doh, "resolver_url" to "https://cloudflare-dns.com/dns-query", "listen_port" to "5053", config = doh)
             fake.section("cfg02doh", doh, "resolver_url" to "https://dns.google/dns-query", "listen_port" to "5054", config = doh)
             startDoh()
+        }
+        if ("banip" in pkgs && fake.committed["global"] == null) {
+            fake.section(
+                "global", "banip", "ban_enabled" to "0", "ban_autodetect" to "1",
+                "ban_logterm" to listOf("Exit before auth from", "luci: failed login"), config = "banip",
+            )
+            val feeds = listOf("cinsscore", "country", "dshield", "feodo", "hagezi", "spamhaus", "threat", "tor")
+            fake.files["/etc/banip/banip.feeds"] = feeds.joinToString(",", "{", "}") { "\"$it\":{\"rule\":\"feed 1\"}" }
         }
         if ("ddns-scripts" in pkgs && fake.committed["myddns_ipv4"] == null) {
             fake.section("global", "ddns", "upd_privateip" to "0", config = "ddns")
@@ -238,7 +300,7 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
         val a = call.args
         fun arg(key: String) = a[key]?.jsonPrimitive?.content
         return when (call.name) {
-            "uci.get" -> aclFrom[arg("config")]?.let { pkg -> if (pkg in installed) null else accessDenied }
+            "uci.get" -> settling.removeFirstOrNull() ?: aclFrom[arg("config")]?.let { pkg -> if (pkg in installed) null else accessDenied }
             "system.info" -> ok(
                 """{"localtime":${fake.localTime},"uptime":100,"root":{"total":102400,"free":71680,"used":30720,"avail":71680}}""",
             )
@@ -281,7 +343,9 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
             } else {
                 ok(buildJsonObject { protos.forEach { putJsonObject(it) {} } }.toString())
             }
-            "file.exec" -> if (arg("command") != "/sbin/ifup") null else {
+            "file.exec" -> if (arg("command") == "/usr/sbin/nft") {
+                banipLists?.let { ok(buildJsonObject { put("code", 0); put("stdout", banipRuleset(it).toString()) }.toString()) }
+            } else if (arg("command") != "/sbin/ifup") null else {
                 val iface = a["params"]!!.jsonArray.first().jsonPrimitive.content
                 ifups += iface
                 if (iface in wgInterfaces() && "wireguard" in protos && !wgFails) {
@@ -295,6 +359,11 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
                 if (arg("name") == "ddns" && arg("action") in setOf("start", "restart")) ddnsStarted = ddnsEnabled().toSet()
                 if (arg("name") == "ddns" && arg("action") == "stop") ddnsStarted = emptySet()
                 if (arg("name") == "network" && arg("action") == "restart" && "wireguard-tools" in installed) protos += "wireguard"
+                if (arg("name") == "banip") {
+                    // Con setInitAction, su script le pregunta a rpcd, que está parado ejecutándolo: ubus corta a los 30 s.
+                    if (call.name == "luci.setInitAction") return status(UBUS_TIMEOUT)
+                    banip(arg("action"))
+                }
                 if (arg("name") == "https-dns-proxy") when (arg("action")) {
                     "start", "restart" -> startDoh()
                     "stop" -> stopDoh()
@@ -411,3 +480,6 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
         "Package: $n\nVersion: $v\nDepends: libc\nStatus: install user installed\nArchitecture: x86_64\nInstalled-Time: 1"
     } + "\n\nPackage: old-thing\nVersion: 1\nStatus: deinstall ok not-installed\n"
 }
+
+/** UBUS_STATUS_TIMEOUT */
+private const val UBUS_TIMEOUT = 7

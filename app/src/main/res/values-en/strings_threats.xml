@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="threats_title">Threat protection</string>
+    <string name="threats_summary">The router cuts connections with internet addresses known to be dangerous: viruses, scams, infected computers and attackers.</string>
+    <string name="threats_switch">Block threats</string>
+    <string name="threats_on">Watching the whole home, guests included</string>
+    <string name="threats_off">Off</string>
+    <string name="threats_loading">Downloading the lists. Nothing is blocked until it finishes; it needs internet.</string>
+    <string name="threats_outgoing">Blocked on the way out</string>
+    <string name="threats_incoming">Blocked on the way in</string>
+    <string name="threats_counters_help">These are data packets: a single attempt can send several. The count goes back to zero when the lists are updated, every night.</string>
+    <string name="threats_low_memory">This router doesn\'t have enough memory for the lists: it needs 256 MB.</string>
+    <string name="threats_no_space">There\'s no room on the router to install it: it needs 3 MB free.</string>
+    <string name="threats_foreign_on">It\'s on, but it was set up outside the app (banIP): manage it from LuCI.</string>
+    <string name="threats_foreign_off">It\'s off and it was set up outside the app (banIP): manage it from LuCI.</string>
+    <string name="threats_install_title">Install the protection</string>
+    <string name="threats_install_text">The router will download banIP (about 2 MB) from the OpenWrt servers and then the lists of dangerous addresses, which are public and updated every night. It sends nothing about your network to anyone. It can take a couple of minutes.\n\nThe lists may sometimes block a site that\'s safe. If something stops opening, turn it off here.</string>
+    <string name="threats_busy_installing">Installing threat protection…</string>
+    <string name="threats_busy_on">Downloading the lists and turning on the protection…</string>
+    <string name="threats_busy_off">Turning off threat protection…</string>
+    <string name="threats_error_cannot_install">This router doesn\'t let the app install packages: install luci-app-banip from LuCI.</string>
+    <string name="threats_error_missing">The protection (banIP) isn\'t installed on the router.</string>
+    <string name="threats_error_foreign">banIP was set up outside the app, so nothing was changed: manage it from LuCI.</string>
+    <string name="threats_error_no_lists">The router\'s version of banIP doesn\'t have the lists the app uses, so nothing was changed.</string>
+    <string name="threats_error_not_applied">The router couldn\'t download the lists or lost internet when turning it on, so it was left as it was.</string>
+    <string name="threats_error_not_stopped">The router didn\'t remove the blocks, so it was left as it was.</string>
+    <string name="threats_error_cron_denied">The router doesn\'t allow changing its scheduled tasks: without them the lists would go stale, so nothing was changed.</string>
+</resources>
