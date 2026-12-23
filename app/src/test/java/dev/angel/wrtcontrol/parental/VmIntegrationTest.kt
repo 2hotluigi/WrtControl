@@ -14,6 +14,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
@@ -92,8 +93,17 @@ class VmIntegrationTest {
         repeat(4) { attempt ->
             val process = ProcessBuilder(listOf("ssh", "-o", "BatchMode=yes") + sshOptions + listOf("root@$vm", command))
                 .redirectErrorStream(true).start()
+            // Un comando que no acaba dejaba la prueba esperando hasta el límite de la CI, sin decir cuál era.
+            val hung = AtomicBoolean()
+            thread(isDaemon = true) {
+                if (!process.waitFor(SSH_LIMIT_SECONDS, TimeUnit.SECONDS)) {
+                    hung.set(true)
+                    process.destroyForcibly()
+                }
+            }
             out = process.inputStream.bufferedReader().readText()
             process.waitFor(30, TimeUnit.SECONDS)
+            check(!hung.get()) { "el router no terminó en $SSH_LIMIT_SECONDS s: $command\n$out" }
             if (process.exitValue() != 255) return out.trim()
             log("ssh falló (intento ${attempt + 1}): ${out.trim().lines().lastOrNull()}")
             Thread.sleep(1000)
@@ -607,6 +617,9 @@ class VmIntegrationTest {
     }
 
     private companion object {
+        /** Ningún comando de la prueba tarda tanto. */
+        const val SSH_LIMIT_SECONDS = 90L
+
         const val CLIENT_MAC = "02:00:00:00:00:99"
 
         /** Por donde la prueba manda la segunda línea de la conexión abierta antes del filtro. */
