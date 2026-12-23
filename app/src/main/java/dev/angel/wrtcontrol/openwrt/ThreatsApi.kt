@@ -90,8 +90,17 @@ class ThreatsApi internal constructor(
             )
         } catch (e: ChangeRevertedException) {
             // Solo si se sabe que quedó parada: en la duda, la línea es la que lo arregla.
-            if (!before.enabled) withContext(NonCancellable) { ifAvailable { if (tx.threatCounters() == null) ubus.scheduleThreats(null) } }
+            if (!before.enabled) withContext(NonCancellable) { dropUpdatesIfStopped(tx) }
             throw e
+        }
+    }
+
+    /** Deshaciendo un cambio: si esto falla, lo que hay que contar es por qué se deshizo. */
+    private suspend fun dropUpdatesIfStopped(tx: UbusSession) {
+        try {
+            if (tx.threatCounters() == null) ubus.scheduleThreats(null)
+        } catch (_: UbusException) {
+            // La línea que se queda no hace daño: con banIP apagado, solo comprueba que no haya reglas.
         }
     }
 
@@ -138,7 +147,8 @@ class ThreatsApi internal constructor(
 
     /** Vuelve a arrancar banIP aunque esté a medias de cargar (ver Threats.kt). */
     private suspend fun relaunch() {
-        ubus.initAction(BANIP_SERVICE, "stop")
+        // Si el router tarda en contestar, hace el trabajo igual: que no se quede sin arrancar.
+        runTolerant("stop")
         ubus.initAction(BANIP_SERVICE, "start")
     }
 
@@ -155,6 +165,8 @@ class ThreatsApi internal constructor(
             // Se comprueba después si quedan reglas puestas.
         } catch (_: UbusException.Status) {
             // Igual, por `rc init`.
+        } catch (_: UbusException.Network) {
+            // Tarda más de lo que espera la app, o se cortó: lo mismo.
         }
     }
 }
