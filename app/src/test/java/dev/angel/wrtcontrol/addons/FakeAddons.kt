@@ -127,6 +127,18 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
     /** banIP está a medias de cargar: rechaza `restart` y `start` hasta que se para, como el de verdad. */
     var banipBusy = false
 
+    /** El script de sitios peligrosos no consigue bajar la lista. */
+    var sitesOffline = false
+
+    /** Lo que responde el nombre de prueba cuando cron ya ha lanzado el script y la lista está cargada. */
+    private fun sitesAnswer(): String {
+        val on = fake.committed.values.any { it["wrtc_threat_sites"]?.jsonPrimitive?.content == "1" }
+        val scheduled = "sh /etc/luci-uploads/wrtc-threat-sites.sh" in fake.files["/etc/crontabs/root"].orEmpty()
+        val ready = on && scheduled && !sitesOffline && "/etc/luci-uploads/wrtc-threat-sites.sh" in fake.files
+        val answer = if (ready) "Name:\twrtc-threat-sites.test\nAddress: 10.1.233.4\n" else "** server can't find wrtc-threat-sites.test: NXDOMAIN\n"
+        return buildJsonObject { put("code", 0); put("stdout", "Server:\t\t127.0.0.1\nAddress:\t127.0.0.1:53\n\n$answer") }.toString()
+    }
+
     /** banIP recibe `reload` pero no llega a terminar. */
     var banipStuck = false
 
@@ -370,6 +382,8 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
             )
             "file.exec" -> if (arg("command") == "/usr/sbin/nft") {
                 banipLists?.let { ok(buildJsonObject { put("code", 0); put("stdout", banipRuleset(it).toString()) }.toString()) }
+            } else if (arg("command") == "/usr/bin/nslookup" && "wrtc-threat-sites.test" in a["params"].toString()) {
+                ok(sitesAnswer())
             } else if (arg("command") != "/sbin/ifup") null else {
                 val iface = a["params"]!!.jsonArray.first().jsonPrimitive.content
                 ifups += iface
