@@ -4,6 +4,8 @@ import dev.angel.wrtcontrol.UserFacingException
 import dev.angel.wrtcontrol.addons.FakeAddons
 import dev.angel.wrtcontrol.parental.ChangeRevertedException
 import dev.angel.wrtcontrol.ubus.Credentials
+import dev.angel.wrtcontrol.ubus.Reply
+import dev.angel.wrtcontrol.ubus.ok
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -50,6 +52,17 @@ class ThreatsTest {
         assertNull(addons.banipLists)
         assertEquals("0", addons.option("ban_enabled"))
         assertEquals("", addons.crontab())
+        assertEquals(ThreatGuard.Ready(on = false, counters = null), api.read())
+    }
+
+    @Test
+    fun `tras instalar, espera a que el router este estable`() = runTest {
+        val (addons, api) = setup(installed = false)
+        // Contesta una vez, se cae con una petición a medias y tarda en volver.
+        val down = Reply.Result("""{"error":{"code":-32000,"message":"Object not found"}}""")
+        addons.settling += listOf(ok("""{"values":{}}"""), Reply.NetworkError, down, down)
+        api.install()
+        assertTrue(addons.settling.isEmpty())
         assertEquals(ThreatGuard.Ready(on = false, counters = null), api.read())
     }
 

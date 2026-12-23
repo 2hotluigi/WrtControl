@@ -163,6 +163,9 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
     /** Los puertos que dejan pasar las reglas cargadas (no los de la configuración). */
     var banipOpenPorts: List<String> = emptyList()
 
+    /** Lo que contesta a las próximas lecturas de configuración, como rpcd recargándose tras instalar un paquete. */
+    val settling = ArrayDeque<Reply>()
+
     /** Paquetes que llevan cortados las reglas de cada lista, en cada sentido. */
     var banipPackets = 0L
 
@@ -334,7 +337,7 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
         val a = call.args
         fun arg(key: String) = a[key]?.jsonPrimitive?.content
         return when (call.name) {
-            "uci.get" -> aclFrom[arg("config")]?.let { pkg -> if (pkg in installed) null else accessDenied }
+            "uci.get" -> settling.removeFirstOrNull() ?: aclFrom[arg("config")]?.let { pkg -> if (pkg in installed) null else accessDenied }
             "system.info" -> ok(
                 """{"localtime":${fake.localTime},"uptime":100,"root":{"total":102400,"free":71680,"used":30720,"avail":71680}}""",
             )
