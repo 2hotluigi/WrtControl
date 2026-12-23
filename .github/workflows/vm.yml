@@ -138,6 +138,11 @@ jobs:
       - name: VmIntegrationTest, AddonsVmTest y DevicesVmTest
         run: ./gradlew :app:testDebugUnitTest --tests '*VmIntegrationTest*' --tests '*VmTest*' --rerun
 
+      # El paso siguiente borra estos resultados al lanzar Gradle otra vez.
+      - name: Guardar los resultados
+        if: always()
+        run: cp -r app/build/test-results/testDebugUnitTest vm/test-results || true
+
       # Al final: reiniciar el router se lleva el cliente de pruebas, que está en la RAM.
       - name: Reiniciar el router (RouterPowerVmTest)
         env:
@@ -160,6 +165,7 @@ jobs:
           path: |
             app/build/reports/tests/
             app/build/test-results/
+            vm/test-results/
             vm/logread.txt
             vm/relay.log
             vm/console.log
