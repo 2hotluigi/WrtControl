@@ -614,7 +614,10 @@ marcha guiada. Cada uno se apoya en los anteriores.
        25.12: en 24.10 apuntar los bloqueos deja pasar parte (ver docs/como-funciona.md). Probado en la VM
        (25.12) con `ThreatsVmTest`: ve el bloqueo del cliente, lo permite, lo retira como la tarea de la
        madrugada y lo vuelve a cortar.
-    3. Dominios maliciosos, con el mismo "Permitir".
+    3. ~~Dominios maliciosos, con "Permitir".~~ Hecho: tarjeta "Sitios peligrosos", con una lista en
+       formato de dnsmasq que baja un script de la app, sin adblock-fast (ver docs/como-funciona.md).
+       Probado en la VM (25.12) con `ThreatSitesVmTest`: bloquea un sitio de la lista, lo permite y se
+       apaga sin dejar rastro. Ninguno de 106 sitios corrientes estaba en la lista.
   - *Bloquear anuncios en toda la casa* (`luci-app-adblock-fast`): **alcanzable, P1.** Viene apagado
     y sin listas activas (trae Hagezi, OISD, StevenBlack...). rpcd propio `luci.adblock-fast`:
     `getInitStatus` (estado, número de dominios, errores) y `setInitAction`. Con Hagezi Pro

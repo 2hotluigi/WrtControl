@@ -570,6 +570,27 @@ Con banIP (`luci-app-banip`, 1,7 MB con sus dependencias; ver `openwrt/Threats.k
   estaba. En 24.10 no se ofrece.
 - Un banIP configurado fuera de la app se enseña, pero no se toca.
 
+## Sitios peligrosos: qué hace en el router
+
+Sin paquetes (ver `openwrt/ThreatSites.kt`, `openwrt/ThreatSitesApi.kt` y el script en
+`app/src/main/resources/.../wrtc-threat-sites.sh`). Hacen falta 256 MB de memoria.
+
+- **Qué bloquea.** La lista "Threat Intelligence Feeds" pequeña de Hagezi, en formato de dnsmasq: unos
+  125.000 sitios de estafas, suplantaciones y virus, no anuncios. El dnsmasq principal contesta que no
+  existen. Los perfiles con DNS para familias preguntan a otro servidor y no pasan por ella.
+- **Cómo llega.** La app deja `/etc/luci-uploads/wrtc-threat-sites.sh` y una línea en el crontab que lo
+  lanza cada minuto. Baja la lista si no está (al encender o tras reiniciar el router), si cambió lo
+  permitido o de madrugada, y si falla la reintenta cada 10 minutos; si no, no hace nada. Va en la memoria, en el `conf-dir` de dnsmasq.
+- **Nunca deja sin DNS.** Solo entran líneas `local=/dominio/`, se comprueba que haya llegado entera y que
+  dnsmasq la entienda, y si dnsmasq no contesta con ella se quita. Sin lista no se bloquea nada.
+- **Encender, apagar y permitir** cambian `wrtc_threat_sites` y `wrtc_threat_allow` en la sección de
+  dnsmasq, con `applySafely`. Se da por bueno cuando resuelve `wrtc-threat-sites.test`, un nombre que solo
+  conoce la lista, a `10.x.y.z` con el número de sitios.
+- **Permitir** quita el sitio y lo que cuelga de él de la lista, y añade `server=/sitio/#` por si lo
+  bloqueado es el nombre de encima.
+- **Por qué no adblock-fast:** tarda 2 minutos en preparar la misma lista en la VM (así, 17 s), deja
+  cambios de `dhcp` sin confirmar y pregunta por un dominio de su autor.
+
 ## Reiniciar y restablecer: qué hace en el router
 
 En Ajustes, con los mismos permisos que LuCI (`openwrt/RouterPower.kt`). Son lo único que deja la

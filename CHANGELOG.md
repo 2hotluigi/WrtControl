@@ -15,6 +15,9 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
   públicas que se actualizan cada madrugada, y cuenta lo que lleva cortado. Hacen falta 256 MB de memoria.
 - Con ella encendida (OpenWrt 25.12 o más nuevo), qué aparato quiso ir a una dirección peligrosa, y
   "Permitir" esa dirección hasta la madrugada o para siempre.
+- Bloqueo de sitios peligrosos: el router no deja abrir unos 125.000 sitios de estafas, suplantaciones y
+  virus, sin instalar nada, con una lista que se actualiza cada madrugada y "Permitir un sitio" por si
+  alguno es de fiar.
 
 ## [0.11.0]
 

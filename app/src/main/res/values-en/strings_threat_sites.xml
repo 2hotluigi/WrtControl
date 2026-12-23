@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sites_title">Dangerous sites</string>
+    <string name="sites_summary">The router won\'t open sites known to be scams, impersonations or to spread viruses. It installs nothing on the router.</string>
+    <string name="sites_switch">Block sites</string>
+    <string name="sites_on">Blocking %s sites. The list is updated every night.</string>
+    <string name="sites_allowed">Allowed</string>
+    <string name="sites_allow">Allow a site</string>
+    <string name="sites_help">If a site you trust doesn\'t open, allow it here. It doesn\'t protect devices that use another DNS, such as profiles with family DNS, which already have their own filter.</string>
+    <string name="sites_allow_label">Site</string>
+    <string name="sites_allow_help">For example, example.com. You can also paste the full address. It applies to the whole home.</string>
+    <string name="sites_revoke_text">It will stop opening if it\'s on the list of dangerous sites. It takes a couple of minutes.</string>
+    <string name="sites_busy_on">Downloading the list of dangerous sites. It can take a couple of minutes…</string>
+    <string name="sites_busy_off">Removing the block on dangerous sites…</string>
+    <string name="sites_busy_allow">Allowing %s. It can take a couple of minutes…</string>
+    <string name="sites_busy_revoke">Blocking %s again…</string>
+    <string name="sites_error_name">That isn\'t the name of a site. Write it like example.com.</string>
+    <string name="sites_error_off">Dangerous site blocking is off, so there\'s nothing to allow.</string>
+    <string name="sites_error_not_applied">The router couldn\'t download the list or stopped finding internet sites, so it was left as it was.</string>
+    <string name="sites_error_not_stopped">The router didn\'t remove the block, so it was left as it was.</string>
+    <string name="sites_error_permit">The site still doesn\'t open: it may not exist, or the router couldn\'t download the list. It was left as it was.</string>
+    <string name="sites_error_cron_denied">The router doesn\'t allow changing its scheduled tasks, which download the list, so nothing was changed.</string>
+</resources>

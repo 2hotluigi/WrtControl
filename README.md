@@ -95,6 +95,9 @@ anything on the router.
   the app shows how much it has blocked. On OpenWrt 25.12 or later it also shows which device it was and
   lets you allow an address until the night or for good. It installs banIP and needs a router with
   256 MB of memory.
+- **Dangerous sites.** The router won't open about 125,000 sites known for scams, impersonation or
+  viruses, with nothing to install and a public list updated every night. If a site you trust doesn't
+  open, allow it from the app.
 - **Router lights.** Turn them off at night (in a bedroom, say) and back on, and they go back
   to doing what they did before.
 - **Spread across cores.** Let the router use all its processor cores to move traffic, the

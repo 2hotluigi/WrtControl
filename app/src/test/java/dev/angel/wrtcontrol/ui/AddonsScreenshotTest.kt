@@ -24,12 +24,14 @@ import dev.angel.wrtcontrol.openwrt.ThreatCounters
 import dev.angel.wrtcontrol.openwrt.ThreatGuard
 import dev.angel.wrtcontrol.openwrt.ThreatList
 import dev.angel.wrtcontrol.openwrt.ThreatPermit
+import dev.angel.wrtcontrol.openwrt.ThreatSites
 import dev.angel.wrtcontrol.txt
 import dev.angel.wrtcontrol.ui.addons.DnsCardContent
 import dev.angel.wrtcontrol.ui.addons.InterceptionCheck
 import dev.angel.wrtcontrol.ui.addons.RelayCardContent
 import dev.angel.wrtcontrol.ui.addons.RelayCheck
 import dev.angel.wrtcontrol.ui.addons.ThreatActivityCard
+import dev.angel.wrtcontrol.ui.addons.ThreatSitesCardContent
 import dev.angel.wrtcontrol.ui.addons.ThreatsCardContent
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -105,6 +107,15 @@ class AddonsScreenshotTest {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ThreatActivityCard(ThreatActivity(true, blocks, permits), mapOf(tablet to "Tablet de Lucia"), enabled = true, onAllow = {}, onRevoke = {})
             ThreatActivityCard(ThreatActivity(true, emptyList(), emptyList()), emptyMap(), enabled = true, onAllow = {}, onRevoke = {})
+        }
+    }
+
+    @Test
+    fun `sitios peligrosos`() = both("sitios-peligrosos") {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (sites in listOf(ThreatSites.Ready(true, sites = 125_188, listOf("ejemplo.com")), ThreatSites.Ready(false, null, emptyList()))) {
+                ThreatSitesCardContent(sites, enabled = true, onChange = {}, onAdd = {}, onRevoke = {})
+            }
         }
     }
 
