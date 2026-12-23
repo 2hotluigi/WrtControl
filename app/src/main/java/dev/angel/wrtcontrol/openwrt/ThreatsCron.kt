@@ -1,0 +1,22 @@
+package dev.angel.wrtcontrol.openwrt
+
+/** Marca la línea de la app en el crontab. */
+internal const val THREATS_CRON_MARK = "wrtc_banip"
+private const val THREATS_HOUR = 4
+
+/** La línea que actualiza las listas de madrugada, en el minuto [minute]. */
+internal fun threatsCronLine(minute: Int): String = "$minute $THREATS_HOUR * * * /etc/init.d/$BANIP_SERVICE reload # $THREATS_CRON_MARK"
+
+/**
+ * [crontab] con la línea que actualiza las listas o, con [minute] null, sin ella. Si ya estaba, se
+ * queda la que hay; lo demás no se toca.
+ */
+internal fun withThreatsLine(crontab: String, minute: Int?): String {
+    val lines = crontab.lines().filter { it.isNotBlank() }
+    val (ours, others) = lines.partition { THREATS_CRON_MARK in it }
+    val result = others + listOfNotNull(minute?.let { ours.firstOrNull() ?: threatsCronLine(it) })
+    return if (result.isEmpty()) "" else result.joinToString("\n") + "\n"
+}
+
+/** ¿Hay en [crontab] alguna tarea (de la app o de quien sea)? Sin ninguna, cron no hace falta. */
+internal fun hasCronJobs(crontab: String): Boolean = crontab.lines().any { it.isNotBlank() && !it.trimStart().startsWith("#") }

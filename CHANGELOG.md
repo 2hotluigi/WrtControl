@@ -10,6 +10,9 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 - Widget "Pausar internet" para la pantalla de inicio: uno por persona de Familia, con cómo está ahora y
   un botón para pausarle el internet (30 minutos, 1 hora o 2 horas) o devolvérselo sin abrir la app. Si
   la app pide la huella o el PIN, el botón la abre en vez de cambiar nada.
+- Protección contra amenazas, en Funciones del router: el router corta la conexión con direcciones de
+  internet que se sabe que son peligrosas (virus, estafas, equipos infectados, atacantes), con listas
+  públicas que se actualizan cada madrugada, y cuenta lo que lleva cortado. Hacen falta 256 MB de memoria.
 
 ## [0.11.0]
 

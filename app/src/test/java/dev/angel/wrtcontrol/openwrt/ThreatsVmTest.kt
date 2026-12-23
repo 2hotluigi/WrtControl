@@ -1,0 +1,100 @@
+package dev.angel.wrtcontrol.openwrt
+
+import dev.angel.wrtcontrol.data.RouterAddress
+import dev.angel.wrtcontrol.ubus.Credentials
+import dev.angel.wrtcontrol.ubus.UbusClient
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.util.concurrent.TimeUnit
+
+/**
+ * La protección contra amenazas (banIP) contra un OpenWrt de verdad, solo en una VM de QEMU con
+ * internet: la instala, la enciende con las listas públicas, comprueba con el cliente de pruebas que
+ * corta una dirección de una lista y deja pasar lo demás, la apaga y lo deja todo como estaba.
+ *
+ *   set WRTCONTROL_VM=192.168.56.2
+ *   gradlew testDebugUnitTest --tests "*ThreatsVmTest*" --rerun
+ */
+class ThreatsVmTest {
+
+    private val vm: String? = System.getenv("WRTCONTROL_VM")
+    private val sshOptions = System.getenv("WRTCONTROL_SSH_OPTS")?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
+    private val password: String = System.getenv("WRTCONTROL_PASSWORD").orEmpty()
+
+    private fun ssh(command: String): String {
+        val process = ProcessBuilder(listOf("ssh", "-o", "BatchMode=yes") + sshOptions + listOf("root@$vm", "sh", "-s"))
+            .redirectErrorStream(true).start()
+        process.outputStream.bufferedWriter().use { it.write(command) }
+        val out = process.inputStream.bufferedReader().readText()
+        process.waitFor(2, TimeUnit.MINUTES)
+        return out.trim()
+    }
+
+    private fun client(): UbusClient {
+        val http = OkHttpClient.Builder().callTimeout(10, TimeUnit.MINUTES).build()
+        return UbusClient(RouterAddress.endpoint(vm!!), http, Credentials("root", password))
+    }
+
+    /** Pide http://[host] desde el cliente de pruebas de la LAN (tools/vm/netns-client.sh). */
+    private fun clientOpens(host: String) =
+        ssh("/usr/libexec/ip-full netns exec wrtc_client wget -T 8 -q -O /dev/null http://$host/ && echo bien").endsWith("bien")
+
+    @Test
+    fun `corta una direccion de las listas, deja pasar lo demas y se apaga`(): Unit = runBlocking {
+        assumeTrue("Define WRTCONTROL_VM para probar contra un router", vm != null)
+        assumeTrue("Solo en una VM de QEMU", "QEMU" in ssh("cat /sys/class/dmi/id/sys_vendor 2>/dev/null"))
+        assumeTrue("Falta el cliente de pruebas", "wrtc_client" in ssh("/usr/libexec/ip-full netns list"))
+        // El cliente comparte el resolv.conf del router (127.0.0.1): se le da el DNS de la LAN.
+        ssh("mkdir -p $CLIENT_ETC; echo nameserver $(uci get network.lan.ipaddr | cut -d/ -f1) > $CLIENT_ETC/resolv.conf")
+        assumeTrue("La VM necesita internet", clientOpens("openwrt.org"))
+        val crontab = ssh("cat /etc/crontabs/root 2>/dev/null")
+        val api = ThreatsApi(client())
+        try {
+            assertTrue("sin instalar: ${api.read()}", api.read() is ThreatGuard.Missing)
+            api.install()
+            assertEquals(ThreatGuard.Ready(on = false, counters = null), api.read())
+
+            api.set(true)
+            var guard = api.read() as ThreatGuard.Ready
+            for (i in 1..LOAD_WAIT_SECONDS) {
+                if ("hagezi" in guard.counters?.lists.orEmpty()) break
+                delay(1_000)
+                guard = api.read() as ThreatGuard.Ready
+            }
+            assertTrue("listas cargadas: $guard", guard.on && "hagezi" in guard.counters!!.lists)
+            assertTrue(THREATS_CRON_MARK in ssh("cat /etc/crontabs/root"))
+
+            val bad = ssh("nft list set inet banIP hagezi.v4 | tr -s ', \\t' '\\n' | grep -E '^[0-9]+(\\.[0-9]+){3}$' | sed -n 5p")
+            assertTrue("una dirección de la lista: $bad", bad.count { it == '.' } == 3)
+            assertFalse("la corta", clientOpens(bad))
+            assertTrue("deja pasar lo demás", clientOpens("openwrt.org"))
+            assertTrue((api.read() as ThreatGuard.Ready).counters!!.outgoing > 0)
+            assertTrue("queda apuntado quién fue", "DST=$bad" in ssh("logread | grep banIP/outbound"))
+            assertFalse("no mira quién falla la contraseña", "log service (" in ssh("logread -e banIP-"))
+
+            api.set(false)
+            assertEquals(ThreatGuard.Ready(on = false, counters = null), api.read())
+            assertFalse("banIP" in ssh("nft list tables"))
+            assertFalse(THREATS_CRON_MARK in ssh("cat /etc/crontabs/root 2>/dev/null"))
+            assertTrue(clientOpens("openwrt.org"))
+        } finally {
+            ssh(
+                "rm -rf $CLIENT_ETC; /etc/init.d/banip stop; /etc/init.d/banip disable;" +
+                    "(apk del luci-app-banip banip || opkg remove luci-app-banip banip) >/dev/null 2>&1;" +
+                    "rm -rf /etc/config/banip* /etc/banip /tmp/banIP-*;" +
+                    (if (crontab.isEmpty()) ": >" else "printf '%s\\n' '${crontab.replace("'", "")}' >") + " /etc/crontabs/root; /etc/init.d/cron restart",
+            )
+        }
+    }
+
+    private companion object {
+        const val LOAD_WAIT_SECONDS = 60
+        const val CLIENT_ETC = "/etc/netns/wrtc_client"
+    }
+}

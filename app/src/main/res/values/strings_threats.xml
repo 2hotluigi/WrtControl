@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="threats_title">Protección contra amenazas</string>
+    <string name="threats_summary">El router corta la conexión con direcciones de internet que se sabe que son peligrosas: virus, estafas, equipos infectados y atacantes.</string>
+    <string name="threats_switch">Bloquear amenazas</string>
+    <string name="threats_on">Vigilando toda la casa, invitados incluidos</string>
+    <string name="threats_off">Apagado</string>
+    <string name="threats_loading">Bajando las listas. Hasta que termine no bloquea nada; necesita internet.</string>
+    <string name="threats_outgoing">Cortado al salir de casa</string>
+    <string name="threats_incoming">Cortado al llegar de fuera</string>
+    <string name="threats_counters_help">Son paquetes de datos: un solo intento puede mandar varios. La cuenta vuelve a cero cuando se actualizan las listas, cada madrugada.</string>
+    <string name="threats_low_memory">Este router tiene poca memoria para las listas: hacen falta 256 MB.</string>
+    <string name="threats_no_space">No queda espacio en el router para instalarlo: hacen falta 3 MB libres.</string>
+    <string name="threats_foreign_on">Está encendido, pero se configuró fuera de la app (banIP): se gestiona desde LuCI.</string>
+    <string name="threats_foreign_off">Está apagado y se configuró fuera de la app (banIP): se gestiona desde LuCI.</string>
+    <string name="threats_install_title">Instalar la protección</string>
+    <string name="threats_install_text">El router descargará banIP (unos 2 MB) de los servidores de OpenWrt y después las listas de direcciones peligrosas, que son públicas y se actualizan cada madrugada. No manda nada de tu red a nadie. Puede tardar un par de minutos.\n\nCon las listas puede pasar que bloquee un sitio que sí es de fiar. Si algo deja de abrir, apágala desde aquí.</string>
+    <string name="threats_busy_installing">Instalando la protección contra amenazas…</string>
+    <string name="threats_busy_on">Bajando las listas y encendiendo la protección…</string>
+    <string name="threats_busy_off">Apagando la protección contra amenazas…</string>
+    <string name="threats_error_cannot_install">Este router no deja instalar paquetes desde la app: instala luci-app-banip desde LuCI.</string>
+    <string name="threats_error_missing">Falta instalar la protección (banIP) en el router.</string>
+    <string name="threats_error_foreign">banIP se configuró fuera de la app, así que no se cambió nada: se gestiona desde LuCI.</string>
+    <string name="threats_error_no_lists">La versión de banIP del router no trae las listas que usa la app, así que no se cambió nada.</string>
+    <string name="threats_error_not_applied">El router no pudo bajar las listas o se quedó sin internet al encenderla, así que se dejó como estaba.</string>
+    <string name="threats_error_not_stopped">El router no quitó los bloqueos, así que se dejó como estaba.</string>
+    <string name="threats_error_cron_denied">El router no deja cambiar sus tareas programadas: sin ellas las listas se quedarían viejas, así que no se cambió nada.</string>
+</resources>

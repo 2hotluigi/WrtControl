@@ -602,7 +602,15 @@ marcha guiada. Cada uno se apoya en los anteriores.
     añade su IP a `/etc/banip/banip.blocklist` con `file.write` (ACL de escritura) y sus pings y
     conexiones TCP al router quedan descartados y contados (11 paquetes, `sum_cntinbound`). Cuenta
     paquetes, no intentos de conexión: decirlo así o agrupar. Falta ver el volumen real en una WAN
-    con IP pública.
+    con IP pública. En tres partes:
+    1. ~~Encenderla y apagarla, y cuánto lleva cortado.~~ Hecho: tarjeta "Protección contra amenazas"
+       en Funciones del router, con seis listas, las opciones peligrosas de banIP apagadas y
+       actualización cada madrugada. Los contadores salen de las reglas (`nft --terse`), sin
+       `ban_nftcount`. Probado en la VM (25.12) con `ThreatsVmTest`: instala, corta desde un cliente una
+       dirección de una lista, deja pasar lo demás y se apaga. De 207 direcciones de 96 sitios
+       corrientes, ninguna estaba en las listas.
+    2. Qué se bloqueó (qué aparato y a dónde iba) y "Permitir".
+    3. Dominios maliciosos, con el mismo "Permitir".
   - *Bloquear anuncios en toda la casa* (`luci-app-adblock-fast`): **alcanzable, P1.** Viene apagado
     y sin listas activas (trae Hagezi, OISD, StevenBlack...). rpcd propio `luci.adblock-fast`:
     `getInitStatus` (estado, número de dominios, errores) y `setInitAction`. Con Hagezi Pro
