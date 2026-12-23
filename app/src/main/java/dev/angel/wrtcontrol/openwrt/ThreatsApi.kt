@@ -78,7 +78,7 @@ class ThreatsApi internal constructor(
                 failure = txt(R.string.threats_error_not_applied),
                 isReverted = { fresh -> fresh.threatSection()?.sameSwitch(before) == true },
                 afterApply = {
-                    ubus.initAction(BANIP_SERVICE, "enable")
+                    ubus.banipAction("enable")
                     relaunch()
                     restarted = true
                 },
@@ -134,7 +134,7 @@ class ThreatsApi internal constructor(
                 failure = txt(R.string.threats_error_not_stopped),
                 isReverted = { fresh -> fresh.threatSection()?.sameSwitch(before) == true },
                 // Sin desactivarlo aún: si el router lo deshace, tiene que poder volver a arrancar.
-                afterApply = { ubus.initAction(BANIP_SERVICE, "stop") },
+                afterApply = { ubus.banipAction("stop") },
                 afterRevert = { relaunch() },
                 isLive = { tx.threatCounters() == null },
             )
@@ -149,7 +149,7 @@ class ThreatsApi internal constructor(
     private suspend fun relaunch() {
         // Si el router tarda en contestar, hace el trabajo igual: que no se quede sin arrancar.
         runTolerant("stop")
-        ubus.initAction(BANIP_SERVICE, "start")
+        ubus.banipAction("start")
     }
 
     /** En 24.10, con banIP apagado en su configuración, estas órdenes acaban en error aunque hagan su trabajo. */
@@ -160,7 +160,7 @@ class ThreatsApi internal constructor(
 
     private suspend fun runTolerant(action: String) {
         try {
-            ubus.initAction(BANIP_SERVICE, action)
+            ubus.banipAction(action)
         } catch (_: UbusException.Refused) {
             // Se comprueba después si quedan reglas puestas.
         } catch (_: UbusException.Status) {
