@@ -47,11 +47,10 @@ sealed interface ThreatSites {
 }
 
 private val SECTION_NAME = Regex("^[A-Za-z0-9_]+$")
-private const val UPDATE_HOUR = 4
 
-/** El script para la sección [section] de dnsmasq, que atiende en [port]; de noche actualiza en el minuto [minute]. */
-internal fun threatSitesScript(section: String, port: Int, minute: Int): String {
-    require(SECTION_NAME.matches(section) && minute in 0 until MINUTES_PER_HOUR) { "sección o minuto no válidos" }
+/** El script para la sección [section] de dnsmasq. */
+internal fun threatSitesScript(section: String): String {
+    require(SECTION_NAME.matches(section)) { "sección no válida" }
     val template = checkNotNull(ThreatSites::class.java.getResourceAsStream("wrtc-threat-sites.sh")) { "falta wrtc-threat-sites.sh" }
         .bufferedReader().use { it.readText() }
     val values = mapOf(
@@ -59,11 +58,9 @@ internal fun threatSitesScript(section: String, port: Int, minute: Int): String 
         "URL" to SITES_URL,
         "ALLOW" to SITES_ALLOW,
         "MARK" to SITES_MARK,
-        "TIME" to "%02d:%02d".format(java.util.Locale.ROOT, UPDATE_HOUR, minute),
         "MAX_BYTES" to SITES_MAX_BYTES.toString(),
         "MIN_LINES" to SITES_MIN.toString(),
         "CANARY" to SITES_CANARY,
-        "PORT" to port.toString(),
     )
     return values.entries.fold(template.replace("\r\n", "\n")) { text, (name, value) -> text.replace("@$name@", value) }
 }

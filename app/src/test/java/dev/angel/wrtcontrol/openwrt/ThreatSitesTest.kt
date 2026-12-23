@@ -23,7 +23,7 @@ class ThreatSitesTest {
         addons.fake.clock = { testScheduler.currentTime }
         addons.fake.section("cfg01411c", "dnsmasq", "domainneeded" to "1", config = "dhcp")
         val ubus = addons.router.client(Credentials("root", ""), io = StandardTestDispatcher(testScheduler))
-        return addons to ThreatSitesApi(ubus, updateMinute = { 7 })
+        return addons to ThreatSitesApi(ubus)
     }
 
     private fun FakeAddons.crontab() = fake.files[CRONTAB].orEmpty()
@@ -64,6 +64,19 @@ class ThreatSitesTest {
     }
 
     @Test
+    fun `mientras dnsmasq no contesta no se da por apagado`() = runTest {
+        val (addons, api) = setup()
+        api.set(true)
+        addons.sitesSilent = true // reiniciándose, quizá con la lista aún puesta
+        try {
+            api.set(false)
+            fail("no se sabe si se quitó")
+        } catch (_: ChangeRevertedException) {
+        }
+        assertTrue("el script sigue para quitarla", SITES_SCRIPT in addons.fake.files && SITES_CRON_LINE in addons.crontab())
+    }
+
+    @Test
     fun `apagado o con un nombre que no lo es, no permite nada`() = runTest {
         val (addons, api) = setup()
         val before = addons.fake.committed.toMap()
@@ -90,12 +103,12 @@ class ThreatSitesTest {
 
     @Test
     fun `el script queda completo y solo acepta datos sin sorpresas`() {
-        val script = threatSitesScript("cfg01411c", 53, 7)
+        val script = threatSitesScript("cfg01411c")
         assertFalse("faltan huecos: $script", Regex("@[A-Z_]+@").containsMatchIn(script))
-        assertTrue("04:07" in script && "dhcp.cfg01411c" in script)
+        assertTrue("dhcp.cfg01411c" in script)
         assertFalse('\r' in script)
         try {
-            threatSitesScript("x; reboot", 53, 7)
+            threatSitesScript("x; reboot")
             fail("sección no válida")
         } catch (_: IllegalArgumentException) {
         }

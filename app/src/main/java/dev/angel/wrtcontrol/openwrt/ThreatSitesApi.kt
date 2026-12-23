@@ -15,13 +15,11 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.random.Random
 
 /** El bloqueo de sitios peligrosos del router (ver ThreatSites.kt). */
 class ThreatSitesApi internal constructor(
     private val ubus: UbusClient,
     private val writeLock: Mutex = Mutex(),
-    private val updateMinute: () -> Int = { Random.nextInt(MINUTES_PER_HOUR) },
 ) {
     /** null: el router no tiene dnsmasq o no deja leerlo. */
     suspend fun read(): ThreatSites? {
@@ -41,14 +39,15 @@ class ThreatSitesApi internal constructor(
         val section = tx.mainSection()
         if (on) {
             // Antes de aplicar: sin la marca en dnsmasq, el script no hace nada.
-            install(section)
+            install(section, renew = true)
             // Si se deshace, la línea se queda: en la próxima vuelta, el script quita la lista si llegó a ponerla.
             apply(tx, section, R.string.sites_error_not_applied, mapOf(SITES_MARK to "1")) {
                 tx.sitesLoaded(section) != null && tx.resolvesNames(section)
             }
         } else {
             apply(tx, section, R.string.sites_error_not_stopped, mapOf(SITES_MARK to null)) {
-                tx.sitesLoaded(section) == null && tx.resolvesNames(section)
+                // Que no conteste no vale: puede estar reiniciándose con la lista aún puesta. Sin internet también se apaga.
+                tx.resolveAt(section, SITES_CANARY).status == Lookup.NxDomain
             }
             withContext(NonCancellable) { ifAvailable { uninstall() } }
         }
@@ -63,7 +62,7 @@ class ThreatSitesApi internal constructor(
         val before = section.items(SITES_ALLOW)
         val after = if (allow) (before + name).distinct() else before - name
         if (after == before) return@withLock
-        install(section)
+        install(section, renew = false)
         apply(tx, section, R.string.sites_error_permit, mapOf(SITES_ALLOW to after)) {
             // La lista nueva ya está puesta cuando el nombre responde como toca; volver a bloquear puede no notarse.
             tx.sitesLoaded(section) != null && tx.resolvesNames(section) &&
@@ -88,14 +87,12 @@ class ThreatSitesApi internal constructor(
         )
     }
 
-    private suspend fun install(section: UciSection) {
+    /** Deja el script y su línea. [renew]: aunque ya esté igual, para que no espere si la última descarga falló. */
+    private suspend fun install(section: UciSection, renew: Boolean) {
+        val script = threatSitesScript(section.name)
+        if (renew || ubus.fileRead(SITES_SCRIPT) != script) ubus.fileWrite(SITES_SCRIPT, script, mode = OWNER_ONLY)
         val before = ubus.crontab(txt(R.string.sites_error_cron_denied))
         val after = withSitesLine(before, on = true)
-        // Si ya estaba, con su minuto: solo se cambia al encender.
-        if (after != before || ubus.fileRead(SITES_SCRIPT).isNullOrEmpty()) {
-            val port = section.text("port")?.toIntOrNull() ?: DEFAULT_DNS_PORT
-            ubus.fileWrite(SITES_SCRIPT, threatSitesScript(section.name, port, updateMinute()), mode = OWNER_ONLY)
-        }
         if (after != before) {
             ubus.fileWrite(CRONTAB, after, mode = OWNER_ONLY)
             ubus.initAction("cron", "enable")

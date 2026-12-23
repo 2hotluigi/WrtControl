@@ -580,7 +580,7 @@ Sin paquetes (ver `openwrt/ThreatSites.kt`, `openwrt/ThreatSitesApi.kt` y el scr
   existen. Los perfiles con DNS para familias preguntan a otro servidor y no pasan por ella.
 - **Cómo llega.** La app deja `/etc/luci-uploads/wrtc-threat-sites.sh` y una línea en el crontab que lo
   lanza cada minuto. Baja la lista si no está (al encender o tras reiniciar el router), si cambió lo
-  permitido o de madrugada; si no, no hace nada. Va en la memoria, en el `conf-dir` de dnsmasq.
+  permitido o de madrugada, y si falla la reintenta cada 10 minutos; si no, no hace nada. Va en la memoria, en el `conf-dir` de dnsmasq.
 - **Nunca deja sin DNS.** Solo entran líneas `local=/dominio/`, se comprueba que haya llegado entera y que
   dnsmasq la entienda, y si dnsmasq no contesta con ella se quita. Sin lista no se bloquea nada.
 - **Encender, apagar y permitir** cambian `wrtc_threat_sites` y `wrtc_threat_allow` en la sección de

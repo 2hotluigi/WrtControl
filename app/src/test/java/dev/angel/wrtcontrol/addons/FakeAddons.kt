@@ -130,12 +130,16 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
     /** El script de sitios peligrosos no consigue bajar la lista. */
     var sitesOffline = false
 
+    /** dnsmasq no contesta por el nombre de prueba. */
+    var sitesSilent = false
+
     /** Lo que responde el nombre de prueba cuando cron ya ha lanzado el script y la lista está cargada. */
     private fun sitesAnswer(): String {
         val on = fake.committed.values.any { it["wrtc_threat_sites"]?.jsonPrimitive?.content == "1" }
         val scheduled = "sh /etc/luci-uploads/wrtc-threat-sites.sh" in fake.files["/etc/crontabs/root"].orEmpty()
         val ready = on && scheduled && !sitesOffline && "/etc/luci-uploads/wrtc-threat-sites.sh" in fake.files
         val answer = if (ready) "Name:\twrtc-threat-sites.test\nAddress: 10.1.233.4\n" else "** server can't find wrtc-threat-sites.test: NXDOMAIN\n"
+        if (sitesSilent) return """{"code":1,"stdout":";; connection timed out; no servers could be reached\\n"}"""
         return buildJsonObject { put("code", 0); put("stdout", "Server:\t\t127.0.0.1\nAddress:\t127.0.0.1:53\n\n$answer") }.toString()
     }
 
