@@ -6,6 +6,10 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+## [0.12.0]
+
+El router bloquea lo peligroso de internet, y un widget para pausar el internet de una persona.
+
 ### Añadido
 - Widget "Pausar internet" para la pantalla de inicio: uno por persona de Familia, con cómo está ahora y
   un botón para pausarle el internet (30 minutos, 1 hora o 2 horas) o devolvérselo sin abrir la app. Si
@@ -13,6 +17,16 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 - Protección contra amenazas, en Funciones del router: el router corta la conexión con direcciones de
   internet que se sabe que son peligrosas (virus, estafas, equipos infectados, atacantes), con listas
   públicas que se actualizan cada madrugada, y cuenta lo que lleva cortado. Hacen falta 256 MB de memoria.
+- Con ella encendida (OpenWrt 25.12 o más nuevo), qué aparato quiso ir a una dirección peligrosa, y
+  "Permitir" esa dirección hasta la madrugada o para siempre.
+- Bloqueo de sitios peligrosos: el router no deja abrir unos 125.000 sitios de estafas, suplantaciones y
+  virus, sin instalar nada, con una lista que se actualiza cada madrugada y "Permitir un sitio" por si
+  alguno es de fiar.
+
+### Corregido
+- Al instalar lo que cuenta el consumo de internet, la app espera a que el router vuelva a estar estable:
+  a veces daba error justo después de instalarlo.
+- El acceso remoto por servidor intermedio no se podía activar con la versión publicada.
 
 ## [0.11.0]
 

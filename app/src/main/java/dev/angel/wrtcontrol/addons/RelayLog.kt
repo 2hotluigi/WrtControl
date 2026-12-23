@@ -29,12 +29,12 @@ internal const val SYSLOG_WRAPPER = "/usr/libexec/syslog-wrapper"
 private const val LOG_LINES = 200
 
 /**
- * El registro del router: con `log read` y, si el ACL no lo deja (24.10), con syslog-wrapper. null
+ * Las últimas [lines] líneas del registro del router: con `log read` y, si el ACL no lo deja (24.10), con syslog-wrapper. null
  * si no deja ninguno; si no se llega al router, falla.
  */
-internal suspend fun UbusCaller.routerLog(): List<LogJson.Line>? = try {
+internal suspend fun UbusCaller.routerLog(lines: Int = LOG_LINES): List<LogJson.Line>? = try {
     callAs<LogJson>("log", "read", buildJsonObject {
-        put("lines", LOG_LINES)
+        put("lines", lines)
         put("stream", false)
         put("oneshot", true)
     }).log

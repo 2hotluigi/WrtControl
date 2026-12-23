@@ -41,7 +41,7 @@ class ThreatsTest {
         api.set(true)
         assertTrue("banip enable" in addons.initActions && "banip start" in addons.initActions)
         assertEquals(listOf("feodo", "spamhaus", "threat", "hagezi", "cinsscore", "dshield"), addons.banipLists)
-        assertEquals("17 4 * * * /etc/init.d/banip reload # wrtc_banip\n", addons.crontab())
+        assertEquals(threatsCronLine(17) + "\n", addons.crontab())
         addons.banipPackets = 2
         val on = api.read() as ThreatGuard.Ready
         assertTrue(on.on && !on.loading)
@@ -64,6 +64,20 @@ class ThreatsTest {
         api.install()
         assertTrue(addons.settling.isEmpty())
         assertEquals(ThreatGuard.Ready(on = false, counters = null), api.read())
+    }
+
+    @Test
+    fun `si se pierde la respuesta a una orden, se enciende igual`() = runTest {
+        for (order in listOf("enable", "stop", "start")) {
+            val (addons, api) = setup()
+            addons.lostReplies += order
+            api.set(true)
+            assertTrue(order, addons.lostReplies.isEmpty() && (api.read() as ThreatGuard.Ready).on)
+            // Ya encendida: un puerto nuevo de WireGuard la vuelve a arrancar.
+            addons.lostReplies += order
+            api.set(true)
+            assertTrue(order, addons.lostReplies.isEmpty() && (api.read() as ThreatGuard.Ready).on)
+        }
     }
 
     @Test

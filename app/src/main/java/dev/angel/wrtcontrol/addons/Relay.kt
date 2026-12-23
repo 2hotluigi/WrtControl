@@ -1,6 +1,7 @@
 package dev.angel.wrtcontrol.addons
 
 import dev.angel.wrtcontrol.openwrt.UciSection
+import dev.angel.wrtcontrol.openwrt.routerScript
 import java.nio.ByteBuffer
 import java.util.Base64
 
@@ -101,9 +102,7 @@ private const val IPV4_PARTS = 4
 /** El script del router con los datos de [endpoint] y [target] (ver resources/.../wrtc-relay.sh). */
 internal fun relayScript(endpoint: RelayEndpoint, target: String): String {
     require(endpoint.isValid) { "relay no válido" }
-    val template = checkNotNull(RelayEndpoint::class.java.getResourceAsStream("wrtc-relay.sh")) { "falta wrtc-relay.sh" }
-        .bufferedReader().use { it.readText() }
-    return template.replace("\r\n", "\n")
+    return routerScript("addons/wrtc-relay.sh")
         .replace("@HOST@", endpoint.host)
         .replace("@PORT@", endpoint.port.toString())
         .replace("@HOSTKEY@", endpoint.hostKey.trim())

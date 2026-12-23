@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sites_title">Sitios peligrosos</string>
+    <string name="sites_summary">El router no deja abrir sitios que se sabe que son estafas, suplantaciones o que reparten virus. No instala nada en el router.</string>
+    <string name="sites_switch">Bloquear sitios</string>
+    <string name="sites_on">Bloquea %s sitios. La lista se actualiza cada madrugada.</string>
+    <string name="sites_allowed">Permitido</string>
+    <string name="sites_allow">Permitir un sitio</string>
+    <string name="sites_help">Si un sitio de fiar no abre, permítelo aquí. No protege a los aparatos que usan otro DNS, como los perfiles con DNS para familias, que ya llevan su propio filtro.</string>
+    <string name="sites_allow_label">Sitio</string>
+    <string name="sites_allow_help">Por ejemplo, ejemplo.com. También puedes pegar la dirección entera. Vale para toda la casa.</string>
+    <string name="sites_revoke_text">Dejará de abrir si está en la lista de sitios peligrosos. Tarda un par de minutos.</string>
+    <string name="sites_busy_on">Bajando la lista de sitios peligrosos. Puede tardar un par de minutos…</string>
+    <string name="sites_busy_off">Quitando el bloqueo de sitios peligrosos…</string>
+    <string name="sites_busy_allow">Permitiendo %s. Puede tardar un par de minutos…</string>
+    <string name="sites_busy_revoke">Volviendo a bloquear %s…</string>
+    <string name="sites_error_name">Eso no es el nombre de un sitio. Escríbelo como ejemplo.com.</string>
+    <string name="sites_error_off">El bloqueo de sitios peligrosos está apagado, así que no hay nada que permitir.</string>
+    <string name="sites_error_not_applied">El router no pudo bajar la lista o dejó de encontrar sitios de internet, así que se dejó como estaba.</string>
+    <string name="sites_error_not_stopped">El router no quitó el bloqueo, así que se dejó como estaba.</string>
+    <string name="sites_error_permit">El sitio sigue sin abrir: puede que no exista o que el router no pudiera bajar la lista. Se dejó como estaba.</string>
+    <string name="sites_error_cron_denied">El router no deja cambiar sus tareas programadas, que son las que bajan la lista, así que no se cambió nada.</string>
+</resources>
