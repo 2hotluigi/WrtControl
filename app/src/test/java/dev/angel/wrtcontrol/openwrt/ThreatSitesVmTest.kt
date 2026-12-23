@@ -41,7 +41,9 @@ class ThreatSitesVmTest {
     fun `bloquea los sitios de la lista, deja pasar uno y se apaga`(): Unit = runBlocking {
         assumeTrue("Define WRTCONTROL_VM para probar contra un router", vm != null)
         assumeTrue("Solo en una VM de QEMU", "QEMU" in ssh("cat /sys/class/dmi/id/sys_vendor 2>/dev/null"))
-        assumeTrue("La VM necesita internet", ssh("wget -q -T 5 -O /dev/null https://openwrt.org/ && echo bien") == "bien")
+        // En la CI siempre hay internet: saltarse la prueba allí la daría por buena sin hacerla.
+        val online = (1..ONLINE_TRIES).any { ssh("wget -q -T 15 -O /dev/null https://downloads.openwrt.org/ && echo bien") == "bien" }
+        if (System.getenv("CI") != null) assertTrue("la VM no tiene internet", online) else assumeTrue("La VM necesita internet", online)
         val http = OkHttpClient.Builder().callTimeout(2, TimeUnit.MINUTES).build()
         val api = ThreatSitesApi(UbusClient(RouterAddress.endpoint(vm!!), http, Credentials("root", password)))
         val before = ssh("cat /etc/config/dhcp /etc/crontabs/root 2>/dev/null")
@@ -73,5 +75,9 @@ class ThreatSitesVmTest {
                     "rm -rf $SITES_SCRIPT /tmp/wrtc-threat-sites* /tmp/dnsmasq*.d/wrtc_threat*; /etc/init.d/dnsmasq restart",
             )
         }
+    }
+
+    private companion object {
+        const val ONLINE_TRIES = 3
     }
 }
