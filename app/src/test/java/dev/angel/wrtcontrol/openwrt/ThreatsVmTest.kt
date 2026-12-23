@@ -43,7 +43,7 @@ class ThreatsVmTest {
 
     /** Pide http://[host] desde el cliente de pruebas de la LAN (tools/vm/netns-client.sh). */
     private fun clientOpens(host: String) =
-        ssh("/usr/libexec/ip-full netns exec wrtc_client wget -T 8 -q -O /dev/null http://$host/ && echo bien").endsWith("bien")
+        ssh("/usr/libexec/ip-full netns exec wrtc_client wget -T 15 -q -O /dev/null http://$host/ && echo bien").endsWith("bien")
 
     @Test
     fun `corta una direccion de las listas, deja pasar lo demas y se apaga`(): Unit = runBlocking {
@@ -52,7 +52,9 @@ class ThreatsVmTest {
         assumeTrue("Falta el cliente de pruebas", "wrtc_client" in ssh("/usr/libexec/ip-full netns list"))
         // El cliente comparte el resolv.conf del router (127.0.0.1): se le da el DNS de la LAN.
         ssh("mkdir -p $CLIENT_ETC; echo nameserver $(uci get network.lan.ipaddr | cut -d/ -f1) > $CLIENT_ETC/resolv.conf")
-        assumeTrue("La VM necesita internet", clientOpens("openwrt.org"))
+        // En la CI siempre hay internet: saltarse la prueba allí la daría por buena sin hacerla.
+        val online = (1..ONLINE_TRIES).any { clientOpens(GOOD_SITE) }
+        if (System.getenv("CI") != null) assertTrue("la VM no tiene internet", online) else assumeTrue("La VM necesita internet", online)
         val crontab = ssh("cat /etc/crontabs/root 2>/dev/null")
         val api = ThreatsApi(client())
         // Antes del try: lo que no puso la prueba no se borra al acabar.
@@ -78,7 +80,7 @@ class ThreatsVmTest {
             val bad = ssh("nft list set inet banIP hagezi.v4 | tr -s ', \\t' '\\n' | grep -E '^[0-9]+(\\.[0-9]+){3}$' | sed -n 5p")
             assertTrue("una dirección de la lista: $bad", bad.count { it == '.' } == 3)
             assertFalse("la corta", clientOpens(bad))
-            assertTrue("deja pasar lo demás", clientOpens("openwrt.org"))
+            assertTrue("deja pasar lo demás", clientOpens(GOOD_SITE))
             assertTrue((api.read() as ThreatGuard.Ready).counters!!.outgoing > 0)
             if (ssh("uci get banip.global.ban_logoutbound") == "1") {
                 assertTrue("queda apuntado quién fue", "DST=$bad" in ssh("logread | grep banIP/outbound"))
@@ -100,7 +102,7 @@ class ThreatsVmTest {
             assertEquals(ThreatGuard.Ready(on = false, counters = null), api.read())
             assertFalse("banIP" in ssh("nft list tables"))
             assertFalse(THREATS_CRON_MARK in ssh("cat /etc/crontabs/root 2>/dev/null"))
-            assertTrue(clientOpens("openwrt.org"))
+            assertTrue(clientOpens(GOOD_SITE))
         } finally {
             ssh(
                 "uci -q delete network.wrtc_test; uci commit network; rm -rf $CLIENT_ETC; /etc/init.d/banip stop; /etc/init.d/banip disable;" +
@@ -134,6 +136,10 @@ class ThreatsVmTest {
 
     private companion object {
         const val LOAD_WAIT_SECONDS = 60
+
+        /** No openwrt.org: a las máquinas de la CI les tarda más de 5 s en contestar. */
+        const val GOOD_SITE = "downloads.openwrt.org"
+        const val ONLINE_TRIES = 3
 
         /** Cómo está banIP y cuánto tarda en contestar, para entender un fallo en la CI. */
         const val DIAGNOSE = "date; ls -la /var/run/banIP; cat /var/run/banIP/banIP.runtime.json; uci show banip; uci changes;" +
