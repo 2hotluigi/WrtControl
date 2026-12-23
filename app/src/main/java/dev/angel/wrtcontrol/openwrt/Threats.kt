@@ -51,13 +51,13 @@ internal const val BANIP_MIN_MEMORY = 200L * MIB
 internal const val BANIP_SPACE_KIB = 3_000L
 
 /** Qué corta una lista: lo que sale de casa hacia esas direcciones, lo que llega de ellas, o las dos cosas. */
-internal enum class ThreatDirection(val option: String) { In("ban_feedin"), Out("ban_feedout"), Both("ban_feedinout") }
+enum class ThreatDirection(val option: String) { In("ban_feedin"), Out("ban_feedout"), Both("ban_feedinout") }
 
 /**
  * Las listas que usa la app, con los nombres que les da banIP (el de 25.12 y, si cambia, el de 24.10).
  * Pocas y con pocos errores: con 207 direcciones de 96 sitios corrientes no bloqueaban ninguna.
  */
-internal enum class ThreatList(val names: List<String>, val direction: ThreatDirection) {
+enum class ThreatList(val names: List<String>, val direction: ThreatDirection) {
     /** Servidores que controlan equipos infectados. */
     Feodo(listOf("feodo"), ThreatDirection.Both),
 

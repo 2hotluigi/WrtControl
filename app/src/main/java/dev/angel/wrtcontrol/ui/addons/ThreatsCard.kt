@@ -40,6 +40,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private val THREATS_REFRESH = 20.seconds
+private val ACTIVITY_REFRESH = 1.minutes
 private val PACKAGES_REFRESH = 5.minutes
 
 /** La tarjeta de la protección contra amenazas, en Funciones del router → Red de casa. */
@@ -52,6 +53,9 @@ fun ThreatsCard(address: String) {
     val guard = reading.data ?: return
     val canInstall = packages.data?.installed?.tool != null
     val locked = LocalAppLocked.current
+    val activity by repo.monitor.threatActivity.watchAsState(ACTIVITY_REFRESH)
+    val devices by repo.monitor.devices.watchAsState(ACTIVITY_REFRESH)
+    val names = devices.data.orEmpty().associate { it.mac.lowercase() to (it.name ?: it.mac) }
     var installing by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         vm.progress?.let { ApplyingBanner(it) }
@@ -63,6 +67,10 @@ fun ThreatsCard(address: String) {
             onChange = vm::set,
             onInstall = { installing = true },
         )
+        val shown = activity.data?.value
+        if (shown != null && (guard as? ThreatGuard.Ready)?.on == true && !guard.loading) {
+            ThreatActivityCard(shown, names, enabled = !locked && vm.progress == null, onAllow = vm::allow, onRevoke = vm::revoke)
+        }
     }
     if (installing && !locked) {
         AlertDialog(
@@ -152,7 +160,7 @@ private fun Counters(counters: ThreatCounters) {
 }
 
 @Composable
-private fun Paragraph(text: String, color: Color, small: Boolean = false) {
+internal fun Paragraph(text: String, color: Color, small: Boolean = false) {
     Text(
         text,
         style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,

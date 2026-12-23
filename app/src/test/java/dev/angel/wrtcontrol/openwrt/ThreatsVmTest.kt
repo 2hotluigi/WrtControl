@@ -80,6 +80,8 @@ class ThreatsVmTest {
                 assertTrue("queda apuntado quién fue", "DST=$bad" in ssh("logread | grep banIP/outbound"))
             }
 
+            checkPermits(bad)
+
             // Un puerto de WireGuard nuevo queda abierto en las reglas, también con banIP recién encendido.
             ssh(
                 "uci set network.wrtc_test=interface; uci set network.wrtc_test.proto=wireguard; " +
@@ -103,6 +105,28 @@ class ThreatsVmTest {
                     (if (crontab.isEmpty()) ": >" else "printf '%s\\n' '${crontab.replace("'", "'\\''")}' >") + " /etc/crontabs/root; /etc/init.d/cron restart",
             )
         }
+    }
+
+    /** Permitir [bad] la deja pasar (ya no se apunta ningún bloqueo), y quitarlo la vuelve a cortar. */
+    private suspend fun checkPermits(bad: String) {
+        val permits = ThreatPermitsApi(client())
+        val activity = permits.read()!!
+        if (activity.recorded) {
+            val block = activity.blocks.single { it.destination == bad }
+            assertEquals(ThreatList.Hagezi, block.list)
+            assertTrue("MAC del cliente: $block", block.mac != null && 80 in block.ports)
+        }
+        permits.allow(ThreatPermit(bad, untilNight = true))
+        assertEquals(listOf(ThreatPermit(bad, untilNight = true)), permits.read()!!.permits)
+        assertTrue("permitida", "elements" in ssh("nft get element inet banIP allowlist.v4 '{ $bad }'"))
+        // Lo que hace la tarea de la madrugada: quita el permiso y recarga.
+        ssh("eval \"$(grep $THREATS_CRON_MARK /etc/crontabs/root | cut -d' ' -f6-)\"")
+        assertTrue(permits.read()!!.permits.isEmpty())
+
+        permits.allow(ThreatPermit(bad, untilNight = false))
+        permits.revoke(bad)
+        assertFalse("elements" in ssh("nft get element inet banIP allowlist.v4 '{ $bad }' 2>/dev/null"))
+        assertFalse("la vuelve a cortar", clientOpens(bad))
     }
 
     private companion object {

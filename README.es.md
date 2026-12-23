@@ -93,7 +93,8 @@ deshace solo si algo sale mal. Para empezar no hay que instalar nada en el route
   solo al DNS de antes hasta que responda.
 - **Protección contra amenazas.** El router corta la conexión con direcciones de internet que se sabe
   que son peligrosas (virus, estafas, equipos infectados, atacantes), con listas públicas que actualiza
-  cada madrugada, y la app cuenta lo que lleva cortado. Instala banIP y pide un router con 256 MB de memoria.
+  cada madrugada, y la app cuenta lo que lleva cortado, dice qué aparato fue y deja permitir una dirección hasta la
+  madrugada o para siempre. Instala banIP y pide un router con 256 MB de memoria.
 - **Luces del router.** Apagarlas de noche (en un dormitorio, por ejemplo) y volver a encenderlas,
   y que hagan lo de antes.
 - **Reparto entre núcleos.** Que el router use todos los núcleos de su procesador para mover el

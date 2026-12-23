@@ -559,6 +559,14 @@ Con banIP (`luci-app-banip`, 1,7 MB con sus dependencias; ver `openwrt/Threats.k
   minuto al azar. Al apagar se quita.
 - **Lo que lleva cortado** se lee de los contadores de las reglas con `nft --terse --json list
   ruleset`, que LuCI ya permite. Cuenta paquetes, no intentos, y vuelve a cero al recargar las listas.
+- **Qué aparato fue** (`openwrt/ThreatLog.kt`). Desde 25.12, banIP apunta en el registro del router cada
+  bloqueo de salida (como mucho uno por segundo) con el aparato, el destino y la lista. La app junta los
+  del mismo aparato al mismo sitio. No guarda nada más: al reiniciar el router se borran.
+- **Permitir** (`openwrt/ThreatPermitsApi.kt`) añade la dirección a `/etc/banip/banip.allowlist` con una
+  marca (`# wrtc_permit` o `# wrtc_night`) y recarga banIP, que mientras tanto sigue bloqueando lo demás.
+  La línea del crontab borra de madrugada los `wrtc_night` antes de actualizar las listas. Justo después
+  de cargar, banIP rechaza órdenes unos segundos y `rc init` no lo dice: se insiste hasta que su fichero
+  de estado (`/var/run/banIP/banIP.runtime.json`) cambia. Si no termina, la lista vuelve a como estaba.
 - Un banIP configurado fuera de la app se enseña, pero no se toca.
 
 ## Reiniciar y restablecer: qué hace en el router

@@ -66,6 +66,9 @@ class OpenWrtApi(
     /** Las direcciones maliciosas que corta el router (instala banIP y escribe en su configuración). */
     val threats = ThreatsApi(ubus, writeLock)
 
+    /** Lo que ha cortado y lo que se deja pasar (escribe en la lista de permitidas de banIP). */
+    val threatPermits = ThreatPermitsApi(ubus, writeLock)
+
     /** Cuánto reparte el tráfico entre los núcleos (escribe en network). */
     val steering = PacketSteeringApi(ubus, writeLock)
 

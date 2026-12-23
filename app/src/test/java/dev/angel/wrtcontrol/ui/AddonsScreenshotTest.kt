@@ -18,13 +18,18 @@ import dev.angel.wrtcontrol.openwrt.DnsProtocol
 import dev.angel.wrtcontrol.openwrt.DnsProvider
 import dev.angel.wrtcontrol.openwrt.Interception
 import dev.angel.wrtcontrol.openwrt.InternetDns
+import dev.angel.wrtcontrol.openwrt.ThreatActivity
+import dev.angel.wrtcontrol.openwrt.ThreatBlock
 import dev.angel.wrtcontrol.openwrt.ThreatCounters
 import dev.angel.wrtcontrol.openwrt.ThreatGuard
+import dev.angel.wrtcontrol.openwrt.ThreatList
+import dev.angel.wrtcontrol.openwrt.ThreatPermit
 import dev.angel.wrtcontrol.txt
 import dev.angel.wrtcontrol.ui.addons.DnsCardContent
 import dev.angel.wrtcontrol.ui.addons.InterceptionCheck
 import dev.angel.wrtcontrol.ui.addons.RelayCardContent
 import dev.angel.wrtcontrol.ui.addons.RelayCheck
+import dev.angel.wrtcontrol.ui.addons.ThreatActivityCard
 import dev.angel.wrtcontrol.ui.addons.ThreatsCardContent
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,6 +90,21 @@ class AddonsScreenshotTest {
             for (guard in listOf(ThreatGuard.Missing(fits = true), ThreatGuard.Ready(on = true, counters))) {
                 ThreatsCardContent(guard, progress = null, enabled = true, canInstall = true, onChange = {}, onInstall = {})
             }
+        }
+    }
+
+    @Test
+    fun `amenazas bloqueadas y permitidas`() = both("amenazas-bloqueadas") {
+        val tablet = "02:00:00:00:00:01"
+        val blocks = listOf(
+            ThreatBlock(tablet, "192.168.1.20", "203.0.113.7", ThreatList.Hagezi, setOf(443), times = 12, last = 3),
+            ThreatBlock("02:00:00:00:00:02", "192.168.1.31", "198.51.100.24", ThreatList.Feodo, setOf(8443), times = 2, last = 2),
+            ThreatBlock(null, "192.0.2.5", "198.51.100.80", ThreatList.Spamhaus, setOf(53), times = 1, last = 1),
+        )
+        val permits = listOf(ThreatPermit("203.0.113.90", untilNight = true), ThreatPermit("203.0.113.91", untilNight = false))
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ThreatActivityCard(ThreatActivity(true, blocks, permits), mapOf(tablet to "Tablet de Lucia"), enabled = true, onAllow = {}, onRevoke = {})
+            ThreatActivityCard(ThreatActivity(true, emptyList(), emptyList()), emptyMap(), enabled = true, onAllow = {}, onRevoke = {})
         }
     }
 

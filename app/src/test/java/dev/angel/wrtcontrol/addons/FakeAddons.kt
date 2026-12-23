@@ -127,6 +127,19 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
     /** banIP está a medias de cargar: rechaza `restart` y `start` hasta que se para, como el de verdad. */
     var banipBusy = false
 
+    /** banIP recibe `reload` pero no llega a terminar. */
+    var banipStuck = false
+
+    /** Cuántas órdenes de recargar pasa por alto sin decirlo, como tras una carga. */
+    var banipDeaf = 0
+
+    /** `banip.allowlist` tal como la cargó banIP la última vez. */
+    var banipAllowed = ""
+    private var banipRuns = 0
+
+    /** Mensajes del registro del router, con su hora. */
+    val log = mutableListOf<Pair<String, Long>>()
+
     /** Los puertos que dejan pasar las reglas cargadas (no los de la configuración). */
     var banipOpenPorts: List<String> = emptyList()
 
@@ -199,6 +212,11 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
             "start", "restart" -> if (!banipBusy) {
                 banipOpenPorts = fake.list("global", "ban_allowflag")
                 banipLists = fake.list("global", "ban_feed").takeIf { fake.option("global", "ban_enabled") == "1" && !banipOffline }
+            }
+            "reload" -> if (banipDeaf > 0) banipDeaf-- else if (banipLists != null && !banipBusy && !banipStuck) {
+                banipAllowed = fake.files["/etc/banip/banip.allowlist"].orEmpty()
+                banipRuns++
+                fake.files["/var/run/banIP/banIP.runtime.json"] = """{ "status": "active", "last_run": "$banipRuns" }"""
             }
             "stop" -> {
                 banipLists = null
@@ -342,6 +360,11 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
             } else {
                 ok(buildJsonObject { protos.forEach { putJsonObject(it) {} } }.toString())
             }
+            "log.read" -> if (log.isEmpty()) null else ok(
+                buildJsonObject {
+                    putJsonArray("log") { log.forEach { (msg, time) -> addJsonObject { put("msg", msg); put("time", time) } } }
+                }.toString(),
+            )
             "file.exec" -> if (arg("command") == "/usr/sbin/nft") {
                 banipLists?.let { ok(buildJsonObject { put("code", 0); put("stdout", banipRuleset(it).toString()) }.toString()) }
             } else if (arg("command") != "/sbin/ifup") null else {
