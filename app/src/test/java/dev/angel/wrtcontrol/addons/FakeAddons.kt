@@ -128,6 +128,38 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
     /** banIP está a medias de cargar: rechaza `restart` y `start` hasta que se para, como el de verdad. */
     var banipBusy = false
 
+    /** El script de sitios peligrosos no consigue bajar la lista. */
+    var sitesOffline = false
+
+    /** dnsmasq no contesta por el nombre de prueba. */
+    var sitesSilent = false
+
+    /** Lo que responde el nombre de prueba cuando cron ya ha lanzado el script y la lista está cargada. */
+    private fun sitesAnswer(): String {
+        val on = fake.committed.values.any { it["wrtc_threat_sites"]?.jsonPrimitive?.content == "1" }
+        val scheduled = "sh /etc/luci-uploads/wrtc-threat-sites.sh" in fake.files["/etc/crontabs/root"].orEmpty()
+        val ready = on && scheduled && !sitesOffline && "/etc/luci-uploads/wrtc-threat-sites.sh" in fake.files
+        val answer = if (ready) "Name:\twrtc-threat-sites.test\nAddress: 10.1.233.4\n" else "** server can't find wrtc-threat-sites.test: NXDOMAIN\n"
+        if (sitesSilent) return """{"code":1,"stdout":";; connection timed out; no servers could be reached\\n"}"""
+        return buildJsonObject { put("code", 0); put("stdout", "Server:\t\t127.0.0.1\nAddress:\t127.0.0.1:53\n\n$answer") }.toString()
+    }
+
+    /** banIP recibe `reload` pero no llega a terminar. */
+    var banipStuck = false
+
+    /** Cuántas órdenes de recargar pasa por alto sin decirlo, como tras una carga. */
+    var banipDeaf = 0
+
+    /** Cómo acaba cada recarga. */
+    var banipEndsAs = "active"
+
+    /** `banip.allowlist` tal como la cargó banIP la última vez. */
+    var banipAllowed = ""
+    private var banipRuns = 0
+
+    /** Mensajes del registro del router, con su hora. */
+    val log = mutableListOf<Pair<String, Long>>()
+
     /** Los puertos que dejan pasar las reglas cargadas (no los de la configuración). */
     var banipOpenPorts: List<String> = emptyList()
 
@@ -200,6 +232,11 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
             "start", "restart" -> if (!banipBusy) {
                 banipOpenPorts = fake.list("global", "ban_allowflag")
                 banipLists = fake.list("global", "ban_feed").takeIf { fake.option("global", "ban_enabled") == "1" && !banipOffline }
+            }
+            "reload" -> if (banipDeaf > 0) banipDeaf-- else if (banipLists != null && !banipBusy && !banipStuck) {
+                banipAllowed = fake.files["/etc/banip/banip.allowlist"].orEmpty()
+                banipRuns++
+                fake.files["/var/run/banIP/banIP.runtime.json"] = """{ "status": "$banipEndsAs", "last_run": "$banipRuns" }"""
             }
             "stop" -> {
                 banipLists = null
@@ -343,8 +380,15 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
             } else {
                 ok(buildJsonObject { protos.forEach { putJsonObject(it) {} } }.toString())
             }
+            "log.read" -> if (log.isEmpty()) null else ok(
+                buildJsonObject {
+                    putJsonArray("log") { log.forEach { (msg, time) -> addJsonObject { put("msg", msg); put("time", time) } } }
+                }.toString(),
+            )
             "file.exec" -> if (arg("command") == "/usr/sbin/nft") {
                 banipLists?.let { ok(buildJsonObject { put("code", 0); put("stdout", banipRuleset(it).toString()) }.toString()) }
+            } else if (arg("command") == "/usr/bin/nslookup" && "wrtc-threat-sites.test" in a["params"].toString()) {
+                ok(sitesAnswer())
             } else if (arg("command") != "/sbin/ifup") null else {
                 val iface = a["params"]!!.jsonArray.first().jsonPrimitive.content
                 ifups += iface
