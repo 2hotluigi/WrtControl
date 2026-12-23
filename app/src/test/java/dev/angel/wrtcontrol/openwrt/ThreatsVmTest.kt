@@ -61,7 +61,11 @@ class ThreatsVmTest {
             api.install()
             assertEquals(ThreatGuard.Ready(on = false, counters = null), api.read())
 
-            api.set(true)
+            try {
+                api.set(true)
+            } catch (e: Exception) {
+                throw AssertionError("No se encendió. En el router:\n" + ssh(DIAGNOSE), e)
+            }
             var guard = api.read() as ThreatGuard.Ready
             for (i in 1..LOAD_WAIT_SECONDS) {
                 if ("hagezi" in guard.counters?.lists.orEmpty()) break
@@ -107,6 +111,11 @@ class ThreatsVmTest {
 
     private companion object {
         const val LOAD_WAIT_SECONDS = 60
+
+        /** Cómo está banIP y cuánto tarda en contestar, para entender un fallo en la CI. */
+        const val DIAGNOSE = "date; ls -la /var/run/banIP; cat /var/run/banIP/banIP.runtime.json; uci show banip; uci changes;" +
+            "ps w | grep -v '\\[' | tail -40; time /etc/init.d/banip running; echo running=\$?; /etc/init.d/banip enabled; echo enabled=\$?;" +
+            "time nft --terse --json list ruleset | wc -c; logread | grep -iv 'dnsmasq\\|dropbear' | tail -40"
         const val VPN_PORT = 51899
         const val CLIENT_ETC = "/etc/netns/wrtc_client"
     }

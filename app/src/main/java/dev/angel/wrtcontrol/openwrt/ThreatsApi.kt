@@ -71,7 +71,7 @@ class ThreatsApi internal constructor(
         tx.ensureNoPendingApply()
         val before = stageOn(tx)
         // Antes de aplicar: si el cambio se queda a medias, esta línea lo arregla (ver Threats.kt).
-        setUpdates(true)
+        ubus.scheduleThreats(updateMinute())
         var restarted = false
         try {
             tx.applySafely(
@@ -90,8 +90,17 @@ class ThreatsApi internal constructor(
             )
         } catch (e: ChangeRevertedException) {
             // Solo si se sabe que quedó parada: en la duda, la línea es la que lo arregla.
-            if (!before.enabled) withContext(NonCancellable) { optional { if (tx.threatCounters() == null) setUpdates(false) } }
+            if (!before.enabled) withContext(NonCancellable) { dropUpdatesIfStopped(tx) }
             throw e
+        }
+    }
+
+    /** Deshaciendo un cambio: si esto falla, lo que hay que contar es por qué se deshizo. */
+    private suspend fun dropUpdatesIfStopped(tx: UbusSession) {
+        try {
+            if (tx.threatCounters() == null) ubus.scheduleThreats(null)
+        } catch (_: UbusException) {
+            // La línea que se queda no hace daño: con banIP apagado, solo comprueba que no haya reglas.
         }
     }
 
@@ -132,12 +141,13 @@ class ThreatsApi internal constructor(
         }
         stopAndDisable()
         if (tx.threatCounters() != null) throw UserFacingException(txt(R.string.threats_error_not_stopped))
-        setUpdates(false)
+        ubus.scheduleThreats(null)
     }
 
     /** Vuelve a arrancar banIP aunque esté a medias de cargar (ver Threats.kt). */
     private suspend fun relaunch() {
-        ubus.initAction(BANIP_SERVICE, "stop")
+        // Si el router tarda en contestar, hace el trabajo igual: que no se quede sin arrancar.
+        runTolerant("stop")
         ubus.initAction(BANIP_SERVICE, "start")
     }
 
@@ -154,17 +164,9 @@ class ThreatsApi internal constructor(
             // Se comprueba después si quedan reglas puestas.
         } catch (_: UbusException.Status) {
             // Igual, por `rc init`.
+        } catch (_: UbusException.Network) {
+            // Tarda más de lo que espera la app, o se cortó: lo mismo.
         }
-    }
-
-    /** Pone o quita la línea del crontab que actualiza las listas. */
-    private suspend fun setUpdates(on: Boolean) {
-        val before = ubus.fileRead(CRONTAB) ?: throw UserFacingException(txt(R.string.threats_error_cron_denied))
-        val after = withThreatsLine(before, if (on) updateMinute() else null)
-        if (after == before) return
-        ubus.fileWrite(CRONTAB, after, mode = CRONTAB_MODE)
-        if (on) ubus.initAction("cron", "enable")
-        ubus.initAction("cron", if (hasCronJobs(after)) "restart" else "stop")
     }
 }
 
@@ -173,9 +175,6 @@ private const val MINUTES_PER_HOUR = 60
 /** Bajar y cargar las listas tarda 15 s en la VM; en un router lento o con una mala conexión, más. */
 private const val LOAD_TIMEOUT_MS = 150_000L
 private const val LOAD_ROLLBACK_SECONDS = 180
-
-/** rw------- : el crontab es de root. */
-private const val CRONTAB_MODE = 0x180
 
 private val UciSection.enabled: Boolean get() = text("ban_enabled") == "1"
 
