@@ -6,6 +6,10 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+## [0.12.0]
+
+El router bloquea lo peligroso de internet, y un widget para pausar el internet de una persona.
+
 ### Añadido
 - Widget "Pausar internet" para la pantalla de inicio: uno por persona de Familia, con cómo está ahora y
   un botón para pausarle el internet (30 minutos, 1 hora o 2 horas) o devolvérselo sin abrir la app. Si
