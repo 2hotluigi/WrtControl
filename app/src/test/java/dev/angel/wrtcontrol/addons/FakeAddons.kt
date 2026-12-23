@@ -6,6 +6,7 @@ import dev.angel.wrtcontrol.ubus.RecordedCall
 import dev.angel.wrtcontrol.ubus.Reply
 import dev.angel.wrtcontrol.ubus.accessDenied
 import dev.angel.wrtcontrol.ubus.ok
+import dev.angel.wrtcontrol.ubus.status
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -129,9 +130,6 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
 
     /** Los puertos que dejan pasar las reglas cargadas (no los de la configuración). */
     var banipOpenPorts: List<String> = emptyList()
-
-    /** banIP 1.5.6 (24.10): con `ban_enabled 0`, `disable` acaba en error. */
-    var banipOld = false
 
     /** Paquetes que llevan cortados las reglas de cada lista, en cada sentido. */
     var banipPackets = 0L
@@ -359,8 +357,9 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
                 if (arg("name") == "ddns" && arg("action") == "stop") ddnsStarted = emptySet()
                 if (arg("name") == "network" && arg("action") == "restart" && "wireguard-tools" in installed) protos += "wireguard"
                 if (arg("name") == "banip") {
+                    // Con setInitAction, su script le pregunta a rpcd, que está parado ejecutándolo: ubus corta a los 30 s.
+                    if (call.name == "luci.setInitAction") return status(UBUS_TIMEOUT)
                     banip(arg("action"))
-                    if (banipOld && arg("action") == "disable" && fake.option("global", "ban_enabled") == "0") return ok("""{"result":false}""")
                 }
                 if (arg("name") == "https-dns-proxy") when (arg("action")) {
                     "start", "restart" -> startDoh()
@@ -478,3 +477,6 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
         "Package: $n\nVersion: $v\nDepends: libc\nStatus: install user installed\nArchitecture: x86_64\nInstalled-Time: 1"
     } + "\n\nPackage: old-thing\nVersion: 1\nStatus: deinstall ok not-installed\n"
 }
+
+/** UBUS_STATUS_TIMEOUT */
+private const val UBUS_TIMEOUT = 7

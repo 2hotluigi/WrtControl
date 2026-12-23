@@ -143,7 +143,6 @@ class ThreatsTest {
     fun `si sigue bloqueando aunque la configuracion diga apagado, se ve encendido y se puede apagar`() = runTest {
         val (addons, api) = setup()
         // La app se cerró a mitad: el router deshizo la configuración, pero banIP siguió en marcha.
-        addons.banipOld = true
         addons.fake.files[CRONTAB] = threatsCronLine(5) + "\n"
         addons.banipLists = listOf("feodo")
         assertTrue((api.read() as ThreatGuard.Ready).on)
