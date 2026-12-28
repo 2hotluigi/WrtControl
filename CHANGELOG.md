@@ -11,6 +11,10 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
   remoto, este mes y los anteriores. Al tocar una, "Quién gasta más" enseña solo sus aparatos.
 - "Quién gasta más" avisa si las cifras pueden quedarse cortas por la descarga de flujos por hardware.
 
+### Corregido
+- El historial de Uso de internet ya no se pierde al actualizar OpenWrt. Si ya lo tenías instalado, la
+  app te ofrece conservarlo al final de esa pantalla.
+
 ## [0.12.0]
 
 El router bloquea lo peligroso de internet, y un widget para pausar el internet de una persona.

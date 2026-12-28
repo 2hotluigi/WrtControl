@@ -77,4 +77,9 @@
     <string name="usage_devices_loading">Leyendo lo de ese periodo…</string>
     <string name="usage_devices_period_past">Del %1$s al %2$s.</string>
     <string name="usage_devices_period_error">No se pudo leer ese periodo: %1$s</string>
+    <string name="usage_keep_title">Conserva el historial al actualizar OpenWrt</string>
+    <string name="usage_keep_body">Ahora mismo, al actualizar OpenWrt el router borraría el consumo que lleva guardado. Con esto lo conserva, como el resto de tu configuración.</string>
+    <string name="usage_keep_action">Conservar</string>
+    <string name="usage_busy_keep">Guardándolo en el router…</string>
+    <string name="usage_keep_denied">El router no ha dejado guardarlo, así que el historial se perdería al actualizar OpenWrt.</string>
 </resources>
