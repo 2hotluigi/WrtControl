@@ -99,6 +99,14 @@ instala con un toque (`DeviceUsageApi`, ver `Nlbwmon.kt`):
   tienen MAC (WireGuard): suman en su red, pero no salen como aparatos. Dos Wi-Fi de la misma red
   comparten direcciones y no se pueden separar.
 
+**Al actualizar OpenWrt**, `sysupgrade` solo conserva la configuración de los paquetes y lo que diga
+/etc/sysupgrade.conf, y esas dos carpetas no son configuración de nadie. La app las apunta ahí al
+instalar o configurar (`UpgradeKeep.kt`), sin tocar las demás líneas; el ACL de `luci-mod-system` lo
+deja. Si ya estaban instalados y falta alguna, Uso de internet ofrece "Conservar": la app no escribe
+en el router solo por abrir la pantalla. Se comprueba con `sysupgrade --list-backup`. Actualizar sin
+conservar la configuración lo borra todo, también esto; y si la imagen nueva no trae los paquetes, hay
+que volver a instalarlos para seguir viendo el historial.
+
 ### Con qué habla cada aparato
 
 En la ficha de un aparato, "Con qué habla ahora" enseña sus diez destinos de fuera con más tráfico

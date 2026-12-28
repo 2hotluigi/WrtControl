@@ -15,6 +15,8 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 - Protección contra amenazas, en OpenWrt 24.10: al encenderla por primera vez, la lista de virus y
   estafas podía quedarse sin cargar hasta la madrugada.
 - La protección contra amenazas avisa si falta alguna lista por cargar.
+- El historial de Uso de internet ya no se pierde al actualizar OpenWrt. Si ya lo tenías instalado, la
+  app te ofrece conservarlo al final de esa pantalla.
 
 ## [0.12.0]
 

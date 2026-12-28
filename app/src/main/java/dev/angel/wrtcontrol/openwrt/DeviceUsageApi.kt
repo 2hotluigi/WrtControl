@@ -70,9 +70,16 @@ class DeviceUsageApi internal constructor(
      * Deja nlbwmon guardando en [NLBW_DIR] cada hora y contando el IPv6 de casa si va en relay
      * ([relayPrefixes]), con reversión: se da por bueno cuando el servicio ha vuelto a arrancar y
      * responde. Al cambiar dónde guarda, lo que llevase contado en la RAM se pierde; al cambiar
-     * solo las redes, lo contado se queda (lo guarda al pararse).
+     * solo las redes, lo contado se queda (lo guarda al pararse). Lo guardado también sobrevive a una
+     * actualización de OpenWrt (UpgradeKeep.kt), si el router deja apuntarlo.
      */
     suspend fun setUp(interfaces: List<NetInterface>) = writeLock.withLock {
+        configure(interfaces)
+        ubus.keepOnUpgrade(listOf(NLBW_DIR))
+        Unit
+    }
+
+    private suspend fun configure(interfaces: List<NetInterface>) {
         val tx = ubus.openSession()
         tx.ensureNoPendingApply()
         val before = tx.uciSections("nlbwmon", "nlbwmon")
@@ -81,7 +88,7 @@ class DeviceUsageApi internal constructor(
         val networks = nlbwNetworks(section, wanted)
         val keepsData = nlbwKeepsData(section)
         val ownChanged = section.items(NLBW_OWN_NETWORKS) != wanted
-        if (keepsData && networks == section.items("local_network") && !ownChanged) return@withLock
+        if (keepsData && networks == section.items("local_network") && !ownChanged) return
         if (!keepsData) {
             tx.uciSet("nlbwmon", section.name, mapOf("database_directory" to NLBW_DIR, "commit_interval" to NLBW_COMMIT_INTERVAL))
         }

@@ -94,6 +94,8 @@ class UsageViewModel(private val router: RouterAccess, private val monitor: Rout
 
     fun setUpDevices() = run(txt(R.string.usage_busy_setup_devices)) { it.deviceUsage.setUp(it.interfaces()) }
 
+    fun keepOnUpgrade(dirs: List<String>) = run(txt(R.string.usage_busy_keep)) { it.upgradeKeep.keep(dirs) }
+
     /** El periodo anterior que se está mirando en "Quién gasta más" (null: el de ahora) y lo leído de él. */
     var past by mutableStateOf<PastRead?>(null)
         private set
@@ -147,7 +149,12 @@ fun UsageScreen(address: String) {
     var period by rememberSaveable { mutableStateOf(UsagePeriod.Day) }
     val data = state.data
     UsageContent(
-        state = if (data == null) state else state.copy(data = data.copy(recorder = recorder.data?.recorder, devices = perDevice.data)),
+        state = if (data == null) {
+            state
+        } else {
+            val saved = recorder.data
+            state.copy(data = data.copy(recorder = saved?.recorder, devices = perDevice.data, atRisk = saved?.atRisk.orEmpty()))
+        },
         period = period,
         onPeriod = { period = it },
         actions = RecorderActions(
@@ -158,6 +165,7 @@ fun UsageScreen(address: String) {
             onSetUp = vm::setUp,
             onInstallDevices = vm::installDevices,
             onSetUpDevices = vm::setUpDevices,
+            onKeepOnUpgrade = vm::keepOnUpgrade,
         ),
         deviceNames = devices.data.orEmpty().associate { it.mac.uppercase() to deviceTitle(it, vendors) },
         flows = flows.data,
@@ -180,6 +188,7 @@ class RecorderActions(
     val onSetUp: () -> Unit = {},
     val onInstallDevices: () -> Unit = {},
     val onSetUpDevices: () -> Unit = {},
+    val onKeepOnUpgrade: (List<String>) -> Unit = {},
 )
 
 @Composable
@@ -234,6 +243,7 @@ private fun UsageList(
         if (recorder != null && recorder !is Recorder.Ready) item { RecorderCard(recorder, actions) }
         val offerDevices = perDevice != null && (perDevice !is DeviceRecorder.Ready || perDevice.missesIpv6)
         if (offerDevices) item { DeviceRecorderCard(perDevice, actions) }
+        if (data.atRisk.isNotEmpty()) item { KeepOnUpgradeCard(data.atRisk, actions) }
     }
 }
 
@@ -298,6 +308,20 @@ private fun RecorderCard(recorder: Recorder, actions: RecorderActions) {
         )
         is Recorder.Ready -> Unit
     }
+}
+
+/** El historial guardado se perdería al actualizar OpenWrt: ofrece conservarlo. */
+@Composable
+private fun KeepOnUpgradeCard(atRisk: List<String>, actions: RecorderActions) {
+    OfferGroup(
+        stringResource(R.string.usage_keep_title),
+        stringResource(R.string.usage_keep_body),
+        action = stringResource(R.string.usage_keep_action),
+        onAction = { actions.onKeepOnUpgrade(atRisk) },
+        enabled = actions.enabled && actions.progress == null,
+        actionTag = "usage-keep",
+        modifier = Modifier.testTag("usage-keep-offer"),
+    )
 }
 
 internal const val KIB = 1024L
