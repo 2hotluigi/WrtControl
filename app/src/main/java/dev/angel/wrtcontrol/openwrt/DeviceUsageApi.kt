@@ -32,26 +32,28 @@ class DeviceUsageApi internal constructor(
                 val relay = ipv6Relay(optional { ubus.uciSections("dhcp", "dhcp") }.orEmpty())
                 val missesIpv6 = relayPrefixes(interfaces, relay).any { it !in section.items("local_network") }
                 // Recién arrancado, aún no responde: nada contado todavía.
-                val devices = if (out.code != 0) {
-                    emptyList()
-                } else {
-                    parseDeviceUsage(UbusJson.decodeFromString(NlbwJson.serializer(), out.stdout), routerAddresses(interfaces))
-                }
+                val usage = if (out.code != 0) PeriodUsage(emptyList()) else periodUsage(out.stdout, interfaces)
                 val periods = optional { ubus.exec(NLBW_ACTION, listOf("periods")) }
                     ?.takeIf { it.code == 0 }?.let { parsePeriods(it.stdout) }.orEmpty()
-                DeviceRecorder.Ready(devices, monthly, missesIpv6, periods)
+                DeviceRecorder.Ready(usage.devices, monthly, missesIpv6, periods, usage.networks, ubus.hardwareOffload())
             }
         }
     }
 
     /**
-     * Lo de cada aparato en un periodo ya guardado, el que empieza el día [start] (uno de
+     * Lo de cada aparato y cada red en un periodo ya guardado, el que empieza el día [start] (uno de
      * [DeviceRecorder.Ready.periods]). Vacío si ese periodo no tiene nada.
      */
-    suspend fun period(start: LocalDate, interfaces: List<NetInterface>): List<DeviceUsage> {
+    suspend fun period(start: LocalDate, interfaces: List<NetInterface>): PeriodUsage {
         val out = ubus.exec(NLBW_ACTION, listOf("download", "-g", "mac,ip", "-t", start.toString()))
-        if (out.code != 0) return emptyList()
-        return parseDeviceUsage(UbusJson.decodeFromString(NlbwJson.serializer(), out.stdout), routerAddresses(interfaces))
+        return if (out.code != 0) PeriodUsage(emptyList()) else periodUsage(out.stdout, interfaces)
+    }
+
+    /** Lo que dio `download`, por aparato y repartido entre las redes que tiene ahora el router. */
+    private suspend fun periodUsage(json: String, interfaces: List<NetInterface>): PeriodUsage {
+        val rows = parseUsageRows(UbusJson.decodeFromString(NlbwJson.serializer(), json), routerAddresses(interfaces))
+        val networks = insideNetworks(interfaces, optional { ubus.uciSections("network") }.orEmpty(), ubus.homeLayout())
+        return PeriodUsage(usageByDevice(rows), usageByNetwork(rows, networks))
     }
 
     /** Instala nlbwmon y lo deja guardando en la flash ([setUp]). */

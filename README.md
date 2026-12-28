@@ -74,7 +74,8 @@ anything on the router.
   the daily average, read from the router's own counters with nothing to install. With one tap the
   app installs vnStat for a chart of the last 24 hours, 7 days and 30 days, saved once an hour so
   it survives restarts without wearing out the router's storage. Another tap installs nlbwmon to
-  see who used the most this month (or in the months before), also in each device's details.
+  see who used the most this month (or in the months before), also in each device's details, and how
+  much each network used: home, guests, any others you have and remote access.
 - **Guest Wi-Fi.** A separate network with a QR code: guests get internet, but can't see your
   devices or reach the router.
 - **Features by outcome.** "Reach home from outside" (WireGuard, with the tunnel built into the

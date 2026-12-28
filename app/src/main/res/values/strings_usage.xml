@@ -43,6 +43,17 @@
     <string name="usage_recorder_not_watching">vnStat no empezó a contar la salida a internet, así que se ha dejado como estaba.</string>
     <string name="usage_recorder_not_saved">No se pudo hacer que vnStat guarde en la memoria del router: lo que cuente se perdería al reiniciarlo. Vuelve a intentarlo.</string>
     <string name="usage_devices_title">Quién gasta más</string>
+    <string name="usage_devices_title_network">Quién gasta más: %1$s</string>
+    <string name="usage_networks_title">Por red</string>
+    <string name="usage_networks_home">Casa</string>
+    <string name="usage_networks_guest">Invitados</string>
+    <string name="usage_networks_remote">Acceso remoto</string>
+    <string name="usage_networks_unknown">Sin identificar</string>
+    <string name="usage_networks_share">%1$d %%</string>
+    <string name="usage_networks_share_low">Menos del 1 %</string>
+    <string name="usage_networks_all">Ver los aparatos de todas</string>
+    <string name="usage_networks_footer">Toca una red para ver solo sus aparatos. Dos Wi-Fi de la misma red, como el de 2,4 y el de 5 GHz, cuentan juntos.</string>
+    <string name="usage_networks_unknown_footer">Sin identificar: el router no sabe en qué red estaban, porque solo usan IPv6, estuvieron en varias o su red ya no existe.</string>
     <string name="usage_devices_period">Este mes, desde el día 1.</string>
     <string name="usage_devices_empty">Aún no hay nada contado. Cada aparato aparece cuando gasta algo (tarda medio minuto).</string>
     <string name="usage_devices_detail">%1$s recibido, %2$s enviado</string>

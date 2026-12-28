@@ -16,8 +16,8 @@ import java.time.LocalDate
  *
  * - Su ACL deja `nlbwmon-action download -g mac,ip`: una fila por aparato y dirección, con lo
  *   recibido (`rx_bytes`, lo que baja el aparato) y lo enviado. El propio router sale como un
- *   aparato más (con la IP de su WAN) y lo que no se sabe de quién es, con la MAC 00:00:...: los
- *   dos se quitan.
+ *   aparato más (con la IP de su WAN) y se quita. Lo que no se sabe de quién es sale con la MAC
+ *   00:00:...: no es un aparato, pero su dirección puede decir de qué red es (ver NetworkUsage.kt).
  * - Cuenta en RAM y lo guarda en `database_directory` cada `commit_interval` (24 h de serie) y al
  *   apagarse. De serie es /var/lib/nlbwmon, también RAM: al reiniciar se pierde todo. A diferencia
  *   de vnStat, se cambia por UCI (su ACL deja escribir la config `nlbwmon`) y el servicio se recarga
@@ -68,13 +68,16 @@ sealed interface DeviceRecorder {
      * mes desde el día 1 (lo de serie); si no, el que se puso en LuCI. [missesIpv6]: con el IPv6 en
      * relay, aún no tiene el prefijo de casa (o el proveedor lo cambió) y no cuenta lo de IPv6.
      * [periods]: el día en que empieza cada periodo que tiene guardado, del más reciente (el de
-     * ahora) al más antiguo; vacío si no se pudo preguntar.
+     * ahora) al más antiguo; vacío si no se pudo preguntar. [networks]: lo de cada red. [hardwareOffload]:
+     * con la descarga de flujos por hardware, las cifras pueden quedarse cortas.
      */
     data class Ready(
         val devices: List<DeviceUsage>,
         val monthly: Boolean = true,
         val missesIpv6: Boolean = false,
         val periods: List<LocalDate> = emptyList(),
+        val networks: List<NetworkUsage> = emptyList(),
+        val hardwareOffload: Boolean = false,
     ) : DeviceRecorder
 }
 
@@ -100,11 +103,11 @@ internal data class NlbwJson(val columns: List<String> = emptyList(), val data: 
 
 private const val NO_MAC = "00:00:00:00:00:00"
 
-/**
- * Lo de cada aparato, de más a menos, sumando sus direcciones. Fuera el propio router (las filas
- * con una de sus direcciones, [routerAddresses]) y lo que no tiene MAC.
- */
-internal fun parseDeviceUsage(json: NlbwJson, routerAddresses: Set<String>): List<DeviceUsage> {
+/** Una fila de lo contado: lo de una dirección de un aparato. [mac] en mayúsculas; null si nlbwmon no la sabe. */
+internal data class NlbwRow(val mac: String?, val ip: String?, val receivedBytes: Long, val sentBytes: Long)
+
+/** Las filas contadas, sin las del propio router (las de una de sus direcciones, [routerAddresses]). */
+internal fun parseUsageRows(json: NlbwJson, routerAddresses: Set<String>): List<NlbwRow> {
     val mac = json.columns.indexOf("mac")
     val ip = json.columns.indexOf("ip")
     val rx = json.columns.indexOf("rx_bytes")
@@ -112,16 +115,24 @@ internal fun parseDeviceUsage(json: NlbwJson, routerAddresses: Set<String>): Lis
     if (mac < 0 || rx < 0 || tx < 0) return emptyList()
     return json.data
         .filter { row -> row.size == json.columns.size }
-        .filter { row -> ip < 0 || row[ip].contentOrNull !in routerAddresses }
-        .mapNotNull { row ->
-            val address = row[mac].contentOrNull?.uppercase()?.takeIf { it.isNotBlank() && it != NO_MAC } ?: return@mapNotNull null
-            DeviceUsage(address, row[rx].longOrNull ?: 0, row[tx].longOrNull ?: 0)
+        .map { row ->
+            NlbwRow(
+                mac = row[mac].contentOrNull?.uppercase()?.takeIf { it.isNotBlank() && it != NO_MAC },
+                ip = if (ip < 0) null else row[ip].contentOrNull,
+                receivedBytes = row[rx].longOrNull ?: 0,
+                sentBytes = row[tx].longOrNull ?: 0,
+            )
         }
-        .groupBy { it.mac }
-        .map { (address, rows) -> DeviceUsage(address, rows.sumOf { it.receivedBytes }, rows.sumOf { it.sentBytes }) }
-        .filter { it.totalBytes > 0 }
-        .sortedByDescending { it.totalBytes }
+        .filter { it.ip == null || it.ip !in routerAddresses }
 }
+
+/** Lo de cada aparato, de más a menos, sumando sus direcciones. Fuera lo que no tiene MAC. */
+internal fun usageByDevice(rows: List<NlbwRow>): List<DeviceUsage> = rows
+    .filter { it.mac != null }
+    .groupBy { it.mac!! }
+    .map { (mac, mine) -> DeviceUsage(mac, mine.sumOf { it.receivedBytes }, mine.sumOf { it.sentBytes }) }
+    .filter { it.totalBytes > 0 }
+    .sortedByDescending { it.totalBytes }
 
 /** ¿Guarda nlbwmon donde lo deja la app, cada hora? Según su sección de /etc/config/nlbwmon. */
 internal fun nlbwKeepsData(section: UciSection): Boolean =

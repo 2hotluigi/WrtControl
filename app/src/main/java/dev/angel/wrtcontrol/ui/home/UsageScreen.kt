@@ -28,10 +28,10 @@ import dev.angel.wrtcontrol.data.RouterAccess
 import dev.angel.wrtcontrol.data.RouterMonitor
 import dev.angel.wrtcontrol.data.UsageState
 import dev.angel.wrtcontrol.openwrt.DeviceRecorder
-import dev.angel.wrtcontrol.openwrt.DeviceUsage
 import dev.angel.wrtcontrol.openwrt.FlowReading
 import dev.angel.wrtcontrol.openwrt.HouseTarget
 import dev.angel.wrtcontrol.openwrt.OpenWrtApi
+import dev.angel.wrtcontrol.openwrt.PeriodUsage
 import dev.angel.wrtcontrol.openwrt.Recorder
 import dev.angel.wrtcontrol.openwrt.UsageHistory
 import dev.angel.wrtcontrol.openwrt.UsagePeriod
@@ -107,7 +107,7 @@ class UsageViewModel(private val router: RouterAccess, private val monitor: Rout
         if (start == null) return
         reading = viewModelScope.launch {
             past = try {
-                PastRead(start, devices = router.use { it.deviceUsage.period(start, it.interfaces()) })
+                PastRead(start, usage = router.use { it.deviceUsage.period(start, it.interfaces()) })
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
@@ -130,8 +130,8 @@ class UsageViewModel(private val router: RouterAccess, private val monitor: Rout
     }
 }
 
-/** Lo leído de un periodo anterior: [devices] null mientras llega o si falló ([error]). */
-data class PastRead(val start: LocalDate, val devices: List<DeviceUsage>? = null, val error: Txt? = null)
+/** Lo leído de un periodo anterior: [usage] null mientras llega o si falló ([error]). */
+data class PastRead(val start: LocalDate, val usage: PeriodUsage? = null, val error: Txt? = null)
 
 /** Más → Uso de internet: cuánto se ha descargado y subido. */
 @Composable
@@ -162,13 +162,13 @@ fun UsageScreen(address: String) {
         deviceNames = devices.data.orEmpty().associate { it.mac.uppercase() to deviceTitle(it, vendors) },
         flows = flows.data,
         past = vm.past?.let { read ->
-            PastDevices(read.start, read.devices, read.error?.let { stringResource(R.string.usage_devices_period_error, it.text()) })
+            PastDevices(read.start, read.usage, read.error?.let { stringResource(R.string.usage_devices_period_error, it.text()) })
         },
         onDevicePeriod = vm::choosePeriod,
     )
 }
 
-/** El periodo que se mira en "Quién gasta más" y cómo cambiarlo. */
+/** El periodo que se mira en "Por red" y "Quién gasta más" y cómo cambiarlo. */
 class DevicePeriod(val past: PastDevices?, val onChoose: (LocalDate?) -> Unit)
 
 /** Lo que se puede hacer para que el router guarde el consumo, y cómo va. */

@@ -39,6 +39,9 @@ import dev.angel.wrtcontrol.openwrt.LeaseState
 import dev.angel.wrtcontrol.openwrt.LinkProblem
 import dev.angel.wrtcontrol.openwrt.LuciFeatures
 import dev.angel.wrtcontrol.openwrt.NetInterface
+import dev.angel.wrtcontrol.openwrt.NetworkKind
+import dev.angel.wrtcontrol.openwrt.NetworkUsage
+import dev.angel.wrtcontrol.openwrt.PeriodUsage
 import dev.angel.wrtcontrol.openwrt.Presence
 import dev.angel.wrtcontrol.openwrt.Radio
 import dev.angel.wrtcontrol.openwrt.Recorder
@@ -634,8 +637,34 @@ class ScreenshotTest {
         val state = UsageState(sinceBoot, Recorder.Ready(UsageHistory(emptyList(), emptyList())), DeviceRecorder.Ready(now, periods = periods))
         UsageContent(
             Loadable(state), UsagePeriod.Day, onPeriod = {}, deviceNames = names,
-            past = PastDevices(periods[1], november),
+            past = PastDevices(periods[1], PeriodUsage(november)),
         )
+    }
+
+    /** Lo de cada red: casa, invitados, una de IoT, el acceso remoto (sin aparatos) y lo que no se sabe. */
+    @Test
+    fun `uso de internet por red`() = both("uso-de-internet-redes") {
+        UsageContent(Loadable(networksState), UsagePeriod.Day, onPeriod = {}, deviceNames = mapOf("AA:00:00:00:00:01" to "Tele de la sala"))
+    }
+
+    /** Un mes anterior, mientras llega: ni las redes ni los aparatos de ahora. */
+    @Test
+    fun `uso de internet por red leyendo un mes`() = both("uso-de-internet-redes-leyendo") {
+        UsageContent(Loadable(networksState), UsagePeriod.Day, onPeriod = {}, past = PastDevices(LocalDate.of(2026, 11, 1)))
+    }
+
+    private val networksState: UsageState get() {
+        val home = listOf(DeviceUsage("AA:00:00:00:00:01", 96L * GIB, 4L * GIB))
+        val guests = listOf(DeviceUsage("AA:00:00:00:00:07", 11L * GIB, GIB), DeviceUsage("AA:00:00:00:00:08", 2L * GIB, GIB / 4))
+        val networks = listOf(
+            NetworkUsage("lan", NetworkKind.Home, 96L * GIB, 4L * GIB, home),
+            NetworkUsage("wrtcguest", NetworkKind.Guest, 13L * GIB, 5L * GIB / 4, guests),
+            NetworkUsage("wrtcvpn", NetworkKind.Remote, 2L * GIB, GIB),
+            NetworkUsage("camaras", NetworkKind.Other, 300L * MIB, 500L * MIB, listOf(DeviceUsage("AA:00:00:00:00:09", 300L * MIB, 500L * MIB))),
+            NetworkUsage("", NetworkKind.Unknown, GIB, GIB / 8, listOf(DeviceUsage("AA:00:00:00:00:0A", GIB, GIB / 8))),
+        )
+        val periods = listOf(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 11, 1))
+        return UsageState(sinceBoot, null, DeviceRecorder.Ready(home + guests, periods = periods, networks = networks, hardwareOffload = true))
     }
 
     /** Con el IPv6 en relay nlbwmon no cuenta lo de IPv6: la lista sigue y debajo se ofrece ajustarlo. */

@@ -17,8 +17,8 @@ internal const val DEFAULT_HOME_NETWORK = "lan"
 /** Lo que crea la app en el cortafuegos empieza así (ver GuestWifi.kt y RemoteAccess.kt). */
 private const val OWN_ZONE_PREFIX = "wrtc"
 
-/** La zona del acceso remoto (`addons.VPN_ZONE`): sus "aparatos" son teléfonos fuera de casa. */
-private const val REMOTE_ZONE = "wrtcvpn"
+/** La zona del acceso remoto (`addons.VPN_ZONE`) y su red, que se llama igual: sus "aparatos" son teléfonos fuera de casa. */
+internal const val REMOTE_ZONE = "wrtcvpn"
 
 /**
  * Cómo se reparte la casa en interfaces lógicas de `network`.

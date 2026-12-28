@@ -85,16 +85,9 @@ fun usableLanAddress(ip: String, interfaces: List<NetInterface>, layout: HomeLay
 
 private const val MAX_MASK = 32
 
-private fun ipv4ToLong(ip: String): Long? {
-    val parts = ip.split('.')
-    if (parts.size != 4) return null
-    var value = 0L
-    for (p in parts) {
-        val n = p.toIntOrNull() ?: return null
-        if (n !in 0..255) return null
-        value = value * 256 + n
-    }
-    return value
+internal fun ipv4ToLong(ip: String): Long? {
+    val parts = ip.split('.').map { part -> part.toLongOrNull()?.takeIf { it in 0..255 } }
+    return if (parts.size != 4 || null in parts) null else parts.fold(0L) { value, part -> value * 256 + part!! }
 }
 
 fun ipv4InSubnet(ip: String, net: IpAddress): Boolean {

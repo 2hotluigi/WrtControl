@@ -38,3 +38,14 @@ internal fun compressIpv6(hextets: List<Int>): String {
     if (best < 0) return hex.joinToString(":")
     return hex.take(best).joinToString(":") + "::" + hex.drop(best + bestLength).joinToString(":")
 }
+
+/** ¿Está [ip] en la red [net]? No, si alguna no es una IPv6. */
+internal fun ipv6InSubnet(ip: String, net: IpAddress): Boolean {
+    val a = expandIpv6(ip)
+    val b = expandIpv6(net.address)
+    if (a == null || b == null || net.mask !in 0..HEXTETS * BITS_PER_HEXTET) return false
+    return a.indices.all { i ->
+        val shift = BITS_PER_HEXTET - (net.mask - i * BITS_PER_HEXTET).coerceIn(0, BITS_PER_HEXTET)
+        a[i] shr shift == b[i] shr shift
+    }
+}
