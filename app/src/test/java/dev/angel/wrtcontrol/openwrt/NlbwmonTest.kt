@@ -10,6 +10,8 @@ class NlbwmonTest {
 
     private fun json(text: String) = UbusJson.decodeFromString(NlbwJson.serializer(), text)
 
+    private fun parseDeviceUsage(json: NlbwJson, routerAddresses: Set<String>) = usageByDevice(parseUsageRows(json, routerAddresses))
+
     /** Como lo da `nlbwmon-action download -g mac,ip` en la VM (25.12): el cliente de pruebas y el propio router. */
     private val vm = json(
         """{"columns":["mac","ip","conns","rx_bytes","rx_pkts","tx_bytes","tx_pkts"],"data":[""" +

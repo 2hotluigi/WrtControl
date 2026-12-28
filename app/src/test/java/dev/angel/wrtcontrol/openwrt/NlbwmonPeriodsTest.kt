@@ -70,7 +70,7 @@ class NlbwmonPeriodsTest {
         assertEquals(listOf(dec, nov), recorder.periods)
 
         val november = api.period(nov, emptyList())
-        assertEquals(listOf(DeviceUsage("9C:29:76:00:00:07", 4096, 1024)), november)
+        assertEquals(listOf(DeviceUsage("9C:29:76:00:00:07", 4096, 1024)), november.devices)
         assertTrue(listOf("download", "-g", "mac,ip", "-t", "2026-11-01") in commands)
     }
 

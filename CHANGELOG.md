@@ -6,6 +6,11 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+### Añadido
+- Uso de internet, por red: cuánto gasta la de casa, la de invitados, las demás que tengas y el acceso
+  remoto, este mes y los anteriores. Al tocar una, "Quién gasta más" enseña solo sus aparatos.
+- "Quién gasta más" avisa si las cifras pueden quedarse cortas por la descarga de flujos por hardware.
+
 ### Corregido
 - El historial de Uso de internet ya no se pierde al actualizar OpenWrt. Si ya lo tenías instalado, la
   app te ofrece conservarlo al final de esa pantalla.

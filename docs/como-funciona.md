@@ -81,8 +81,8 @@ instala con un toque (`DeviceUsageApi`, ver `Nlbwmon.kt`):
   queda (nlbwmon lo guarda al pararse). No vale poner todo el IPv6 público (`2000::/3`): los dos
   lados serían locales y lo descartaría todo.
 - **Qué se lee:** `nlbwmon-action download -g mac,ip` (su ACL lo deja). El propio router sale como
-  un aparato más, con la IP de su WAN, y lo que no se sabe de quién es, con la MAC 00:00:...: los
-  dos se quitan. Los nombres son los de Dispositivos. Los periodos guardados salen de
+  un aparato más, con la IP de su WAN, y se quita. Lo que no se sabe de quién es sale con la MAC
+  00:00:... y no es un aparato, pero puede contar en su red (abajo). Los nombres son los de Dispositivos. Los periodos guardados salen de
   `nlbwmon-action periods` (el día en que empieza cada uno) y lo de uno anterior, de
   `download -g mac,ip -t AAAA-MM-DD`: en "Quién gasta más" se puede elegir el de ahora o los dos
   anteriores. Por su fecha solo se lee lo guardado en la flash, así que el de ahora se sigue
@@ -91,6 +91,13 @@ instala con un toque (`DeviceUsageApi`, ver `Nlbwmon.kt`):
   vnStat, se cambia por UCI: la app pone `database_directory` en `/etc/wrtc_nlbwmon` y
   `commit_interval` en `1h` con `applySafely`, y el servicio se recarga solo. Al cambiarlo empieza
   de cero, así que se hace al instalar.
+- **Por red** (`NetworkUsage.kt`): con varias redes de dentro (`HomeLayout`, del cortafuegos), cada
+  fila va a la red que contiene su dirección. Así salen también los meses ya guardados. Las
+  direcciones de una red apagada, como la de invitados, se leen de /etc/config/network. Un IPv6 que
+  no es de ninguna (en relay, el prefijo es el mismo en todas) va a la red donde ese aparato tiene
+  las demás direcciones; si no es una sola, a "Sin identificar". Los teléfonos del acceso remoto no
+  tienen MAC (WireGuard): suman en su red, pero no salen como aparatos. Dos Wi-Fi de la misma red
+  comparten direcciones y no se pueden separar.
 
 **Al actualizar OpenWrt**, `sysupgrade` solo conserva la configuración de los paquetes y lo que diga
 /etc/sysupgrade.conf, y esas dos carpetas no son configuración de nadie. La app las apunta ahí al

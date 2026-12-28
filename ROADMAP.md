@@ -486,7 +486,7 @@ marcha guiada. Cada uno se apoya en los anteriores.
     Hecho después: los periodos anteriores, con pestañas en "Quién gasta más" (el de ahora y los
     dos de antes, con `nlbwmon-action periods` y `download -t`). Probado con `NlbwmonPeriodsTest`,
     la captura `uso-de-internet-mes-anterior` y `UsageVmTest` (el periodo de ahora, pedido por su
-    fecha, trae al cliente de pruebas). El aviso de la descarga por hardware sigue faltando aquí.
+    fecha, trae al cliente de pruebas). El aviso de la descarga por hardware, hecho con *Por red* (abajo).
   - ~~*nlbwmon con IPv6 en relay:* en el GL-MT6000 de casa, "quién gasta más" sumaba unos 51 GiB
     en dos días frente a los 79 de vnStat: con el IPv6 en relay, la `lan` solo tiene la ULA y
     nlbwmon descartaba todo el IPv6 de los aparatos (20 MB, todo del router).~~ Hecho: con relay
@@ -496,11 +496,19 @@ marcha guiada. Cada uno se apoya en los anteriores.
     que pasa por la WAN; el resto son cabeceras y lo que tarda en contar), `NlbwmonTest`, captura
     `uso-de-internet-ipv6` y `UsageVmTest` (en la VM 25.12.6, relay simulado con una ruta
     2001:db8 en la WAN: lo añade, lo cambia con el prefijo y lo deja todo como estaba).
+  - ~~*Por red:* cuánto gasta la de casa, la de invitados, las demás y el acceso remoto.~~ Hecho: en
+    Uso de internet, "Por red" reparte lo que ya cuenta nlbwmon según la dirección de cada fila (este
+    mes y los guardados), y al tocar una red "Quién gasta más" enseña solo sus aparatos. Con una sola
+    red no sale. Probado con `NetworkUsageTest`, las capturas `uso-de-internet-redes*`,
+    `NetworkUsageVmTest` (dos redes con un cliente en cada una, también con la segunda apagada) y a
+    mano en la VM 25.12.7 con un túnel WireGuard. Falta verlo en un router físico. Siguiente, si hace
+    falta: la gráfica por horas y días de cada red con vnStat (empieza de cero y cuenta también lo que
+    va por dentro de casa).
   - *Descarga de flujos:* por software cuenta bien en los dos (fw4 crea la flowtable con
     `counter`; probado). Por hardware los paquetes no pasan por la CPU y es probable que cuenten de
     menos: comprobarlo en un Filogic. Con SQM no pasa (SQM ya obliga a no usarla, ver *Descarga de
-    flujos* arriba); sin SQM y con `flow_offloading_hw`, avisar de que las cifras pueden quedarse
-    cortas.
+    flujos* arriba); sin SQM y con `flow_offloading_hw`, "Quién gasta más" ya avisa de que las cifras
+    pueden quedarse cortas; falta el aviso en la gráfica de vnStat.
   - *Flujos por dispositivo:* a qué direcciones habla cada aparato y cuánto gasta con cada una, para
     poder seguirle la pista a una app que no conecta. **Sin instalar nada:** el ACL
     `luci-mod-status`, que ya viene en el router, deja llamar a `luci getConntrackList` (cada flujo
@@ -548,7 +556,7 @@ marcha guiada. Cada uno se apoya en los anteriores.
     de los `defaults` del cortafuegos (`FlowReading.Ready.hardwareOffload`), y la ficha y "Con qué
     habla la casa" lo dicen debajo de la lista. Probado con `FlowsTest`, la captura
     `ficha-dispositivo-flujos-hw` y `FlowsVmTest` (en la VM de QEMU lo pone en la configuración sin
-    recargar el cortafuegos y lo deja como estaba). Falta lo mismo en "Quién gasta más" (nlbwmon).
+    recargar el cortafuegos y lo deja como estaba). Lo mismo en "Quién gasta más" (nlbwmon), hecho después.
   - ~~**Fallo: los historiales no sobreviven a una actualización de OpenWrt.** `/etc/wrtc_vnstat` y
     `/etc/wrtc_nlbwmon` no están en la lista de lo que conserva `sysupgrade`, así que al subir de
     versión se pierden (visto el 2026-12-21 al pasar un GL-MT6000 de 25.12.6 a 25.12.7: añadidos a

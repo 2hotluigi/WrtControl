@@ -1,34 +1,27 @@
 package dev.angel.wrtcontrol.ui.home
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.angel.wrtcontrol.R
 import dev.angel.wrtcontrol.openwrt.DeviceRecorder
 import dev.angel.wrtcontrol.openwrt.DeviceUsage
-import dev.angel.wrtcontrol.ui.LocalChartColors
+import dev.angel.wrtcontrol.openwrt.PeriodUsage
+import dev.angel.wrtcontrol.openwrt.splitsByNetwork
+import dev.angel.wrtcontrol.ui.design.CardGap
 import dev.angel.wrtcontrol.ui.design.GroupCard
 import dev.angel.wrtcontrol.ui.design.GroupFooter
 import dev.angel.wrtcontrol.ui.design.GroupRow
 import dev.angel.wrtcontrol.ui.design.LocalPalette
-import dev.angel.wrtcontrol.ui.design.MeterBar
 import dev.angel.wrtcontrol.ui.design.OfferGroup
 import dev.angel.wrtcontrol.ui.design.PillTabs
 import dev.angel.wrtcontrol.ui.design.SectionHeader
@@ -47,10 +40,10 @@ private const val TOP_DEVICES = 5
 private const val PERIODS_SHOWN = 3
 
 /**
- * Lo que gastó cada aparato en un periodo anterior, el que empieza el día [start]. [devices] es
+ * Lo que se gastó en un periodo anterior, el que empieza el día [start]. [usage] es
  * null mientras se pide; [error], si no se pudo leer.
  */
-data class PastDevices(val start: LocalDate, val devices: List<DeviceUsage>? = null, val error: String? = null)
+data class PastDevices(val start: LocalDate, val usage: PeriodUsage? = null, val error: String? = null)
 
 /** Los periodos para elegir, del de ahora a los anteriores: como mucho [PERIODS_SHOWN]. */
 internal fun choosablePeriods(recorder: DeviceRecorder.Ready): List<LocalDate> = recorder.periods.take(PERIODS_SHOWN)
@@ -60,8 +53,9 @@ internal fun periodEnd(start: LocalDate, periods: List<LocalDate>): LocalDate? =
     periods.filter { it > start }.minOrNull()?.minusDays(1)
 
 /**
- * Quién ha gastado más este periodo (nlbwmon), de más a menos, con una barra respecto al que más.
- * [names]: cómo se llama cada aparato (MAC en mayúsculas → nombre); si no se sabe, su MAC.
+ * Lo que ha gastado cada red, si hay varias, y quién ha gastado más este periodo (nlbwmon), de más a
+ * menos. Al tocar una red, la lista enseña solo sus aparatos; las pestañas de los periodos valen para
+ * las dos cosas. [names]: cómo se llama cada aparato (MAC en mayúsculas → nombre); si no, su MAC.
  */
 @Composable
 fun DevicesUsageCard(
@@ -70,52 +64,83 @@ fun DevicesUsageCard(
     past: PastDevices? = null,
     onPeriod: (LocalDate?) -> Unit = {},
 ) {
-    val palette = LocalPalette.current
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val periods = choosablePeriods(recorder)
     val shownPast = past?.takeIf { it.start in periods.drop(1) }
-    val devices = if (shownPast != null) shownPast.devices.orEmpty() else recorder.devices
-    val more = devices.size > TOP_DEVICES
+    // Mientras llega uno anterior, ni sus redes ni sus aparatos: no se confunden con los de ahora.
+    val usage = if (shownPast != null) shownPast.usage else PeriodUsage(recorder.devices, recorder.networks)
+    // Si hay varias redes ahora, la sección no va y viene al cambiar de periodo.
+    val split = splitsByNetwork(recorder.networks) || splitsByNetwork(usage?.networks.orEmpty())
+    val network = usage?.networks?.firstOrNull { it.name == chosen }?.takeIf { split && it.devices.isNotEmpty() }
+    val waiting = shownPast?.error ?: stringResource(R.string.usage_devices_loading)
+    val tabs = @Composable { PeriodTabs(recorder, periods, shownPast?.start, onPeriod) }
     Column(Modifier.testTag("usage-devices")) {
-        SectionHeader(stringResource(R.string.usage_devices_title))
-        if (periods.size > 1) {
-            val locale = LocalConfiguration.current.locales[0]
-            val labels = periods.mapIndexed { i, start -> periodLabel(i, start, recorder.monthly, locale) }
-            PillTabs(
-                labels,
-                selected = shownPast?.let { periods.indexOf(it.start) } ?: 0,
-                onSelect = { i -> onPeriod(periods[i].takeIf { i > 0 }) },
-                modifier = Modifier.padding(bottom = 8.dp).testTag("usage-devices-periods"),
-            )
+        if (split) {
+            SectionHeader(stringResource(R.string.usage_networks_title))
+            tabs()
+            NetworksGroup(usage?.networks, waiting, network, onChoose = { chosen = it })
         }
-        GroupCard {
-            if (shownPast != null && shownPast.devices == null) {
-                val text = shownPast.error ?: stringResource(R.string.usage_devices_loading)
-                GroupRow(text, labelLines = 4, divider = false)
-            } else if (devices.isEmpty()) {
-                GroupRow(stringResource(R.string.usage_devices_empty), labelLines = 4, divider = false)
-            } else {
-                val top = devices.first().totalBytes
-                val shown = devices.take(if (expanded) devices.size else TOP_DEVICES)
-                shown.forEachIndexed { i, usage ->
-                    DeviceUsageRow(usage, names[usage.mac] ?: usage.mac, top, divider = i < shown.lastIndex || more)
-                }
-            }
-            if (more) {
-                GroupRow(
-                    if (expanded) {
-                        stringResource(R.string.usage_devices_less)
-                    } else {
-                        stringResource(R.string.usage_devices_more, devices.size)
-                    },
-                    labelColor = palette.accent,
-                    divider = false,
-                    onClick = { expanded = !expanded },
-                    modifier = Modifier.testTag("usage-devices-more"),
+        val title = stringResource(R.string.usage_devices_title)
+        SectionHeader(
+            if (network == null) title else stringResource(R.string.usage_devices_title_network, networkName(network)),
+            if (split) Modifier.padding(top = CardGap) else Modifier,
+        )
+        if (!split) tabs()
+        DevicesGroup(if (network != null) network.devices else usage?.devices, waiting, names)
+        GroupFooter(periodFooter(recorder, shownPast?.start, periods), Modifier.padding(top = 6.dp))
+        if (recorder.hardwareOffload) HardwareOffloadFooter()
+    }
+}
+
+/** Las pestañas para elegir el periodo de ahora o uno anterior, si los hay. */
+@Composable
+private fun PeriodTabs(recorder: DeviceRecorder.Ready, periods: List<LocalDate>, past: LocalDate?, onPeriod: (LocalDate?) -> Unit) {
+    if (periods.size < 2) return
+    val locale = LocalConfiguration.current.locales[0]
+    PillTabs(
+        periods.mapIndexed { i, start -> periodLabel(i, start, recorder.monthly, locale) },
+        selected = past?.let { periods.indexOf(it) } ?: 0,
+        onSelect = { i -> onPeriod(periods[i].takeIf { i > 0 }) },
+        modifier = Modifier.padding(bottom = 8.dp).testTag("usage-devices-periods"),
+    )
+}
+
+/** Los aparatos con una barra respecto al que más; [devices] null: aún no hay, y se dice por qué ([waiting]). */
+@Composable
+private fun DevicesGroup(devices: List<DeviceUsage>?, waiting: String, names: Map<String, String>) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val more = devices.orEmpty().size > TOP_DEVICES
+    GroupCard {
+        if (devices == null) {
+            GroupRow(waiting, labelLines = 4, divider = false)
+        } else if (devices.isEmpty()) {
+            GroupRow(stringResource(R.string.usage_devices_empty), labelLines = 4, divider = false)
+        } else {
+            val top = devices.first().totalBytes
+            val shown = devices.take(if (expanded) devices.size else TOP_DEVICES)
+            shown.forEachIndexed { i, usage ->
+                UsageBarRow(
+                    names[usage.mac] ?: usage.mac,
+                    usage.totalBytes,
+                    fraction(usage.totalBytes, top),
+                    stringResource(R.string.usage_devices_detail, formatBytes(usage.receivedBytes), formatBytes(usage.sentBytes)),
+                    divider = i < shown.lastIndex || more,
                 )
             }
         }
-        GroupFooter(periodFooter(recorder, shownPast?.start, periods), Modifier.padding(top = 6.dp))
+        if (more) {
+            GroupRow(
+                if (expanded) {
+                    stringResource(R.string.usage_devices_less)
+                } else {
+                    stringResource(R.string.usage_devices_more, devices.orEmpty().size)
+                },
+                labelColor = LocalPalette.current.accent,
+                divider = false,
+                onClick = { expanded = !expanded },
+                modifier = Modifier.testTag("usage-devices-more"),
+            )
+        }
     }
 }
 
@@ -139,33 +164,6 @@ private fun periodFooter(recorder: DeviceRecorder.Ready, past: LocalDate?, perio
     }
     val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(LocalConfiguration.current.locales[0])
     return stringResource(R.string.usage_devices_period_past, format.format(past), format.format(end))
-}
-
-@Composable
-private fun DeviceUsageRow(usage: DeviceUsage, name: String, top: Long, divider: Boolean) {
-    val palette = LocalPalette.current
-    Column {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = palette.label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(formatBytes(usage.totalBytes), style = MaterialTheme.typography.bodyLarge, color = palette.secondary)
-            }
-            MeterBar(fraction(usage.totalBytes, top), color = LocalChartColors.current.received)
-            Text(
-                stringResource(R.string.usage_devices_detail, formatBytes(usage.receivedBytes), formatBytes(usage.sentBytes)),
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.secondary,
-            )
-        }
-        if (divider) HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = palette.separator)
-    }
 }
 
 /**
