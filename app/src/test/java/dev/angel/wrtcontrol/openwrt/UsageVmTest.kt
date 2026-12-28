@@ -98,6 +98,9 @@ class UsageVmTest {
         val hours = (recorder as Recorder.Ready).history.hours
         assertTrue("la hora actual lleva lo enviado: $hours", hours.isNotEmpty() && hours.last().sentBytes >= PINGS * PING_BYTES)
 
+        // Al actualizar OpenWrt, el router se lo lleva: lo dice él mismo.
+        assertKeptOnUpgrade(api, VNSTAT_DIR)
+
         // Otra vez no cambia nada.
         api.usage.setUp(api.interfaces())
         assertEquals(crontab, ssh(CRONTAB_STATE))
@@ -151,6 +154,7 @@ class UsageVmTest {
         assertTrue("nlbwmon dice qué periodos tiene: ${recorder.periods}", current != null)
         val again = api.deviceUsage.period(current!!, api.interfaces())
         assertTrue("el periodo por su fecha trae al cliente: $again", again.any { it.mac == CLIENT_MAC })
+        assertKeptOnUpgrade(api, NLBW_DIR)
     }
 
     /**
@@ -202,6 +206,28 @@ class UsageVmTest {
             )
         }
         assertEquals(stock, ssh("uci -q get nlbwmon.@nlbwmon[0].local_network"))
+    }
+
+    /**
+     * [dir] está en lo que conserva `sysupgrade`. Sin apuntarla (como la dejaba la app antes) no lo
+     * está, la app lo ve y al conservarla vuelve, sin tocar lo demás de /etc/sysupgrade.conf.
+     */
+    private suspend fun assertKeptOnUpgrade(api: OpenWrtApi, dir: String) {
+        val list = "sysupgrade --list-backup | grep -c '^$dir/'; true"
+        assertTrue("al instalarlo queda apuntado", ssh(list).toInt() > 0)
+        val mine = "# de otro\n/etc/otro.conf"
+        ssh("cp /etc/sysupgrade.conf /tmp/wrtc-sysupgrade.bak; printf '$mine' > /etc/sysupgrade.conf")
+        try {
+            assertEquals("sin apuntarla se pierde", "0", ssh(list))
+            val recorder = api.usage.recorder(api.interfaces(), null)
+            assertTrue("la app lo ve", dir in api.upgradeKeep.atRisk(recorder))
+            api.upgradeKeep.keep(listOf(dir))
+            assertTrue("vuelve a conservarse", ssh(list).toInt() > 0)
+            assertEquals("# de otro\n/etc/otro.conf\n$dir/", ssh("cat /etc/sysupgrade.conf"))
+            assertTrue("ya no lo pide", dir !in api.upgradeKeep.atRisk(recorder))
+        } finally {
+            ssh("cp /tmp/wrtc-sysupgrade.bak /etc/sysupgrade.conf; rm -f /tmp/wrtc-sysupgrade.bak")
+        }
     }
 
     /** Simula que el proveedor da [prefix] a la WAN: una ruta en ella, que netifd enseña en su estado. */

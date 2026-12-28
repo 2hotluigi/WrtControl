@@ -54,6 +54,9 @@ class OpenWrtApi(
     /** Lo que gasta cada aparato de casa (instala nlbwmon). */
     val deviceUsage = DeviceUsageApi(ubus, writeLock)
 
+    /** Que esos historiales sobrevivan a una actualización de OpenWrt. */
+    val upgradeKeep = UpgradeKeepApi(ubus, writeLock)
+
     /** Con quién habla cada aparato de casa ahora mismo: una foto de los flujos vivos (ver Flows.kt). */
     val flows = FlowsApi(ubus)
 

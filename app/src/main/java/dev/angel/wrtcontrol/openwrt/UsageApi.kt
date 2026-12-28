@@ -95,12 +95,14 @@ class UsageApi internal constructor(
 
     /**
      * Deja vnStat mirando la salida a internet (sin quitar las tarjetas que ya mirase) y guardando
-     * en la flash (ver Vnstat.kt).
+     * en la flash (ver Vnstat.kt), también tras actualizar OpenWrt (UpgradeKeep.kt; si el router no
+     * deja apuntarlo, lo demás vale igual).
      */
     suspend fun setUp(interfaces: List<NetInterface>) = writeLock.withLock {
         val device = wanDevice(interfaces) ?: throw UserFacingException(txt(R.string.usage_recorder_no_wan))
         watch(device)
         if (!vnstatKeepsData(ubus.exec(VNSTAT, listOf("--showconfig")).stdout)) keepData()
+        ubus.keepOnUpgrade(listOf(VNSTAT_DIR))
     }
 
     /** Añade [device] a las tarjetas de vnStat, con reversión: se da por bueno cuando vnStat la tiene. */

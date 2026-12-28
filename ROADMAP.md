@@ -549,13 +549,17 @@ marcha guiada. Cada uno se apoya en los anteriores.
     habla la casa" lo dicen debajo de la lista. Probado con `FlowsTest`, la captura
     `ficha-dispositivo-flujos-hw` y `FlowsVmTest` (en la VM de QEMU lo pone en la configuración sin
     recargar el cortafuegos y lo deja como estaba). Falta lo mismo en "Quién gasta más" (nlbwmon).
-  - **Fallo: los historiales no sobreviven a una actualización de OpenWrt.** `/etc/wrtc_vnstat` y
+  - ~~**Fallo: los historiales no sobreviven a una actualización de OpenWrt.** `/etc/wrtc_vnstat` y
     `/etc/wrtc_nlbwmon` no están en la lista de lo que conserva `sysupgrade`, así que al subir de
     versión se pierden (visto el 2026-12-21 al pasar un GL-MT6000 de 25.12.6 a 25.12.7: añadidos a
     mano, se conservaron). La app tiene que añadirlos a `/etc/sysupgrade.conf` al instalar, y
     también si ya estaban instalados, sin tocar las demás líneas. El ACL de `luci-mod-system` deja
     leerlo y escribirlo en 25.12.7; falta mirarlo en 24.10. Comprobarlo con
-    `sysupgrade --list-backup`, que ese ACL también deja ejecutar.
+    `sysupgrade --list-backup`, que ese ACL también deja ejecutar.~~ Hecho (`UpgradeKeep.kt`): al
+    instalar o configurar vnStat y nlbwmon se apuntan sus carpetas, y si ya estaban instalados, Uso
+    de internet ofrece "Conservar". El ACL es el mismo en 24.10, 25.12 y master. Probado con
+    `UpgradeKeepTest`, la captura `uso-de-internet-conservar` y `UsageVmTest` (el router las lista en
+    `sysupgrade --list-backup`; sin apuntarlas, no). Falta una actualización de verdad con la app.
   - *softflowd* (`softflowd` 1.1.0, opcional y solo para routers con holgura): NetFlow/IPFIX de
     verdad, con **todos** los flujos y no solo los vivos, para tener historial sin depender de que
     la app esté abierta. Ocupa 0,3 MB con `libpcap1` (medido con `apk add --simulate` en 25.12.6

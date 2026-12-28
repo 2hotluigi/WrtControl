@@ -65,4 +65,9 @@
     <string name="usage_devices_loading">Reading that period…</string>
     <string name="usage_devices_period_past">From %1$s to %2$s.</string>
     <string name="usage_devices_period_error">Couldn\'t read that period: %1$s</string>
+    <string name="usage_keep_title">Keep the history when you update OpenWrt</string>
+    <string name="usage_keep_body">Right now, updating OpenWrt would erase the usage your router has saved. This keeps it, like the rest of your settings.</string>
+    <string name="usage_keep_action">Keep it</string>
+    <string name="usage_busy_keep">Saving it on the router…</string>
+    <string name="usage_keep_denied">The router didn\'t allow saving it, so the history would be lost when you update OpenWrt.</string>
 </resources>

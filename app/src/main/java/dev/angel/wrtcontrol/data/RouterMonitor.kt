@@ -56,13 +56,19 @@ data class WanLinkState(val link: WanLink?)
  * [sinceBoot] null: no hay salida a internet que mirar o el router no deja ver sus contadores.
  * [recorder]: si el router guarda lo gastado por horas y días (vnStat); null si no se sabe.
  * [devices]: si cuenta lo de cada aparato (nlbwmon); null si no se sabe.
+ * [atRisk]: las carpetas de historial que se perderían al actualizar OpenWrt.
  */
-data class UsageState(val sinceBoot: WanUsage?, val recorder: Recorder? = null, val devices: DeviceRecorder? = null) {
+data class UsageState(
+    val sinceBoot: WanUsage?,
+    val recorder: Recorder? = null,
+    val devices: DeviceRecorder? = null,
+    val atRisk: List<String> = emptyList(),
+) {
     val history: UsageHistory? get() = (recorder as? Recorder.Ready)?.history
 }
 
-/** [recorder] null: no hay salida a internet que mirar. */
-data class RecorderState(val recorder: Recorder?)
+/** [recorder] null: no hay salida a internet que mirar. [atRisk]: el historial que se perdería al actualizar OpenWrt. */
+data class RecorderState(val recorder: Recorder?, val atRisk: List<String> = emptyList())
 
 /** [installed] null: el router no deja listar ni instalar paquetes desde la app. */
 data class PackageListing(val installed: InstalledPackages?)
@@ -189,7 +195,10 @@ class RouterMonitor(
             val about = async { system.fresh(STABLE_MAX_AGE) }
             networks.await() to about.await()
         }
-        router.use { RecorderState(it.usage.recorder(known, info.root?.avail)) }
+        router.use { api ->
+            val recorder = api.usage.recorder(known, info.root?.avail)
+            RecorderState(recorder, api.upgradeKeep.atRisk(recorder))
+        }
     }
 
     /** Lo que gasta cada aparato este periodo (nlbwmon). Cuenta cada 30 s: se mira de minuto en minuto. */

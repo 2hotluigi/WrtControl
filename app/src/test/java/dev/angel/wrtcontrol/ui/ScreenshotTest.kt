@@ -48,6 +48,7 @@ import dev.angel.wrtcontrol.openwrt.SystemInfo
 import dev.angel.wrtcontrol.openwrt.UsageBucket
 import dev.angel.wrtcontrol.openwrt.UsageHistory
 import dev.angel.wrtcontrol.openwrt.UsagePeriod
+import dev.angel.wrtcontrol.openwrt.VNSTAT_DIR
 import dev.angel.wrtcontrol.openwrt.WanUsage
 import dev.angel.wrtcontrol.openwrt.WifiBand
 import dev.angel.wrtcontrol.openwrt.WifiEdit
@@ -682,6 +683,13 @@ class ScreenshotTest {
     @Test
     fun `uso de internet sin nada instalado`() = both("uso-de-internet-ofertas") {
         UsageContent(Loadable(UsageState(sinceBoot, Recorder.Missing(60_000), DeviceRecorder.Missing(60_000))), UsagePeriod.Day, onPeriod = {})
+    }
+
+    /** El historial se guarda, pero se perdería al actualizar OpenWrt: se ofrece conservarlo. */
+    @Test
+    fun `uso de internet sin conservar el historial`() = both("uso-de-internet-conservar") {
+        val empty = Recorder.Ready(UsageHistory(emptyList(), emptyList()))
+        UsageContent(Loadable(UsageState(sinceBoot, empty, atRisk = listOf(VNSTAT_DIR))), UsagePeriod.Day, onPeriod = {})
     }
 
     /** vnStat recién instalado, aún sin nada guardado. */
