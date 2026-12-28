@@ -46,6 +46,13 @@ class EncryptedDnsVmTest {
     /** ¿Resuelve el router? Con unos segundos de margen: tras un cambio, dnsmasq y el DoH se recargan. */
     private fun resolves() = "Address" in ssh("for i in 1 2 3 4 5 6 7 8 9 10; do nslookup openwrt.org 127.0.0.1 && break; sleep 1; done")
 
+    /**
+     * ¿Acaba parándose https-dns-proxy? Con una conexión abierta al proveedor no sale al pedírselo, y
+     * procd lo mata a los 5 s (visto en snapshot desde el 2026-12-24: tarda 4).
+     */
+    private fun stops() =
+        ssh("for i in 1 2 3 4 5 6 7 8 9 10; do pidof https-dns-proxy >/dev/null || { echo parado; break; }; sleep 1; done") == "parado"
+
     private fun servers() = ssh("uci -q get dhcp.@dnsmasq[0].server")
 
     @Test
@@ -91,7 +98,7 @@ class EncryptedDnsVmTest {
 
             api.set(null)
             assertEquals(DnsChoice.Isp, api.read()?.choice)
-            assertFalse("parado al dejar de cifrar", "https-dns-proxy" in ssh("ps w | grep [h]ttps-dns-proxy"))
+            assertTrue("parado al dejar de cifrar", stops())
             assertFalse(DNS_WATCH_LINE in ssh("cat /etc/crontabs/root 2>/dev/null"))
         } finally {
             ssh(
