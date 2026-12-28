@@ -6,6 +6,11 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+### Añadido
+- Uso de internet, por red: cuánto gasta la de casa, la de invitados, las demás que tengas y el acceso
+  remoto, este mes y los anteriores. Al tocar una, "Quién gasta más" enseña solo sus aparatos.
+- "Quién gasta más" avisa si las cifras pueden quedarse cortas por la descarga de flujos por hardware.
+
 ## [0.12.0]
 
 El router bloquea lo peligroso de internet, y un widget para pausar el internet de una persona.

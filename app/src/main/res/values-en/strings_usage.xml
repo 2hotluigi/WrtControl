@@ -42,6 +42,17 @@
     <string name="usage_recorder_not_watching">vnStat didn\'t start counting the internet connection, so everything was left as it was.</string>
     <string name="usage_recorder_not_saved">vnStat couldn\'t be made to save to the router\'s storage: what it counts would be lost when it restarts. Try again.</string>
     <string name="usage_devices_title">Who uses the most</string>
+    <string name="usage_devices_title_network">Who uses the most: %1$s</string>
+    <string name="usage_networks_title">By network</string>
+    <string name="usage_networks_home">Home</string>
+    <string name="usage_networks_guest">Guests</string>
+    <string name="usage_networks_remote">Remote access</string>
+    <string name="usage_networks_unknown">Unidentified</string>
+    <string name="usage_networks_share">%1$d%%</string>
+    <string name="usage_networks_share_low">Under 1%</string>
+    <string name="usage_networks_all">See devices from all networks</string>
+    <string name="usage_networks_footer">Tap a network to see only its devices. Two Wi-Fi names on the same network, like 2.4 and 5 GHz, count together.</string>
+    <string name="usage_networks_unknown_footer">Unidentified: the router doesn\'t know which network they were on, because they only use IPv6, were on more than one, or their network is gone.</string>
     <string name="usage_devices_period">This month, since the 1st.</string>
     <string name="usage_devices_empty">Nothing counted yet. Each device shows up once it uses something (it takes half a minute).</string>
     <string name="usage_devices_detail">%1$s downloaded, %2$s uploaded</string>

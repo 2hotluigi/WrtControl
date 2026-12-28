@@ -74,7 +74,7 @@ deshace solo si algo sale mal. Para empezar no hay que instalar nada en el route
   vnStat para ver una gráfica de las últimas 24 horas, 7 días y 30 días, que se guarda una vez por
   hora: no se pierde al reiniciar y no desgasta la memoria del router. Con otro toque instala
   nlbwmon para ver quién ha gastado más este mes (o los anteriores), también en la ficha de cada
-  aparato.
+  aparato, y cuánto gasta cada red: la de casa, la de invitados, las demás que tengas y el acceso remoto.
 - **Wi-Fi de invitados.** Una red aparte con código QR: las visitas tienen internet, pero no ven tus
   aparatos ni entran al router.
 - **Funciones por resultado.** "Entrar desde fuera de casa" (WireGuard, con el túnel dentro de la

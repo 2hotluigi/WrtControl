@@ -150,7 +150,7 @@ class UsageVmTest {
         val current = recorder.periods.firstOrNull()
         assertTrue("nlbwmon dice qué periodos tiene: ${recorder.periods}", current != null)
         val again = api.deviceUsage.period(current!!, api.interfaces())
-        assertTrue("el periodo por su fecha trae al cliente: $again", again.any { it.mac == CLIENT_MAC })
+        assertTrue("el periodo por su fecha trae al cliente: $again", again.devices.any { it.mac == CLIENT_MAC })
     }
 
     /**
