@@ -6,6 +6,10 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+## [0.13.0]
+
+Cuánto gasta cada red de casa, y el historial de consumo se conserva al actualizar OpenWrt.
+
 ### Añadido
 - Uso de internet, por red: cuánto gasta la de casa, la de invitados, las demás que tengas y el acceso
   remoto, este mes y los anteriores. Al tocar una, "Quién gasta más" enseña solo sus aparatos.
