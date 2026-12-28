@@ -25,6 +25,9 @@ import kotlinx.serialization.json.JsonObject
  * - En 24.10 quita los repetidos entre todas las listas sin mirar su sentido: una dirección de una
  *   lista de salida desaparecería de una de entrada. Con `ban_deduplicate 0` se queda en las dos.
  * - En 24.10 `hagezi` solo mira los puertos de la web; con `ban_feedreset`, todos, como en 25.12.
+ * - En 24.10, si no tiene apuntada la tarjeta de red de internet (`ban_dev`, la primera vez), lee su
+ *   configuración dos veces sin vaciarla y procesa cada lista dos veces a la vez, sobre los mismos
+ *   ficheros: `hagezi` podía quedarse vacía. La app la deja apuntada; si cambia, banIP la corrige.
  * - Mientras carga las listas (y 5 s más) no acepta `restart`: sale con error y sigue con lo de
  *   antes. `stop` sí lo acepta siempre, así que se para y se arranca.
  * - No actualiza las listas solo: lo hace una línea del crontab, una vez al día. Esa línea también
@@ -94,8 +97,11 @@ sealed interface ThreatGuard {
     /** banIP ya estaba configurado sin la app: no se toca. */
     data class Foreign(val on: Boolean, val counters: ThreatCounters?) : ThreatGuard
 
-    /** [counters] null: el router no deja verlos o aún no ha cargado nada. */
-    data class Ready(val on: Boolean, val counters: ThreatCounters?) : ThreatGuard {
+    /**
+     * [counters] null: el router no deja verlos o aún no ha cargado nada. [missing]: las listas
+     * elegidas que no han cargado (no bajaron, o aún está en ello).
+     */
+    data class Ready(val on: Boolean, val counters: ThreatCounters?, val missing: Set<String> = emptySet()) : ThreatGuard {
         val loading: Boolean get() = on && counters?.lists.isNullOrEmpty()
     }
 }
@@ -113,6 +119,15 @@ internal fun foreignThreats(section: UciSection): Boolean = !ownsThreats(section
     section.text("ban_enabled") == "1" || section.text("ban_allowlistonly") == "1" ||
         FOREIGN_LISTS.any { section.items(it).isNotEmpty() }
     )
+
+/**
+ * De las listas elegidas en [section], las que faltan entre las cargadas ([counters]). Sin ninguna
+ * cargada no falta una: está empezando. `feodo` no cuenta: hay días que viene vacía.
+ */
+internal fun missingThreatLists(section: UciSection, counters: ThreatCounters?): Set<String> {
+    val loaded = counters?.lists.orEmpty()
+    return if (loaded.isEmpty()) emptySet() else section.items("ban_feed").toSet() - loaded - ThreatList.Feodo.names.toSet()
+}
 
 /** Lo que hay en `banip.feeds`: las listas que conoce esta versión de banIP y si sabe apuntar sin dejar de cortar. */
 internal data class ThreatFeeds(val names: Set<String>, val safeLog: Boolean)
@@ -132,9 +147,15 @@ internal data class ThreatOptions(val values: Map<String, String>, val lists: Ma
 
 /**
  * La configuración de la app. [feeds]: lo que trae esta versión de banIP; [wan]: las
- * interfaces de internet; [vpnPorts]: los puertos de WireGuard del router.
+ * interfaces de internet; [vpnPorts]: los puertos de WireGuard del router; [wanDevices]: las tarjetas
+ * de red de internet (ver arriba).
  */
-internal fun threatOptions(feeds: ThreatFeeds, wan: List<String>, vpnPorts: List<Int>): ThreatOptions {
+internal fun threatOptions(
+    feeds: ThreatFeeds,
+    wan: List<String>,
+    vpnPorts: List<Int>,
+    wanDevices: List<String> = emptyList(),
+): ThreatOptions {
     val chosen = ThreatList.entries.mapNotNull { list -> list.names.firstOrNull { it in feeds.names }?.let { list to it } }
     return ThreatOptions(
         values = mapOf(
@@ -160,6 +181,7 @@ internal fun threatOptions(feeds: ThreatFeeds, wan: List<String>, vpnPorts: List
             "ban_feed" to chosen.map { it.second },
             "ban_feedreset" to chosen.filter { it.first == ThreatList.Hagezi }.map { it.second },
             "ban_trigger" to wan,
+            "ban_dev" to wanDevices,
             "ban_allowflag" to vpnFlags(vpnPorts),
         ) +
             ThreatDirection.entries.associate { d -> d.option to chosen.filter { it.first.direction == d }.map { it.second } },

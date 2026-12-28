@@ -6,6 +6,7 @@
     <string name="threats_on">Watching the whole home, guests included</string>
     <string name="threats_off">Off</string>
     <string name="threats_loading">Downloading the lists. Nothing is blocked until it finishes; it needs internet.</string>
+    <string name="threats_incomplete">Some lists haven\'t loaded, so it protects less than usual right now. If you have just turned it on, wait a minute; otherwise the router will try again overnight.</string>
     <string name="threats_outgoing">Blocked on the way out</string>
     <string name="threats_incoming">Blocked on the way in</string>
     <string name="threats_counters_help">These are data packets: a single attempt can send several. The count goes back to zero when the lists are updated, every night.</string>

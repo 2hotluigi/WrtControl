@@ -95,6 +95,30 @@ class ThreatsTest {
     }
 
     @Test
+    fun `deja apuntada la tarjeta de red de internet, para que banIP no cargue cada lista dos veces`() = runTest {
+        val (addons, api) = setup()
+        api.set(true)
+        val found = addons.fake.list("global", "ban_dev")
+        assertEquals(1, found.size)
+        api.set(false)
+        // La que haya apuntado banIP se queda.
+        addons.fake.section("global", "banip", "ban_enabled" to "0", "wrtc" to "1", "ban_dev" to listOf("pppoe-wan"), config = "banip")
+        api.set(true)
+        assertEquals(listOf("pppoe-wan"), addons.fake.list("global", "ban_dev"))
+    }
+
+    @Test
+    fun `dice que listas faltan, menos feodo, que a veces viene vacia`() = runTest {
+        val (addons, api) = setup()
+        addons.banipFailing = setOf("hagezi", "feodo")
+        api.set(true)
+        assertEquals(setOf("hagezi"), (api.read() as ThreatGuard.Ready).missing)
+        addons.banipFailing = emptySet()
+        api.set(true)
+        assertEquals(emptySet<String>(), (api.read() as ThreatGuard.Ready).missing)
+    }
+
+    @Test
     fun `usa los nombres de las listas de cada version de banIP`() {
         val json = listOf("feodo", "drop", "threat", "hagezi", "cinsscore", "dshield").joinToString(",", "{", "}") { "\"$it\":{\"rule_4\":\"x\"}" }
         val old = threatOptions(parseThreatFeeds(json), listOf("wan"), emptyList())
