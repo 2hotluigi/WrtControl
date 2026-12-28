@@ -11,6 +11,11 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
   remoto, este mes y los anteriores. Al tocar una, "Quién gasta más" enseña solo sus aparatos.
 - "Quién gasta más" avisa si las cifras pueden quedarse cortas por la descarga de flujos por hardware.
 
+### Corregido
+- Protección contra amenazas, en OpenWrt 24.10: al encenderla por primera vez, la lista de virus y
+  estafas podía quedarse sin cargar hasta la madrugada.
+- La protección contra amenazas avisa si falta alguna lista por cargar.
+
 ## [0.12.0]
 
 El router bloquea lo peligroso de internet, y un widget para pausar el internet de una persona.

@@ -557,6 +557,10 @@ Con banIP (`luci-app-banip`, 1,7 MB con sus dependencias; ver `openwrt/Threats.k
 - **En 24.10** (banIP 1.5.6) no apunta los bloqueos en el registro, porque ahí el límite de apuntes
   va en la regla que corta y dejaría pasar lo que insiste mucho; `ban_feedreset` hace que `hagezi`
   corte todos los puertos, y `ban_deduplicate 0` evita que una lista de salida vacíe una de entrada.
+  Además, si no tiene apuntada la tarjeta de red de internet (`ban_dev`), la primera vez procesa cada
+  lista dos veces a la vez y `hagezi` puede quedarse vacía: la app la deja apuntada.
+- **Si falta una lista** (no se pudo bajar), la tarjeta lo dice: compara `ban_feed` con las reglas
+  cargadas. `feodo` no cuenta, porque hay días que viene vacía.
 - **El acceso remoto no se bloquea.** Los puertos de WireGuard van en `ban_allowflag`: la dirección de
   un móvil se comparte y podría estar en una lista. Se vuelven a escribir al dar acceso remoto.
 - **Encender y apagar** va por `applySafely`: se da por bueno si carga alguna lista y el router sigue

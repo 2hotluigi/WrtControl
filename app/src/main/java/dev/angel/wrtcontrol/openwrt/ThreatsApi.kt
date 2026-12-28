@@ -40,7 +40,7 @@ class ThreatsApi internal constructor(
             ThreatGuard.Foreign(enabled, counters)
         } else {
             // Con reglas puestas está bloqueando, diga lo que diga la configuración: que se pueda apagar.
-            ThreatGuard.Ready(on = enabled || counters != null, counters)
+            ThreatGuard.Ready(on = enabled || counters != null, counters, missingThreatLists(section, counters))
         }
     }
 
@@ -107,10 +107,13 @@ class ThreatsApi internal constructor(
     /** Prepara en [tx] la configuración de la app, sin aplicarla, y devuelve la sección como estaba. */
     private suspend fun stageOn(tx: UbusSession): UciSection {
         val before = tx.threatSection()
+        val wan = tx.callAs<InterfaceDump>("network.interface", "dump").interfaces.filter { it.hasDefaultRoute && it.up }
         val options = threatOptions(
             feeds = parseThreatFeeds(tx.fileRead(BANIP_FEEDS).orEmpty()),
-            wan = tx.callAs<InterfaceDump>("network.interface", "dump").interfaces.filter { it.hasDefaultRoute && it.up }.map { it.name },
+            wan = wan.map { it.name },
             vpnPorts = wireGuardPorts(tx.uciSections("network")),
+            // Si banIP ya la tiene apuntada, la suya.
+            wanDevices = before?.items("ban_dev").orEmpty().ifEmpty { wan.mapNotNull { it.l3Device ?: it.device }.distinct() },
         )
         val problem = when {
             before == null -> R.string.threats_error_missing

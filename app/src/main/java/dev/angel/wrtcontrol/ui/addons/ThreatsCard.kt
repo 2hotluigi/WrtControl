@@ -111,26 +111,31 @@ fun ThreatsCardContent(
                 Paragraph(stringResource(if (guard.on) R.string.threats_foreign_on else R.string.threats_foreign_off), palette.label)
                 guard.counters?.let { Counters(it) }
             }
-            is ThreatGuard.Ready -> {
-                SwitchRow(
-                    stringResource(R.string.threats_switch),
-                    checked = guard.on,
-                    onChange = onChange,
-                    modifier = Modifier.testTag("threats-switch"),
-                    divider = guard.on && !guard.loading,
-                    supporting = stringResource(
-                        when {
-                            !guard.on -> R.string.threats_off
-                            guard.loading -> R.string.threats_loading
-                            else -> R.string.threats_on
-                        },
-                    ),
-                    enabled = free,
-                )
-                guard.counters?.takeIf { guard.on && !guard.loading }?.let { Counters(it) }
-            }
+            is ThreatGuard.Ready -> Installed(guard, free, onChange)
         }
     }
+}
+
+/** Instalada: el interruptor, si falta alguna lista y lo que lleva cortado. */
+@Composable
+private fun Installed(guard: ThreatGuard.Ready, free: Boolean, onChange: (Boolean) -> Unit) {
+    SwitchRow(
+        stringResource(R.string.threats_switch),
+        checked = guard.on,
+        onChange = onChange,
+        modifier = Modifier.testTag("threats-switch"),
+        divider = guard.on && !guard.loading && guard.missing.isEmpty(),
+        supporting = stringResource(
+            when {
+                !guard.on -> R.string.threats_off
+                guard.loading -> R.string.threats_loading
+                else -> R.string.threats_on
+            },
+        ),
+        enabled = free,
+    )
+    if (guard.on && guard.missing.isNotEmpty()) Paragraph(stringResource(R.string.threats_incomplete), LocalPalette.current.label)
+    guard.counters?.takeIf { guard.on && !guard.loading }?.let { Counters(it) }
 }
 
 @Composable

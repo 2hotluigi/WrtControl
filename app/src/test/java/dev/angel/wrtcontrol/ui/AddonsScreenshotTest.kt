@@ -129,6 +129,14 @@ class AddonsScreenshotTest {
     }
 
     @Test
+    fun `proteccion contra amenazas sin una lista`() = both("proteccion-amenazas-falta-lista") {
+        val guard = ThreatGuard.Ready(on = true, ThreatCounters(setOf("spamhaus"), outgoing = 0, incoming = 52), missing = setOf("hagezi"))
+        Column(Modifier.padding(16.dp)) {
+            ThreatsCardContent(guard, progress = null, enabled = true, canInstall = true, onChange = {}, onInstall = {})
+        }
+    }
+
+    @Test
     fun `servidor intermedio fuera de casa`() = both("servidor-intermedio-fuera") {
         val config = RelayConfig("Router|aa", "relay.example.org", 443, "ssh-ed25519 AAAA", "abcde12345", "", 443, "00")
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

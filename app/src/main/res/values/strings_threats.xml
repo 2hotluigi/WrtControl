@@ -6,6 +6,7 @@
     <string name="threats_on">Vigilando toda la casa, invitados incluidos</string>
     <string name="threats_off">Apagado</string>
     <string name="threats_loading">Bajando las listas. Hasta que termine no bloquea nada; necesita internet.</string>
+    <string name="threats_incomplete">Falta por cargar alguna lista, así que ahora protege menos de lo normal. Si acabas de encenderla, espera un minuto; si no, el router lo volverá a intentar de madrugada.</string>
     <string name="threats_outgoing">Cortado al salir de casa</string>
     <string name="threats_incoming">Cortado al llegar de fuera</string>
     <string name="threats_counters_help">Son paquetes de datos: un solo intento puede mandar varios. La cuenta vuelve a cero cuando se actualizan las listas, cada madrugada.</string>

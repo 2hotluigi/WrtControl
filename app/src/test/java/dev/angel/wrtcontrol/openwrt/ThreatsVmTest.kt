@@ -75,6 +75,8 @@ class ThreatsVmTest {
                 guard = api.read() as ThreatGuard.Ready
             }
             assertTrue("listas cargadas: $guard", guard.on && "hagezi" in guard.counters!!.lists)
+            // En 24.10, sin la tarjeta de red apuntada, cada lista se cargaba dos veces a la vez y esta salía vacía.
+            assertFalse("hagezi se carga una sola vez", "skip empty feed 'hagezi" in ssh("logread -e banIP-"))
             assertTrue(THREATS_CRON_MARK in ssh("cat /etc/crontabs/root"))
 
             val bad = ssh("nft list set inet banIP hagezi.v4 | tr -s ', \\t' '\\n' | grep -E '^[0-9]+(\\.[0-9]+){3}$' | sed -n 5p")

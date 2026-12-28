@@ -125,6 +125,9 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
     /** banIP no consigue bajar ninguna lista. */
     var banipOffline = false
 
+    /** Listas que no se pueden bajar. */
+    var banipFailing = emptySet<String>()
+
     /** banIP está a medias de cargar: rechaza `restart` y `start` hasta que se para, como el de verdad. */
     var banipBusy = false
 
@@ -234,7 +237,7 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
         when (action) {
             "start", "restart" -> if (!banipBusy) {
                 banipOpenPorts = fake.list("global", "ban_allowflag")
-                banipLists = fake.list("global", "ban_feed").takeIf { fake.option("global", "ban_enabled") == "1" && !banipOffline }
+                banipLists = (fake.list("global", "ban_feed") - banipFailing).takeIf { fake.option("global", "ban_enabled") == "1" && !banipOffline }
             }
             "reload" -> if (banipDeaf > 0) banipDeaf-- else if (banipLists != null && !banipBusy && !banipStuck) {
                 banipAllowed = fake.files["/etc/banip/banip.allowlist"].orEmpty()

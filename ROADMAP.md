@@ -616,7 +616,9 @@ marcha guiada. Cada uno se apoya en los anteriores.
        actualización cada madrugada. Los contadores salen de las reglas (`nft --terse`), sin
        `ban_nftcount`. Probado en la VM (25.12) con `ThreatsVmTest`: instala, corta desde un cliente una
        dirección de una lista, deja pasar lo demás y se apaga. De 207 direcciones de 96 sitios
-       corrientes, ninguna estaba en las listas.
+       corrientes, ninguna estaba en las listas. Arreglado después: en 24.10 el primer encendido cargaba
+       cada lista dos veces a la vez y `hagezi` podía quedarse vacía; la app apunta `ban_dev`, y la
+       tarjeta avisa si falta una lista. Probado en una VM con 24.10.8.
     2. ~~Qué se bloqueó (qué aparato y a dónde iba) y "Permitir".~~ Hecho: "Últimos bloqueos" debajo de
        la tarjeta, con permiso hasta la madrugada o para siempre. Sale del registro, así que solo desde
        25.12: en 24.10 apuntar los bloqueos deja pasar parte (ver docs/como-funciona.md). Probado en la VM
