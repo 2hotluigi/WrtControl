@@ -17,6 +17,10 @@ package dev.angel.wrtcontrol.openwrt
  * paró la conexión a propósito. Tampoco reinicia nunca una red de casa (`home`): en un punto de acceso
  * se sale a internet por ella. Si el router arranca ya sin internet, lo intenta solo cuatro veces.
  *
+ * Para saber si hay internet no pregunta a nadie nuevo: solo a los DNS de salida que el router ya usa
+ * y a sus servidores de hora (README: "la app habla con tu router y con nadie más"). Un DNS de la red
+ * local (el módem) puede contestar de memoria, así que con él manda la hora.
+ *
  * netifd marca igual una interfaz parada a mano y una que bloquea su protocolo tras un fallo (un
  * módem sin cobertura o con la SIM bloqueada): esas tampoco las toca.
  *
@@ -40,6 +44,10 @@ private const val MIN_SECONDS = 170
 /** Si vuelve antes de esto tras un reinicio, se da el reinicio por bueno. */
 private const val FIXED_MINUTES = 3
 private const val SECONDS = 60
+private const val MINUTES = 60
+
+/** Tras cuatro reinicios sin éxito, uno cada tantas horas: reiniciar no lo está arreglando. */
+private const val LATER_HOURS = 6
 private const val MAX_EVENTS = 10
 
 /** Un corte de internet: cuándo empezó y acabó (segundos UTC) y qué se hizo. */
@@ -65,6 +73,9 @@ internal fun recoverScript(): String {
         "MIN_SECONDS" to MIN_SECONDS.toString(),
         "FIXED_SECONDS" to (FIXED_MINUTES * SECONDS).toString(),
         "MAX_EVENTS" to MAX_EVENTS.toString(),
+        "LATER_SECONDS" to (LATER_HOURS * MINUTES * SECONDS).toString(),
+        "PROBE" to UPSTREAM_PROBE,
+        "DOH_PORT" to DOH_PORT.toString(),
     )
     return values.entries.fold(routerScript("openwrt/wrtc-recover.sh")) { text, (name, value) -> text.replace("@$name@", value) }
 }

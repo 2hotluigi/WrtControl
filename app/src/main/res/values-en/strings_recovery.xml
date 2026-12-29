@@ -10,7 +10,7 @@
     <string name="recover_on">On. Latest outages:</string>
     <string name="recover_on_none">On. No outages recorded yet.</string>
     <string name="recover_on_now">On</string>
-    <string name="recover_help">Every minute the router checks whether it can reach Cloudflare or Quad9. It helps when the connection gets stuck; if the fault lies with the provider, it keeps trying, less and less often. With the cable unplugged or the modem off it doesn\'t restart anything, it only records the outage. Durations are approximate, and outages under 3 or 4 minutes aren\'t recorded.</string>
+    <string name="recover_help">Every minute the router checks that the servers it already uses answer: DNS and time. It doesn\'t ask anyone else. It helps when the connection gets stuck; if the fault lies with the provider, it tries four times, less and less often, and then once every 6 hours. With the cable unplugged or the modem off it doesn\'t restart anything, it only records the outage. Durations are approximate, and outages under 3 or 4 minutes aren\'t recorded.</string>
     <string name="recover_down">No internet since %1$s</string>
     <string name="recover_down_help">The router is watching for it to come back.</string>
     <string name="recover_error_access_point">This router reaches the internet through your home network, like an access point: another router handles the connection, and restarting it here would cut the network. Nothing was changed.</string>
@@ -27,7 +27,7 @@
     <string name="recover_stop">Turn off</string>
     <string name="recover_busy_on">Turning it on: the router is checking that it can recognise the internet, which takes up to a minute…</string>
     <string name="recover_busy_off">Turning it off…</string>
-    <string name="recover_error_not_applied">The router couldn\'t confirm that it has internet, so it was left as it was. Try again when the connection works. If it already works, your network may not allow reaching Cloudflare or Quad9, and then this can\'t be used.</string>
+    <string name="recover_error_not_applied">The router couldn\'t confirm that it has internet, so it was left as it was. Try again when the connection works. If it already works, your router\'s DNS may not be answering, and then this can\'t be used.</string>
     <string name="recover_error_not_stopped">The router didn\'t save the change, so it was left as it was.</string>
     <string name="recover_error_cron_denied">The router doesn\'t allow changing its scheduled tasks, which this check relies on, so nothing was changed.</string>
 </resources>

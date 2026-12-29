@@ -111,6 +111,17 @@ class RecoveryTest {
     }
 
     @Test
+    fun `el script no pregunta a nadie que el router no use ya`() {
+        val script = recoverScript()
+        assertFalse(Regex("@[A-Z_]+@").containsMatchIn(script))
+        // Ni Cloudflare, ni Quad9, ni Google: solo direcciones de documentación.
+        val addresses = Regex("""\b\d{1,3}(\.\d{1,3}){3}\b""").findAll(script).map { it.value }.toSet()
+        assertEquals(setOf("192.0.2.1", "127.0.0.1"), addresses)
+        assertFalse("2606:" in script)
+        assertTrue("ip -6 route get 2001:db8::1" in script)
+    }
+
+    @Test
     fun `sin su linea en el crontab esta apagado, y encenderlo la vuelve a poner sin perder los cortes`() = runTest {
         val (fake, api) = setup()
         val event = "1798000000-1798000600-1-1"
