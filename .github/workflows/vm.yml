@@ -12,6 +12,8 @@ on:
       - 'app/src/main/java/dev/angel/wrtcontrol/addons/**'
       - 'app/src/main/java/dev/angel/wrtcontrol/openwrt/**'
       - 'app/src/main/java/dev/angel/wrtcontrol/ubus/**'
+      # Los scripts que la app deja en el router.
+      - 'app/src/main/resources/**'
       - 'app/src/test/java/**/*VmTest.kt'
       - 'app/src/test/java/**/VmIntegrationTest.kt'
       - 'tools/vm/**'
