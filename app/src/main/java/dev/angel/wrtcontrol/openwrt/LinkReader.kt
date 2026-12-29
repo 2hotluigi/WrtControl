@@ -7,11 +7,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
 
 /* Lo que el router cuenta del enlace de la salida a internet, y cómo se lee (ver LinkHealth.kt). */
 
@@ -78,20 +75,15 @@ internal fun wanLink(
 /** Las líneas del registro que se miran para fechar las caídas del enlace. */
 private const val LOG_LINES = 500
 
-private const val DNS_TIMEOUT_MS = 3000
-
-/** Dos sitios que no suelen fallar a la vez. */
-private val PING_TARGETS = listOf("1.1.1.1", "9.9.9.9")
-
 /** Lee del router el enlace de la salida a internet; null si no hay tarjeta con enlace que mirar. */
 internal suspend fun UbusCaller.readWanLink(interfaces: List<NetInterface>): WanLink? = coroutineScope {
     val device = wanDevice(interfaces)
     val link = device?.let { optional { callAs<Map<String, NetworkDeviceJson>>("luci-rpc", "getNetworkDevices") }?.get(it)?.link }
     if (device == null || link == null) return@coroutineScope null
     val status = async { optional { callAs<DeviceLinkJson>("network.device", "status", buildJsonObject { put("name", device) }) } }
-    // El registro solo hace falta si se ha caído alguna vez; el ping, si hay enlace.
+    // El registro solo hace falta si se ha caído alguna vez; preguntar por internet, si hay enlace.
     val drops = async { if ((link.downCount ?: 0) > 0) linkDropTimes(device) else emptyList() }
-    val internet = async { if (link.carrier == true) pingInternet() else null }
+    val internet = async { if (link.carrier == true) optional { internetProbe(interfaces) } else null }
     wanLink(device, link, status.await(), drops.await(), internet.await())
 }
 
@@ -102,30 +94,6 @@ private suspend fun UbusCaller.linkDropTimes(device: String): List<Long>? {
     }
     return if (now == null || log == null) null else linkDrops(log.log, device, now)
 }
-
-/**
- * ¿Se llega a internet desde el router? Un ping y, si no contesta, una consulta de DNS: hay redes
- * que no dejan salir el ping (y no por eso están sin internet). null si no deja probar nada.
- */
-private suspend fun UbusCaller.pingInternet(): Boolean? {
-    val pinged = ping(PING_TARGETS.first()).let { if (it == false) ping(PING_TARGETS.last()) else it }
-    return if (pinged == true) true else resolves() ?: pinged
-}
-
-/** El DNS del router pone nombre a una dirección de internet: la consulta salió y volvió. */
-private suspend fun UbusCaller.resolves(): Boolean? = optional {
-    callAs<JsonObject>(
-        "network.rrdns",
-        "lookup",
-        buildJsonObject {
-            putJsonArray("addrs") { PING_TARGETS.forEach { add(it) } }
-            put("timeout", DNS_TIMEOUT_MS)
-        },
-    ).isNotEmpty()
-}
-
-private suspend fun UbusCaller.ping(target: String): Boolean? =
-    optional { exec("/bin/ping", listOf("-c", "1", "-W", "2", target)) }?.let { it.code == 0 }
 
 /** Lo que el router puede no tener o no dejar ver: null en vez de error. Si no se llega a él, sí falla. */
 private suspend fun <T> optional(block: suspend () -> T): T? = try {

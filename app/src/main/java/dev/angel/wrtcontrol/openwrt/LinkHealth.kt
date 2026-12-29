@@ -16,8 +16,8 @@ import dev.angel.wrtcontrol.txt
  * - `network.device.status`: qué velocidades anuncian el router y el aparato del otro lado. Si los
  *   dos anuncian 1000 y el enlace va a 100, el problema es el cable.
  * - `log.read`: cuándo fue cada caída ("eth1: Link is Down"), para decir "13 veces en 10 minutos".
- * - Un ping desde el router y, si no contesta, una consulta de DNS (`network.rrdns`), para saber si
- *   de verdad se llega a internet.
+ * - Una pregunta a los DNS de salida que el router ya usa (ver UpstreamDns.kt), para saber si de
+ *   verdad se llega a internet. A nadie más.
  */
 
 /** Cómo está el enlace de la salida a internet. Lo que el router no dejó leer va a null. */
@@ -34,7 +34,7 @@ data class WanLink(
     val partnerMaxMbps: Int? = null,
     /** Hace cuántos segundos fue cada caída que queda en el registro; null si no se pudo leer. */
     val dropsAgoSeconds: List<Long>? = null,
-    /** Un ping desde el router llega a internet; null si no se pudo probar. */
+    /** Los DNS de salida del router contestan desde internet; null si no se pudo probar. */
     val internet: Boolean? = null,
 )
 

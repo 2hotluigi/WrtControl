@@ -6,6 +6,10 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+### Cambiado
+- Inicio y el widget ya no hacen que el router pregunte a Cloudflare ni a Quad9 para saber si hay
+  internet: pregunta solo a los DNS que el router ya usa.
+
 ### Añadido
 - Recuperar internet solo, en Funciones del router: si internet se cae y no vuelve en 5 minutos, el
   router reinicia la conexión por su cuenta, y la app enseña los últimos cortes y cuánto duraron. No
