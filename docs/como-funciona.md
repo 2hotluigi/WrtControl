@@ -557,6 +557,9 @@ dnsmasq y, sin `noresolv`, los del proveedor. Vale una respuesta con una direcci
 el DNS es público, un ping a ese mismo DNS. Las funciones que sí salen a alguien más (listas, DNS
 elegido, DNS dinámico) lo cuentan en su sección.
 
+Límite: si el DNS de salida es el del módem, puede seguir contestando de memoria unos minutos después
+de un corte, y en ese rato Inicio aún dice que hay internet.
+
 ## Recuperar internet solo: qué hace en el router
 
 Sin paquetes (ver `openwrt/Recovery.kt`, `openwrt/RecoveryApi.kt` y el script en
