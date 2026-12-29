@@ -55,6 +55,10 @@ fail() {
 	exit 1
 }
 
+# Sin memoria libre no se baja: dnsmasq sin memoria es la casa sin DNS. La lista que hubiera, se queda.
+FREE=$(sed -n 's/^MemAvailable: *\([0-9]*\).*/\1/p' /proc/meminfo)
+[ "${FREE:-@MIN_FREE_KB@}" -ge @MIN_FREE_KB@ ] || fail "poca memoria libre para la lista (${FREE} kB)"
+
 { wget -q -T 20 -O - "$URL" 2>/dev/null || echo '#cortada'; } | head -c @MAX_BYTES@ | tr -d '\r' > "$TMP"
 tail -n 1 "$TMP" | grep -q '#cortada$' && fail 'no se pudo bajar la lista'
 # Solo entran líneas "local=/dominio/": una lista rota o cambiada no puede configurar nada más.

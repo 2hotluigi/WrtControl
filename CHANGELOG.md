@@ -15,6 +15,10 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
   router reinicia la conexión por su cuenta, y la app enseña los últimos cortes y cuánto duraron. No
   instala nada.
 
+### Arreglado
+- Sitios peligrosos ya no pide un router de 256 MB: se puede encender en cualquiera al que le queden
+  unos 32 MB de memoria libre en ese momento.
+
 ## [0.13.0]
 
 Cuánto gasta cada red de casa, y el historial de consumo se conserva al actualizar OpenWrt.

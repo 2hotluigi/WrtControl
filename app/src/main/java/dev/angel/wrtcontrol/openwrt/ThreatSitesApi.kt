@@ -25,12 +25,7 @@ class ThreatSitesApi internal constructor(
     suspend fun read(): ThreatSites? {
         val section = ifAvailable { mainDnsmasq(ubus.uciSections("dhcp", "dnsmasq")) } ?: return null
         val on = section.text(SITES_MARK) == "1"
-        val memory = ubus.callAs<SystemInfo>("system", "info").memory.total
-        return if (!on && memory in 1 until BANIP_MIN_MEMORY) {
-            ThreatSites.LowMemory
-        } else {
-            ThreatSites.Ready(on, sites = if (on) ubus.sitesLoaded(section) else null, allowed = section.items(SITES_ALLOW))
-        }
+        return ThreatSites.Ready(on, sites = if (on) ubus.sitesLoaded(section) else null, allowed = section.items(SITES_ALLOW))
     }
 
     /** Enciende o apaga el bloqueo, con reversión. Encenderlo se da por bueno cuando la lista está cargada y hay DNS. */
@@ -38,6 +33,11 @@ class ThreatSitesApi internal constructor(
         val tx = ubus.openSession()
         val section = tx.mainSection()
         if (on) {
+            // No importa el tamaño del router, sino si ahora le cabe: dnsmasq sin memoria es la casa sin DNS.
+            val free = ubus.callAs<SystemInfo>("system", "info").memory.available
+            if (free in 1 until SITES_FREE_MEMORY) {
+                throw UserFacingException(txt(R.string.sites_error_low_memory, SITES_FREE_MEMORY / MIB))
+            }
             // Antes de aplicar: sin la marca en dnsmasq, el script no hace nada.
             install(section, renew = true)
             // Si se deshace, la línea se queda: en la próxima vuelta, el script quita la lista si llegó a ponerla.
