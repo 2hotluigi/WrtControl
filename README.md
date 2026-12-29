@@ -91,6 +91,9 @@ anything on the router.
   intercepts DNS. One more tap encrypts it (DNS over HTTPS, installing https-dns-proxy): the
   provider can no longer see or answer the queries, and if encryption stops answering the router
   falls back to the previous DNS on its own until it answers again.
+- **Recover internet on its own.** If the internet drops and doesn't come back within 5 minutes, the
+  router restarts the connection (not the router) by itself, with nothing to install, and the app shows
+  the latest outages and how long they lasted.
 - **Threat protection.** The router cuts connections with internet addresses known to be dangerous
   (viruses, scams, infected computers, attackers), using public lists that it updates every night, and
   the app shows how much it has blocked. On OpenWrt 25.12 or later it also shows which device it was and

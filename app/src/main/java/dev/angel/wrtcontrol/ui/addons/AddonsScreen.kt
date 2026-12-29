@@ -178,6 +178,7 @@ fun AddonsScreen(address: String) {
 
                 item { SectionTitle(stringResource(R.string.addons_home_network_title)) }
                 item { DnsCard(address) }
+                item { RecoveryCard(address) }
                 item { ThreatsCard(address) }
                 item { ThreatSitesCard(address) }
                 item {

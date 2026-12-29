@@ -18,6 +18,8 @@ import dev.angel.wrtcontrol.openwrt.DnsProtocol
 import dev.angel.wrtcontrol.openwrt.DnsProvider
 import dev.angel.wrtcontrol.openwrt.Interception
 import dev.angel.wrtcontrol.openwrt.InternetDns
+import dev.angel.wrtcontrol.openwrt.Outage
+import dev.angel.wrtcontrol.openwrt.Recovery
 import dev.angel.wrtcontrol.openwrt.ThreatActivity
 import dev.angel.wrtcontrol.openwrt.ThreatBlock
 import dev.angel.wrtcontrol.openwrt.ThreatCounters
@@ -28,6 +30,7 @@ import dev.angel.wrtcontrol.openwrt.ThreatSites
 import dev.angel.wrtcontrol.txt
 import dev.angel.wrtcontrol.ui.addons.DnsCardContent
 import dev.angel.wrtcontrol.ui.addons.InterceptionCheck
+import dev.angel.wrtcontrol.ui.addons.RecoveryCardContent
 import dev.angel.wrtcontrol.ui.addons.RelayCardContent
 import dev.angel.wrtcontrol.ui.addons.RelayCheck
 import dev.angel.wrtcontrol.ui.addons.ThreatActivityCard
@@ -107,6 +110,26 @@ class AddonsScreenshotTest {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ThreatActivityCard(ThreatActivity(true, blocks, permits), mapOf(tablet to "Tablet de Lucia"), enabled = true, onAllow = {}, onRevoke = {})
             ThreatActivityCard(ThreatActivity(true, emptyList(), emptyList()), emptyMap(), enabled = true, onAllow = {}, onRevoke = {})
+        }
+    }
+
+    @Test
+    fun `recuperar internet`() = both("recuperar-internet") {
+        val outages = listOf(
+            Outage(1_798_419_600, 1_798_420_020, restarts = 1, afterRestart = true),
+            Outage(1_798_300_800, 1_798_309_500, restarts = 4, afterRestart = false),
+            Outage(1_798_203_000, 1_798_203_240, restarts = 0, afterRestart = false),
+        )
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            RecoveryCardContent(Recovery(on = true, outages), enabled = true, onChange = {})
+            RecoveryCardContent(Recovery(on = false), enabled = true, onChange = {})
+        }
+    }
+
+    @Test
+    fun `recuperar internet, durante un corte`() = both("recuperar-internet-corte") {
+        Column(Modifier.padding(16.dp)) {
+            RecoveryCardContent(Recovery(on = true, downSince = 1_798_419_600), enabled = true, onChange = {})
         }
     }
 

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recover_title">Recuperar internet solo</string>
+    <plurals name="recover_summary">
+        <item quantity="one">Si internet se cae y no vuelve en %d minuto, el router reinicia la conexión por su cuenta. No reinicia el router ni instala nada.</item>
+        <item quantity="many">Si internet se cae y no vuelve en %d minutos, el router reinicia la conexión por su cuenta. No reinicia el router ni instala nada.</item>
+        <item quantity="other">Si internet se cae y no vuelve en %d minutos, el router reinicia la conexión por su cuenta. No reinicia el router ni instala nada.</item>
+    </plurals>
+    <string name="recover_switch">Reiniciar la conexión</string>
+    <string name="recover_off">Apagado</string>
+    <string name="recover_on">Encendido. Últimos cortes:</string>
+    <string name="recover_on_none">Encendido. Aún no hay cortes apuntados.</string>
+    <string name="recover_on_now">Encendido</string>
+    <string name="recover_help">Cada minuto el router comprueba si llega a Cloudflare o a Quad9. Ayuda cuando la conexión se queda colgada; si el fallo es del proveedor, lo sigue intentando cada vez más espaciado. Con el cable suelto o el módem apagado no reinicia nada, solo apunta el corte. Las duraciones son aproximadas y los cortes de menos de 3 o 4 minutos no se apuntan.</string>
+    <string name="recover_down">Sin internet desde el %1$s</string>
+    <string name="recover_down_help">El router está pendiente de que vuelva.</string>
+    <string name="recover_error_access_point">Este router sale a internet por la red de casa, como un punto de acceso: la conexión la lleva otro router, y reiniciarla aquí cortaría la red. No se cambió nada.</string>
+    <string name="recover_back_restart">Volvió justo después de reiniciar la conexión</string>
+    <string name="recover_back_later">Se reinició la conexión, pero tardó más en volver</string>
+    <string name="recover_back_alone">Volvió por su cuenta</string>
+    <plurals name="recover_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="many">%d minutos</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
+    <string name="recover_hours">%1$d h %2$d min</string>
+    <string name="recover_stop_title">¿Apagarlo?</string>
+    <string name="recover_stop_text">El router dejará de reiniciar la conexión cuando se caiga y se borrarán los cortes apuntados.</string>
+    <string name="recover_stop">Apagar</string>
+    <string name="recover_busy_on">Encendiéndolo: el router comprueba que reconoce internet, tarda hasta un minuto…</string>
+    <string name="recover_busy_off">Apagándolo…</string>
+    <string name="recover_error_not_applied">El router no pudo comprobar que tiene internet, así que se dejó como estaba. Pruébalo cuando la conexión funcione. Si ya te funciona, puede que tu red no deje llegar a Cloudflare ni a Quad9, y entonces esto no se puede usar.</string>
+    <string name="recover_error_not_stopped">El router no guardó el cambio, así que se dejó como estaba.</string>
+    <string name="recover_error_cron_denied">El router no deja cambiar sus tareas programadas, que es lo que usa para comprobarlo, así que no se cambió nada.</string>
+</resources>

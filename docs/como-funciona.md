@@ -549,6 +549,32 @@ Con https-dns-proxy (`luci-app-https-dns-proxy`, unos 100 KB con libcurl ya en e
   cuando el DoH contesta otros 3 minutos, lo devuelve. No hace nada si la sección ya no está en DNS
   cifrado de la app. Al dejar de cifrar se quitan el script, su línea y el servicio.
 
+## Recuperar internet solo: qué hace en el router
+
+Sin paquetes (ver `openwrt/Recovery.kt`, `openwrt/RecoveryApi.kt` y el script en
+`app/src/main/resources/.../wrtc-recover.sh`).
+
+- **Qué pone.** `/etc/luci-uploads/wrtc-recover.sh`, una línea en el crontab que lo lanza cada minuto y
+  la sección `wrtc_recover` en `/etc/config/system`, con `applySafely`. Se da por bueno cuando el
+  script apunta `ready`: ha visto internet y sabe por dónde se sale. Apagarlo lo quita todo.
+- **Cómo sabe si hay internet.** Un ping a 1.1.1.1, otro a 9.9.9.9 y, si no contestan, una pregunta de
+  DNS: basta con que uno responda, porque hay redes que no dejan salir el ping.
+- **Qué reinicia.** La interfaz de la ruta por defecto que usa el kernel (y la de IPv6), con
+  `network.interface.<nombre> down` y `up`, como `/sbin/ifup`. A los 5 minutos, y si no vuelve, 15 y 30
+  minutos después y luego cada hora.
+- **Qué no toca.** Una red de casa (en un punto de acceso se sale a internet por ella: la app no deja
+  encenderlo), un túnel WireGuard, una conexión parada a propósito, ni nada mientras no haya enlace.
+  Si el router arranca ya sin internet, lo intenta cuatro veces y espera.
+- **Nunca deja la conexión bajada.** Apunta lo que baja antes de bajarlo; si se corta a mitad, lo levanta
+  en la siguiente vuelta. Se sale del grupo de procesos de cron, que después de 25.12 se mata entero al
+  reiniciarlo.
+- **Los cortes** se guardan en esa sección (los 10 últimos), así que se conservan al reiniciar y al
+  actualizar OpenWrt. Son un par de escrituras en la flash por corte, y ninguna si no los hay.
+- **Límite conocido:** netifd marca igual una conexión parada a mano y la de un módem 4G que se rindió
+  tras un fallo. Esa última tampoco la levanta.
+- **Por qué no watchcat:** en 24.10 solo baja y sube la tarjeta de red, que con PPPoE no vuelve a
+  conectar; solo pregunta con ping; y al instalarse arranca en un modo que reinicia el router.
+
 ## Protección contra amenazas: qué hace en el router
 
 Con banIP (`luci-app-banip`, 1,7 MB con sus dependencias; ver `openwrt/Threats.kt`,

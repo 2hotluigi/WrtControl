@@ -646,10 +646,14 @@ marcha guiada. Cada uno se apoya en los anteriores.
     Va siempre con `applySafely` (resolver por el DoH desde el router antes de confirmar) y un
     vigilante que lo retira si deja de responder. Antes, lo de dnsmasq de arriba. Hecho en "DNS de
     internet, también cifrado".
-  - *Recuperarse solo sin internet* (`luci-app-watchcat`): **alcanzable, P1.** Solo UCI. Se activa
-    solo al instalarse, en modo "reiniciar el router si no responde 8.8.8.8 en 6 h". Mejor
-    `restart_iface` con la WAN: probado que la reinicia tras el periodo sin ping y lo deja escrito
-    en el registro, que la app puede enseñar como "internet se recuperó solo a las…".
+  - ~~*Recuperarse solo sin internet* (`luci-app-watchcat`): **alcanzable, P1.**~~ Hecho, sin watchcat ni
+    ningún otro paquete (`openwrt/Recovery.kt`, ver docs/como-funciona.md): un script que cron lanza cada
+    minuto reinicia la interfaz de internet si lleva 5 minutos caída, y apunta los cortes. watchcat se
+    descartó al leer su código: en 24.10 no reconecta un PPPoE y solo pregunta con ping. Probado con
+    `RecoveryTest`, las capturas `recuperar-internet*` y `RecoveryVmTest` (deja la WAN colgada, cron la
+    recupera y queda apuntado), y a mano en VM de 24.10, 25.12 y snapshot: proveedor caído, módem apagado,
+    conexión parada a propósito, router reiniciado durante el corte y punto de acceso. Falta verlo en
+    un router físico y con PPPoE.
   - ~~*Encender un equipo* (`luci-app-wol`, 16 KB): **alcanzable, P2.** rpcd `luci.wol`: `stat` dice
     qué herramienta hay y `exec` acepta solo `etherwake`/`wakeonlan` con sus argumentos. Probado:
     el paquete mágico llega al dispositivo de la LAN (capturado). Un botón "Encender" en su ficha;

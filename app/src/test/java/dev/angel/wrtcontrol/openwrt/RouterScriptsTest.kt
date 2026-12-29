@@ -13,7 +13,7 @@ class RouterScriptsTest {
     fun `se encuentran todos los scripts`() {
         val root = dir("src/main/resources/dev/angel/wrtcontrol")
         val scripts = root.walkTopDown().filter { it.extension == "sh" }.map { it.relativeTo(root).invariantSeparatorsPath }.toList()
-        assertEquals(setOf("addons/wrtc-relay.sh", "openwrt/wrtc-threat-sites.sh"), scripts.toSet())
+        assertEquals(setOf("addons/wrtc-relay.sh", "openwrt/wrtc-recover.sh", "openwrt/wrtc-threat-sites.sh"), scripts.toSet())
         for (script in scripts) assertTrue(script, routerScript(script).startsWith("#!/bin/sh"))
     }
 

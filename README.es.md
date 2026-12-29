@@ -91,6 +91,9 @@ deshace solo si algo sale mal. Para empezar no hay que instalar nada en el route
   intercepta el DNS. Con un toque, cifrado (DNS sobre HTTPS, instalando https-dns-proxy): el
   proveedor ya no ve ni contesta las preguntas, y si el cifrado deja de responder el router vuelve
   solo al DNS de antes hasta que responda.
+- **Recuperar internet solo.** Si internet se cae y no vuelve en 5 minutos, el router reinicia la
+  conexión (no el router) por su cuenta, sin instalar nada, y la app enseña los últimos cortes y cuánto
+  duraron.
 - **Protección contra amenazas.** El router corta la conexión con direcciones de internet que se sabe
   que son peligrosas (virus, estafas, equipos infectados, atacantes), con listas públicas que actualiza
   cada madrugada, y la app cuenta lo que lleva cortado. Desde OpenWrt 25.12 dice también qué aparato fue

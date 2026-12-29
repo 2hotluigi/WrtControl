@@ -6,6 +6,11 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 
 ## [Sin publicar]
 
+### Añadido
+- Recuperar internet solo, en Funciones del router: si internet se cae y no vuelve en 5 minutos, el
+  router reinicia la conexión por su cuenta, y la app enseña los últimos cortes y cuánto duraron. No
+  instala nada.
+
 ## [0.13.0]
 
 Cuánto gasta cada red de casa, y el historial de consumo se conserva al actualizar OpenWrt.

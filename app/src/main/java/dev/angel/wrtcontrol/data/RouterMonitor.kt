@@ -17,6 +17,7 @@ import dev.angel.wrtcontrol.openwrt.InternetDns
 import dev.angel.wrtcontrol.openwrt.NetInterface
 import dev.angel.wrtcontrol.openwrt.OpenWrtApi
 import dev.angel.wrtcontrol.openwrt.Recorder
+import dev.angel.wrtcontrol.openwrt.Recovery
 import dev.angel.wrtcontrol.openwrt.RouterLights
 import dev.angel.wrtcontrol.openwrt.Steering
 import dev.angel.wrtcontrol.openwrt.SystemInfo
@@ -81,6 +82,9 @@ data class ThreatsReading(val value: ThreatActivity?)
 
 /** El bloqueo de sitios peligrosos, o null si el router no tiene dnsmasq o no deja leerlo. */
 data class ThreatSitesReading(val value: ThreatSites?)
+
+/** Si recupera internet solo y los últimos cortes, o null si el router no deja leerlo. */
+data class RecoveryReading(val value: Recovery?)
 
 /** El reparto entre núcleos, o null si el router no deja leerlo. */
 data class SteeringReading(val value: Steering?)
@@ -266,6 +270,9 @@ class RouterMonitor(
 
     /** Qué aparatos quisieron ir a direcciones peligrosas, y qué direcciones se dejan pasar. */
     val threatActivity: Feed<ThreatsReading> = feed { router.use { ThreatsReading(it.threatPermits.read()) } }
+
+    /** Si el router recupera internet solo cuando se cae, y los últimos cortes. */
+    val recovery: Feed<RecoveryReading> = feed { router.use { RecoveryReading(it.recovery.read()) } }
 
     /** Cuánto reparte el router el tráfico entre los núcleos (null: no deja leerlo). */
     val steering: Feed<SteeringReading> = feed { router.use { SteeringReading(it.steering.read()) } }
