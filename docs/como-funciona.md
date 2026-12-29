@@ -557,11 +557,16 @@ Sin paquetes (ver `openwrt/Recovery.kt`, `openwrt/RecoveryApi.kt` y el script en
 - **Qué pone.** `/etc/luci-uploads/wrtc-recover.sh`, una línea en el crontab que lo lanza cada minuto y
   la sección `wrtc_recover` en `/etc/config/system`, con `applySafely`. Se da por bueno cuando el
   script apunta `ready`: ha visto internet y sabe por dónde se sale. Apagarlo lo quita todo.
-- **Cómo sabe si hay internet.** Un ping a 1.1.1.1, otro a 9.9.9.9 y, si no contestan, una pregunta de
-  DNS: basta con que uno responda, porque hay redes que no dejan salir el ping.
+- **Cómo sabe si hay internet, sin preguntar a nadie nuevo.** Solo a quien el router ya usa. Primero a
+  sus DNS de salida (los `server` de dnsmasq y, sin `noresolv`, los del proveedor), por el nombre de su
+  servidor de hora: vale si la respuesta trae una dirección de internet. Si el DNS es público o es el
+  cifrado de la app, con eso basta; si no contesta, un ping a ese mismo DNS. Si el DNS es de la red
+  local (el módem), que puede contestar de memoria, manda una pregunta de hora (`ntpd -w`, sin tocar el
+  reloj) a los servidores de hora que ya usa; el DNS local solo cuenta por sí solo si la hora no ha
+  contestado nunca. `sh wrtc-recover.sh probe` dice el veredicto sin tocar nada.
 - **Qué reinicia.** La interfaz de la ruta por defecto que usa el kernel (y la de IPv6), con
   `network.interface.<nombre> down` y `up`, como `/sbin/ifup`. A los 5 minutos, y si no vuelve, 15 y 30
-  minutos después y luego cada hora.
+  minutos después, una hora después y, si sigue igual, cada 6 horas.
 - **Qué no toca.** Una red de casa (en un punto de acceso se sale a internet por ella: la app no deja
   encenderlo), un túnel WireGuard, una conexión parada a propósito, ni nada mientras no haya enlace.
   Si el router arranca ya sin internet, lo intenta cuatro veces y espera.
@@ -570,7 +575,8 @@ Sin paquetes (ver `openwrt/Recovery.kt`, `openwrt/RecoveryApi.kt` y el script en
   reiniciarlo.
 - **Los cortes** se guardan en esa sección (los 10 últimos), así que se conservan al reiniciar y al
   actualizar OpenWrt. Son un par de escrituras en la flash por corte, y ninguna si no los hay.
-- **Límite conocido:** netifd marca igual una conexión parada a mano y la de un módem 4G que se rindió
+- **Límites conocidos:** si el módem es el DNS y los servidores de hora dejan de contestar con internet
+  funcionando, lo toma por un corte (de ahí el tope de reinicios). Y netifd marca igual una conexión parada a mano y la de un módem 4G que se rindió
   tras un fallo. Esa última tampoco la levanta.
 - **Por qué no watchcat:** en 24.10 solo baja y sube la tarjeta de red, que con PPPoE no vuelve a
   conectar; solo pregunta con ping; y al instalarse arranca en un modo que reinicia el router.
