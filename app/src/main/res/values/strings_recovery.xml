@@ -11,7 +11,7 @@
     <string name="recover_on">Encendido. Últimos cortes:</string>
     <string name="recover_on_none">Encendido. Aún no hay cortes apuntados.</string>
     <string name="recover_on_now">Encendido</string>
-    <string name="recover_help">Cada minuto el router comprueba si llega a Cloudflare o a Quad9. Ayuda cuando la conexión se queda colgada; si el fallo es del proveedor, lo sigue intentando cada vez más espaciado. Con el cable suelto o el módem apagado no reinicia nada, solo apunta el corte. Las duraciones son aproximadas y los cortes de menos de 3 o 4 minutos no se apuntan.</string>
+    <string name="recover_help">Cada minuto el router comprueba que le contestan los servidores que ya usa: el DNS y la hora. No pregunta a nadie más. Ayuda cuando la conexión se queda colgada; si el fallo es del proveedor, lo intenta cuatro veces, cada vez más espaciado, y después una vez cada 6 horas. Con el cable suelto o el módem apagado no reinicia nada, solo apunta el corte. Las duraciones son aproximadas y los cortes de menos de 3 o 4 minutos no se apuntan.</string>
     <string name="recover_down">Sin internet desde el %1$s</string>
     <string name="recover_down_help">El router está pendiente de que vuelva.</string>
     <string name="recover_error_access_point">Este router sale a internet por la red de casa, como un punto de acceso: la conexión la lleva otro router, y reiniciarla aquí cortaría la red. No se cambió nada.</string>
@@ -29,7 +29,7 @@
     <string name="recover_stop">Apagar</string>
     <string name="recover_busy_on">Encendiéndolo: el router comprueba que reconoce internet, tarda hasta un minuto…</string>
     <string name="recover_busy_off">Apagándolo…</string>
-    <string name="recover_error_not_applied">El router no pudo comprobar que tiene internet, así que se dejó como estaba. Pruébalo cuando la conexión funcione. Si ya te funciona, puede que tu red no deje llegar a Cloudflare ni a Quad9, y entonces esto no se puede usar.</string>
+    <string name="recover_error_not_applied">El router no pudo comprobar que tiene internet, así que se dejó como estaba. Pruébalo cuando la conexión funcione. Si ya te funciona, puede que el DNS de tu router no conteste, y entonces esto no se puede usar.</string>
     <string name="recover_error_not_stopped">El router no guardó el cambio, así que se dejó como estaba.</string>
     <string name="recover_error_cron_denied">El router no deja cambiar sus tareas programadas, que es lo que usa para comprobarlo, así que no se cambió nada.</string>
 </resources>

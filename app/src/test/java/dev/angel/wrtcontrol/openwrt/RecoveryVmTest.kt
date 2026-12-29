@@ -55,6 +55,7 @@ class RecoveryVmTest {
             // Restos de otra vez: no son un corte.
             ssh("mkdir -p $DIR; echo 1 > $DIR/since")
             api.set(true)
+            assertTrue("sabe que hay internet", ssh("sh $RECOVER_SCRIPT probe").startsWith("si"))
             assertEquals(Recovery(on = true), api.read())
             assertTrue("sabe por dónde se sale: ${ssh("cat $DIR/wan")}", ssh("cat $DIR/wan").startsWith("wan"))
 

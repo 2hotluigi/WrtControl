@@ -649,7 +649,8 @@ marcha guiada. Cada uno se apoya en los anteriores.
   - ~~*Recuperarse solo sin internet* (`luci-app-watchcat`): **alcanzable, P1.**~~ Hecho, sin watchcat ni
     ningún otro paquete (`openwrt/Recovery.kt`, ver docs/como-funciona.md): un script que cron lanza cada
     minuto reinicia la interfaz de internet si lleva 5 minutos caída, y apunta los cortes. watchcat se
-    descartó al leer su código: en 24.10 no reconecta un PPPoE y solo pregunta con ping. Probado con
+    descartó al leer su código: en 24.10 no reconecta un PPPoE y solo pregunta con ping. Para saber si hay
+    internet pregunta solo al DNS y a los servidores de hora que el router ya usa, a nadie nuevo. Probado con
     `RecoveryTest`, las capturas `recuperar-internet*` y `RecoveryVmTest` (deja la WAN colgada, cron la
     recupera y queda apuntado), y a mano en VM de 24.10, 25.12 y snapshot: proveedor caído, módem apagado,
     conexión parada a propósito, router reiniciado durante el corte y punto de acceso. Falta verlo en
