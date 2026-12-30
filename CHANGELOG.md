@@ -7,6 +7,8 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 ## [Sin publicar]
 
 ### Cambiado
+- Antes de encender Sitios peligrosos, la app dice de dónde baja el router la lista (HaGeZi, por
+  jsDelivr) y qué ve quien la sirve. La protección contra amenazas y el DNS de internet también lo dicen.
 - En Funciones del router, las tarjetas se llaman por lo que consiguen ("Entrar desde fuera de casa",
   "Juegos y videollamadas sin lag"…) y dicen en pequeño con qué lo hacen (WireGuard, SQM…).
 - Los avisos de fallo al instalar paquetes y del DNS dinámico ya no enseñan códigos ni líneas del

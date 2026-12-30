@@ -3,7 +3,10 @@
     <string name="sites_title">Dangerous sites</string>
     <string name="sites_summary">The router won\'t open sites known to be scams, impersonations or to spread viruses. It installs nothing on the router.</string>
     <string name="sites_switch">Block sites</string>
-    <string name="sites_on">Blocking %s sites. The list is updated every night.</string>
+    <string name="sites_on">Blocks %s sites. HaGeZi\'s list, new every night.</string>
+    <string name="sites_notice_title">Block dangerous sites</string>
+    <string name="sites_notice_text">Every night the router will download a public list of dangerous sites (HaGeZi\'s, served by jsDelivr). Whoever serves it sees your home\'s internet address and nothing else: not the sites you visit or the devices you have.</string>
+    <string name="sites_notice_confirm">Turn on</string>
     <string name="sites_allowed">Allowed</string>
     <string name="sites_allow">Allow a site</string>
     <string name="sites_help">If a site you trust doesn\'t open, allow it here. It doesn\'t protect devices that use another DNS, such as profiles with family DNS, which already have their own filter.</string>

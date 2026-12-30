@@ -15,7 +15,7 @@
     <string name="threats_foreign_on">It\'s on, but it was set up outside the app (banIP): manage it from LuCI.</string>
     <string name="threats_foreign_off">It\'s off and it was set up outside the app (banIP): manage it from LuCI.</string>
     <string name="threats_install_title">Install the protection</string>
-    <string name="threats_install_text">The router will download banIP (about 2 MB) from the OpenWrt servers and then the lists of dangerous addresses, which are public and updated every night. It sends nothing about your network to anyone. It can take a couple of minutes.\n\nThe lists may sometimes block a site that\'s safe. If something stops opening, turn it off here.</string>
+    <string name="threats_install_text">The router will download banIP (about 2 MB) from the OpenWrt servers and then the lists of dangerous addresses, which are public and updated every night. Whoever publishes the lists sees your home\'s internet address when they are downloaded and nothing else. It can take a couple of minutes.\n\nThe lists may sometimes block a site that\'s safe. If something stops opening, turn it off here.</string>
     <string name="threats_busy_installing">Installing threat protection…</string>
     <string name="threats_busy_on">Downloading the lists and turning on the protection…</string>
     <string name="threats_busy_off">Turning off threat protection…</string>

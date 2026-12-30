@@ -3,7 +3,10 @@
     <string name="sites_title">Sitios peligrosos</string>
     <string name="sites_summary">El router no deja abrir sitios que se sabe que son estafas, suplantaciones o que reparten virus. No instala nada en el router.</string>
     <string name="sites_switch">Bloquear sitios</string>
-    <string name="sites_on">Bloquea %s sitios. La lista se actualiza cada madrugada.</string>
+    <string name="sites_on">Bloquea %s sitios. Lista de HaGeZi, nueva cada madrugada.</string>
+    <string name="sites_notice_title">Bloquear sitios peligrosos</string>
+    <string name="sites_notice_text">El router bajará cada madrugada una lista pública de sitios peligrosos (la de HaGeZi, servida por jsDelivr). Quien la sirve ve la dirección de internet de tu casa y nada más: ni qué sitios visitas ni qué aparatos tienes.</string>
+    <string name="sites_notice_confirm">Encender</string>
     <string name="sites_allowed">Permitido</string>
     <string name="sites_allow">Permitir un sitio</string>
     <string name="sites_help">Si un sitio de fiar no abre, permítelo aquí. No protege a los aparatos que usan otro DNS, como los perfiles con DNS para familias, que ya llevan su propio filtro.</string>

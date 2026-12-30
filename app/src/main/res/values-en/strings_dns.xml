@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dns_title">Internet DNS</string>
-    <string name="dns_summary">Who the router asks for the address of each site. If your internet provider won\'t let some sites or services open, changing it is often enough.</string>
+    <string name="dns_summary">Who the router asks for the address of each site. If your internet provider won\'t let some sites or services open, changing it is often enough. The questions about which sites are opened at home go to whoever you choose instead of your provider.</string>
     <string name="dns_isp">Your internet provider\'s</string>
     <string name="dns_provider_row">%1$s · %2$s</string>
     <string name="dns_cloudflare_summary">fast and private</string>

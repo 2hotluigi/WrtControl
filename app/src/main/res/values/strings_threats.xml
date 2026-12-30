@@ -15,7 +15,7 @@
     <string name="threats_foreign_on">Está encendido, pero se configuró fuera de la app (banIP): se gestiona desde LuCI.</string>
     <string name="threats_foreign_off">Está apagado y se configuró fuera de la app (banIP): se gestiona desde LuCI.</string>
     <string name="threats_install_title">Instalar la protección</string>
-    <string name="threats_install_text">El router descargará banIP (unos 2 MB) de los servidores de OpenWrt y después las listas de direcciones peligrosas, que son públicas y se actualizan cada madrugada. No manda nada de tu red a nadie. Puede tardar un par de minutos.\n\nCon las listas puede pasar que bloquee un sitio que sí es de fiar. Si algo deja de abrir, apágala desde aquí.</string>
+    <string name="threats_install_text">El router descargará banIP (unos 2 MB) de los servidores de OpenWrt y después las listas de direcciones peligrosas, que son públicas y se actualizan cada madrugada. Quienes publican las listas ven la dirección de internet de tu casa al bajarlas y nada más. Puede tardar un par de minutos.\n\nCon las listas puede pasar que bloquee un sitio que sí es de fiar. Si algo deja de abrir, apágala desde aquí.</string>
     <string name="threats_busy_installing">Instalando la protección contra amenazas…</string>
     <string name="threats_busy_on">Bajando las listas y encendiendo la protección…</string>
     <string name="threats_busy_off">Apagando la protección contra amenazas…</string>
