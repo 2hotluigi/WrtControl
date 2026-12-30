@@ -93,7 +93,6 @@ fun ThreatSitesCardContent(
         )
         Paragraph(stringResource(R.string.sites_summary), palette.secondary)
         when (sites) {
-            ThreatSites.LowMemory -> Paragraph(stringResource(R.string.threats_low_memory), palette.label)
             is ThreatSites.Ready -> {
                 SwitchRow(
                     stringResource(R.string.sites_switch),

@@ -17,6 +17,7 @@
     <string name="sites_error_name">Eso no es el nombre de un sitio. Escríbelo como ejemplo.com.</string>
     <string name="sites_error_off">El bloqueo de sitios peligrosos está apagado, así que no hay nada que permitir.</string>
     <string name="sites_error_not_applied">El router no pudo bajar la lista o dejó de encontrar sitios de internet, así que se dejó como estaba.</string>
+    <string name="sites_error_low_memory">Al router le queda poca memoria libre ahora mismo para la lista: hacen falta unos %1$d MB. No se cambió nada.</string>
     <string name="sites_error_not_stopped">El router no quitó el bloqueo, así que se dejó como estaba.</string>
     <string name="sites_error_permit">El sitio sigue sin abrir: puede que no exista o que el router no pudiera bajar la lista. Se dejó como estaba.</string>
     <string name="sites_error_cron_denied">El router no deja cambiar sus tareas programadas, que son las que bajan la lista, así que no se cambió nada.</string>

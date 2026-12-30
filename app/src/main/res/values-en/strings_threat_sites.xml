@@ -17,6 +17,7 @@
     <string name="sites_error_name">That isn\'t the name of a site. Write it like example.com.</string>
     <string name="sites_error_off">Dangerous site blocking is off, so there\'s nothing to allow.</string>
     <string name="sites_error_not_applied">The router couldn\'t download the list or stopped finding internet sites, so it was left as it was.</string>
+    <string name="sites_error_low_memory">The router has too little free memory right now for the list: it needs about %1$d MB. Nothing was changed.</string>
     <string name="sites_error_not_stopped">The router didn\'t remove the block, so it was left as it was.</string>
     <string name="sites_error_permit">The site still doesn\'t open: it may not exist, or the router couldn\'t download the list. It was left as it was.</string>
     <string name="sites_error_cron_denied">The router doesn\'t allow changing its scheduled tasks, which download the list, so nothing was changed.</string>

@@ -635,7 +635,12 @@ Con banIP (`luci-app-banip`, 1,7 MB con sus dependencias; ver `openwrt/Threats.k
 ## Sitios peligrosos: qué hace en el router
 
 Sin paquetes (ver `openwrt/ThreatSites.kt`, `openwrt/ThreatSitesApi.kt` y el script en
-`app/src/main/resources/.../wrtc-threat-sites.sh`). Hacen falta 256 MB de memoria.
+`app/src/main/resources/.../wrtc-threat-sites.sh`).
+
+- **Memoria.** No depende del tamaño del router, sino de la memoria libre al encenderlo: hacen falta
+  32 MB. Medido en la VM de 128 MB: cargar la lista gasta 17 MB de pico y deja 13 MB ocupados, y
+  renovarla de madrugada pide otros 13 MB mientras dura. Si en ese momento quedan menos de 16 MB libres,
+  el script no la baja, lo apunta en el registro y deja la lista que hubiera.
 
 - **Qué bloquea.** La lista "Threat Intelligence Feeds" pequeña de Hagezi, en formato de dnsmasq: unos
   125.000 sitios de estafas, suplantaciones y virus, no anuncios. El dnsmasq principal contesta que no

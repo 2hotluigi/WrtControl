@@ -134,6 +134,9 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
     /** El script de sitios peligrosos no consigue bajar la lista. */
     var sitesOffline = false
 
+    /** Memoria del router: total y disponible, en bytes. Con 0, como si no lo dijera. */
+    var memory = 0L to 0L
+
     /** dnsmasq no contesta por el nombre de prueba. */
     var sitesSilent = false
 
@@ -345,7 +348,8 @@ class FakeAddons(val fake: FakeOpenWrt = FakeOpenWrt()) {
         return when (call.name) {
             "uci.get" -> settling.removeFirstOrNull() ?: aclFrom[arg("config")]?.let { pkg -> if (pkg in installed) null else accessDenied }
             "system.info" -> ok(
-                """{"localtime":${fake.localTime},"uptime":100,"root":{"total":102400,"free":71680,"used":30720,"avail":71680}}""",
+                """{"localtime":${fake.localTime},"uptime":100,"memory":{"total":${memory.first},"available":${memory.second}},""" +
+                    """"root":{"total":102400,"free":71680,"used":30720,"avail":71680}}""",
             )
             "network.interface.dump" -> ok(buildJsonObject {
                 putJsonArray("interface") {

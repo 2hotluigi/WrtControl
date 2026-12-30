@@ -52,6 +52,26 @@ class ThreatSitesTest {
     }
 
     @Test
+    fun `no importa el tamaño del router, sino la memoria libre al encender`() = runTest {
+        val (addons, api) = setup()
+        val before = addons.fake.committed.toMap()
+        addons.memory = 128L * MIB to 20L * MIB
+        assertEquals("se ofrece igual", ThreatSites.Ready(on = false, sites = null, allowed = emptyList()), api.read())
+        try {
+            api.set(true)
+            fail("no cabe")
+        } catch (e: UserFacingException) {
+            assertEquals(txt(R.string.sites_error_low_memory, SITES_FREE_MEMORY / MIB), e.text)
+        }
+        assertEquals("no se escribió nada", before, addons.fake.committed.toMap())
+        assertFalse(SITES_SCRIPT in addons.fake.files || SITES_CRON_LINE in addons.crontab())
+
+        addons.memory = 128L * MIB to 40L * MIB
+        api.set(true)
+        assertTrue((api.read() as ThreatSites.Ready).on)
+    }
+
+    @Test
     fun `si la lista no llega, se deshace`() = runTest {
         val (addons, api) = setup()
         addons.sitesOffline = true
@@ -106,6 +126,7 @@ class ThreatSitesTest {
         val script = threatSitesScript("cfg01411c")
         assertFalse("faltan huecos: $script", Regex("@[A-Z_]+@").containsMatchIn(script))
         assertTrue("dhcp.cfg01411c" in script)
+        assertTrue("no baja la lista sin memoria libre", "-ge 16384 ] || fail" in script)
         assertFalse('\r' in script)
         try {
             threatSitesScript("x; reboot")

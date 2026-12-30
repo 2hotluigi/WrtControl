@@ -37,11 +37,17 @@ private const val SITES_MAX_BYTES = 12_000_000
 /** Nombre que solo resuelve con la lista cargada, a 10.x.y.z con el número de sitios. `.test` no existe fuera (RFC 6761). */
 internal const val SITES_CANARY = "wrtc-threat-sites.test"
 
+/**
+ * Memoria libre que hace falta para encenderlo. Medido en la VM de 128 MB: cargar la lista gasta 17 MB
+ * de pico y deja 13 MB ocupados, y renovarla cada madrugada pide otros 13 MB mientras dura.
+ */
+internal const val SITES_FREE_MEMORY = 32L * MIB
+
+/** Con menos memoria libre que esta, el script no baja la lista: se queda la que hubiera. */
+private const val SITES_RENEW_FREE_KIB = 16 * 1024
+
 /** Cómo está el bloqueo de sitios peligrosos. */
 sealed interface ThreatSites {
-    /** El router tiene poca memoria para la lista. */
-    data object LowMemory : ThreatSites
-
     /** [sites]: cuántos bloquea ahora; null si está apagado o aún no ha bajado la lista. [allowed]: los que se dejan pasar. */
     data class Ready(val on: Boolean, val sites: Int?, val allowed: List<String>) : ThreatSites
 }
@@ -60,6 +66,7 @@ internal fun threatSitesScript(section: String): String {
         "MAX_BYTES" to SITES_MAX_BYTES.toString(),
         "MIN_LINES" to SITES_MIN.toString(),
         "CANARY" to SITES_CANARY,
+        "MIN_FREE_KB" to SITES_RENEW_FREE_KIB.toString(),
     )
     return values.entries.fold(template) { text, (name, value) -> text.replace("@$name@", value) }
 }

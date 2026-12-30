@@ -45,7 +45,7 @@ internal const val BANIP_FEEDS = "/etc/banip/banip.feeds"
 /** Marca la configuración que puso la app (banIP no hace caso de las opciones que no conoce). */
 internal const val BANIP_MARK = "wrtc"
 
-private const val MIB = 1024L * 1024
+internal const val MIB = 1024L * 1024
 
 /** banIP no admite routers de menos de 256 MB; el sistema da siempre algo menos de lo que hay. */
 internal const val BANIP_MIN_MEMORY = 200L * MIB
