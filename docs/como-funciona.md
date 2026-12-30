@@ -549,6 +549,17 @@ Con https-dns-proxy (`luci-app-https-dns-proxy`, unos 100 KB con libcurl ya en e
   cuando el DoH contesta otros 3 minutos, lo devuelve. No hace nada si la sección ya no está en DNS
   cifrado de la app. Al dejar de cifrar se quitan el script, su línea y el servicio.
 
+## Con quién habla el router por la app
+
+Sin encender nada, con nadie nuevo. Para decir en Inicio y en el widget si hay internet, la app hace
+que el router pregunte a los DNS de salida que ya usa (`openwrt/UpstreamDns.kt`): los `server` de
+dnsmasq y, sin `noresolv`, los del proveedor. Vale una respuesta con una dirección de internet o, si
+el DNS es público, un ping a ese mismo DNS. Las funciones que sí salen a alguien más (listas, DNS
+elegido, DNS dinámico) lo cuentan en su sección.
+
+Límite: si el DNS de salida es el del módem, puede seguir contestando de memoria unos minutos después
+de un corte, y en ese rato Inicio aún dice que hay internet.
+
 ## Recuperar internet solo: qué hace en el router
 
 Sin paquetes (ver `openwrt/Recovery.kt`, `openwrt/RecoveryApi.kt` y el script en
