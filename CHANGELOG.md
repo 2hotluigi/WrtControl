@@ -7,6 +7,8 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
 ## [Sin publicar]
 
 ### Cambiado
+- Los avisos de fallo al instalar paquetes y del DNS dinámico ya no enseñan códigos ni líneas del
+  registro del router: dicen qué pasó, qué probar y dónde ver el motivo.
 - Inicio y el widget ya no hacen que el router pregunte a Cloudflare ni a Quad9 para saber si hay
   internet: pregunta solo a los DNS que el router ya usa.
 

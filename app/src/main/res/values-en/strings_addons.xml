@@ -177,7 +177,8 @@
     <string name="addons_ddns_log_rejected">The provider rejected the update: check the name and the token.</string>
     <string name="addons_ddns_log_no_public_ip">The router has no public address to publish (CGNAT without IPv6?).</string>
     <string name="addons_ddns_log_no_certificates">The router is missing the HTTPS certificates (ca-bundle package).</string>
-    <string name="addons_ddns_log_connect_failed">The router couldn\'t connect to the provider: %1$s</string>
+    <string name="addons_ddns_log_connect_failed">The router couldn\'t connect to the provider. Check that it has internet and that its clock is right.</string>
+    <string name="addons_ddns_log_unknown">The router couldn\'t update the name. Check the name and the token; if it keeps failing, the reason is in LuCI (Services → Dynamic DNS → log).</string>
 
     <!-- Dynamic DNS: notifying the provider from the phone -->
     <string name="addons_ddns_sync_unreachable">Couldn\'t notify %1$s from the phone (no connection to its server). The router will publish its address in a few minutes, but an old address may stay published.</string>

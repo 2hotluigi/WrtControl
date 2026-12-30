@@ -122,7 +122,13 @@ class DdnsTest {
         assertEquals("El proveedor rechazó la actualización: revisa el nombre y el token.", rejectedLog.lastError?.es)
         assertEquals("10.0.3.15", rejectedLog.lastSentIp)
         val offline = " 1 ERROR : uclient-fetch Error: '4'\n 1  WARN : Updating IP at DDNS provider failed"
-        assertTrue(parseDdnsLog(offline).lastError!!.es.startsWith("El router no pudo conectar con el proveedor"))
+        assertEquals(
+            "El router no pudo conectar con el proveedor. Comprueba que tiene internet y que su hora es correcta.",
+            parseDdnsLog(offline).lastError!!.es,
+        )
+        // Una línea que la app no conoce no se enseña tal cual: se dice qué hacer y dónde está el motivo.
+        val unknown = parseDdnsLog(" 1 ERROR : No se entiende 'xyz' - TERMINATE").lastError!!.es
+        assertTrue(unknown, "xyz" !in unknown && "TERMINATE" !in unknown && "LuCI" in unknown)
         assertEquals(DdnsLog(null, null), parseDdnsLog(null))
     }
 

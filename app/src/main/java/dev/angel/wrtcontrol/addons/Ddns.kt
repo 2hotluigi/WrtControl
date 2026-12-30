@@ -232,7 +232,7 @@ private fun explainDdnsError(message: String): Txt = when {
     "private or invalid IP" in message -> txt(R.string.addons_ddns_log_no_public_ip)
     "No valid certificate" in message -> txt(R.string.addons_ddns_log_no_certificates)
     "Error:" in message || "error:" in message || "Transfer failed" in message || "provider failed" in message ->
-        txt(R.string.addons_ddns_log_connect_failed, message)
-    // Lo que escribe ddns-scripts, tal cual.
-    else -> raw(message)
+        txt(R.string.addons_ddns_log_connect_failed)
+    // Lo que escribe ddns-scripts no se enseña tal cual: está en el registro, en LuCI.
+    else -> txt(R.string.addons_ddns_log_unknown)
 }

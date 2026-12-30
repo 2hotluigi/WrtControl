@@ -89,10 +89,10 @@ class PackagesTest {
         assertTrue(explain(1, "ERROR: unable to select packages:\n  foo (no such package)").contains("no está disponible"))
         assertTrue(explain(255, "Collected errors:\n * opkg_download: Failed to download https://downloads.openwrt.org/x").contains("internet"))
         // Que el nombre de un paquete lleve "dns" no hace pensar en un fallo de red.
-        assertEquals(
-            "El gestor de paquetes del router no pudo instalar luci-app-sqm (código 1).",
-            explain(1, "luci-app-ddns: conflicting files"),
-        )
+        val unknown = explain(1, "luci-app-ddns: conflicting files")
+        assertTrue(unknown, unknown.startsWith("El router no pudo instalar luci-app-sqm. Comprueba que tiene internet y espacio libre"))
+        // Ni códigos ni la salida del gestor de paquetes: lo que hay que hacer.
+        assertTrue(unknown, Regex("""\d|conflicting""").find(unknown) == null && "LuCI" in unknown)
         assertTrue(explainFailure(1, "No space left", PackageStep.Update).es.contains("para actualizar la lista de paquetes"))
     }
 
