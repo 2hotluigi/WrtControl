@@ -27,7 +27,7 @@ die() { echo "$*" >&2; exit 1; }
 
 # Versión más nueva de una serie (24.10 → 24.10.8), sin candidatas.
 # downloads.openwrt.org a veces corta una descarga larga a mitad: se reintenta y se sigue donde iba.
-fetch() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -C - "$1" -o "$2"; }
+fetch() { curl -fsSL --http1.1 --retry 5 --retry-all-errors --retry-delay 5 -C - "$1" -o "$2"; }
 
 latest() {
 	curl -fsSL --retry 5 --retry-all-errors https://downloads.openwrt.org/.versions.json |
