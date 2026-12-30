@@ -560,6 +560,27 @@ elegido, DNS dinámico) lo cuentan en su sección.
 Límite: si el DNS de salida es el del módem, puede seguir contestando de memoria unos minutos después
 de un corte, y en ese rato Inicio aún dice que hay internet.
 
+### Con quién habla el router y cuándo
+
+El teléfono solo habla con el router (y, con DNS dinámico o el servidor intermedio, con el que tú
+elijas). El router sale a alguien nuevo solo con estas funciones encendidas:
+
+| Función | Quién sale | A quién | Qué ve ese alguien |
+|---|---|---|---|
+| Sitios peligrosos | Router, cada madrugada | jsDelivr (la lista de HaGeZi) | La dirección de internet de la casa |
+| Protección contra amenazas | Router (banIP), cada madrugada | Quienes publican las listas que usa banIP | La dirección de internet de la casa |
+| DNS de internet | Router | Cloudflare, Google, Quad9 o AdGuard, el que elijas | Qué sitios se abren en casa |
+| Filtro para familias de un perfil | Router | Cloudflare o CleanBrowsing | Qué sitios abren los aparatos de ese perfil |
+| Búsqueda segura de un perfil | Los aparatos del perfil | Google y YouTube, en su modo restringido | Lo mismo que ya veían |
+| DNS dinámico | Router y teléfono | DuckDNS, dynv6 o deSEC, el que elijas | La dirección de internet de la casa |
+| Instalar un paquete | Router | Los servidores de paquetes que tenga configurados (los de OpenWrt) | La dirección de internet de la casa |
+| Servidor intermedio | Router y teléfono | Tu propio servidor | Que el router está encendido |
+
+`OutsideContactsTest` vigila que el código no nombre ninguna dirección de internet que no esté
+declarada en esa prueba: añadir una obliga a declararla y a ponerla en esta tabla. Ve direcciones web
+(`https://…`) e IP de internet; un nombre suelto sin `https://` no lo ve. Los rangos de DNS cifrado
+de `parental/NftInclude.kt` están en el código para bloquearlos, no para hablar con ellos.
+
 ## Recuperar internet solo: qué hace en el router
 
 Sin paquetes (ver `openwrt/Recovery.kt`, `openwrt/RecoveryApi.kt` y el script en
