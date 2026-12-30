@@ -27,6 +27,34 @@ class UsageTest {
     }
 
     @Test
+    fun `lo de cada red - visto desde sus aparatos y sin repetir la tarjeta compartida`() {
+        val devices = UbusJson.decodeFromString<Map<String, DeviceStatsJson>>(
+            """{"eth1":{"stats":{"rx_bytes":900,"tx_bytes":100}},"br-lan":{"stats":{"rx_bytes":90,"tx_bytes":800}},
+              |"br-guest":{"stats":{"rx_bytes":7,"tx_bytes":70}},"tun0":{"up":true}}
+            """.trimMargin(),
+        )
+        val exit = listOf(Route("0.0.0.0", 0))
+        val interfaces = listOf(
+            NetInterface("lan", up = true, device = "br-lan"),
+            NetInterface("wrtcguest", up = true, device = "br-guest"),
+            NetInterface("wan", up = true, device = "eth1", routes = exit),
+            NetInterface("wan6", up = true, device = "eth1", routes = listOf(Route("::", 0))),
+            NetInterface("vpn", up = true, device = "tun0"),
+            NetInterface("sin_tarjeta", up = false),
+        )
+        assertEquals(
+            mapOf(
+                // En una red de dentro, lo que el router envía es lo que sus aparatos reciben.
+                "lan" to NetTraffic(receivedBytes = 800, sentBytes = 90),
+                "wrtcguest" to NetTraffic(receivedBytes = 70, sentBytes = 7),
+                "wan" to NetTraffic(receivedBytes = 900, sentBytes = 100),
+            ),
+            networkTraffic(interfaces, devices),
+        )
+        assertEquals(emptyMap<String, NetTraffic>(), networkTraffic(interfaces, emptyMap()))
+    }
+
+    @Test
     fun `sin contadores no hay consumo que enseñar`() {
         assertNull(wanUsage("wan", UbusJson.decodeFromString<DeviceStatsJson>("""{"up":true}"""), 100))
         assertNull(wanUsage("wan", UbusJson.decodeFromString<DeviceStatsJson>("""{"stats":{"rx_bytes":10}}"""), 100))

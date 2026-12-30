@@ -63,6 +63,22 @@ class UsageVmTest {
         assertTrue(after.sinceSeconds >= before.sinceSeconds)
     }
 
+    @Test
+    fun `lo de cada red sale de los contadores de su tarjeta`(): Unit = runBlocking {
+        assumeTrue("Define WRTCONTROL_VM para probar contra la VM", vm != null)
+        val http = OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build()
+        val api = OpenWrtApi(UbusClient(RouterAddress.endpoint(vm!!), http, Credentials("root", password)))
+        val interfaces = api.interfaces()
+        val traffic = api.usage.byNetwork(interfaces)
+        val lan = interfaces.first { !it.hasDefaultRoute && it.up && it.name != "loopback" && it.device != null }
+        val seen = traffic[lan.name]
+        assertNotNull("el ACL de LuCI deja leer los contadores de ${lan.name}: $traffic", seen)
+        // Lo que reciben sus aparatos es lo que el router envía por esa tarjeta: casi lo mismo, nunca menos.
+        val sent = ssh("cat /sys/class/net/${lan.l3Device ?: lan.device}/statistics/tx_bytes").trim().toLong()
+        assertTrue("recibido: app ${seen!!.receivedBytes}, kernel $sent", sent in seen.receivedBytes..seen.receivedBytes + SLACK)
+        assertTrue("la salida a internet también", interfaces.filter { it.hasDefaultRoute }.any { it.name in traffic })
+    }
+
     /**
      * vnStat desde la app (ver Vnstat.kt): se instala, mira la WAN, guarda en la flash y da su
      * historial; el crontab y cron quedan como estaban. Instala un paquete: solo en una máquina

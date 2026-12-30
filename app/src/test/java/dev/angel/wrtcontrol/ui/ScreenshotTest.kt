@@ -39,6 +39,7 @@ import dev.angel.wrtcontrol.openwrt.LeaseState
 import dev.angel.wrtcontrol.openwrt.LinkProblem
 import dev.angel.wrtcontrol.openwrt.LuciFeatures
 import dev.angel.wrtcontrol.openwrt.NetInterface
+import dev.angel.wrtcontrol.openwrt.NetTraffic
 import dev.angel.wrtcontrol.openwrt.NetworkKind
 import dev.angel.wrtcontrol.openwrt.NetworkUsage
 import dev.angel.wrtcontrol.openwrt.PeriodUsage
@@ -786,6 +787,7 @@ class ScreenshotTest {
             root = SystemInfo.Disk(total = 100_000, used = 18_000, avail = 82_000),
         ),
         listOf(NetInterface("lan", up = true, proto = "static", device = "br-lan", ipv4 = listOf(IpAddress("192.168.1.1", 24)), uptime = 23_100)),
+        traffic = mapOf("lan" to NetTraffic(receivedBytes = 42L * 1024 * 1024 * 1024, sentBytes = 6L * 1024 * 1024 * 1024)),
     )
 
     // Un router al que le faltan cosas, para que salgan los tres estados: disponible, se instalará y no compatible.

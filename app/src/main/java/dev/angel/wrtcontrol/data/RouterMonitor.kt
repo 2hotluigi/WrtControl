@@ -15,6 +15,7 @@ import dev.angel.wrtcontrol.openwrt.HomeLayout
 import dev.angel.wrtcontrol.openwrt.InstalledPackages
 import dev.angel.wrtcontrol.openwrt.InternetDns
 import dev.angel.wrtcontrol.openwrt.NetInterface
+import dev.angel.wrtcontrol.openwrt.NetTraffic
 import dev.angel.wrtcontrol.openwrt.OpenWrtApi
 import dev.angel.wrtcontrol.openwrt.Recorder
 import dev.angel.wrtcontrol.openwrt.Recovery
@@ -48,7 +49,13 @@ interface RouterAccess {
 }
 
 /** Lo que enseña "Estado": el aparato, cómo va de carga y memoria, y sus redes. */
-data class StatusData(val board: BoardInfo, val info: SystemInfo, val interfaces: List<NetInterface>)
+data class StatusData(
+    val board: BoardInfo,
+    val info: SystemInfo,
+    val interfaces: List<NetInterface>,
+    /** Lo recibido y enviado por cada red desde que se encendió el router, por su nombre. */
+    val traffic: Map<String, NetTraffic> = emptyMap(),
+)
 
 /** [link] null: la salida a internet no va por una tarjeta de red con enlace que mirar. */
 data class WanLinkState(val link: WanLink?)
@@ -121,7 +128,8 @@ class RouterMonitor(
             val about = async { board.fresh(STABLE_MAX_AGE) }
             val info = async { system.fresh() }
             val networks = async { interfaces.fresh(SHARED_MAX_AGE) }
-            StatusData(about.await(), info.await(), networks.await())
+            val traffic = async { router.use { it.usage.byNetwork(networks.await()) } }
+            StatusData(about.await(), info.await(), networks.await(), traffic.await())
         }
     }
 
