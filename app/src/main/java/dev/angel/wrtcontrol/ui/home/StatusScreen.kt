@@ -28,6 +28,7 @@ import dev.angel.wrtcontrol.openwrt.Capabilities
 import dev.angel.wrtcontrol.openwrt.Feature
 import dev.angel.wrtcontrol.openwrt.IpAddress
 import dev.angel.wrtcontrol.openwrt.NetInterface
+import dev.angel.wrtcontrol.openwrt.NetTraffic
 import dev.angel.wrtcontrol.openwrt.SystemInfo
 import dev.angel.wrtcontrol.openwrt.openWrtSupportNotice
 import dev.angel.wrtcontrol.text
@@ -37,6 +38,7 @@ import dev.angel.wrtcontrol.ui.LocalRepository
 import dev.angel.wrtcontrol.ui.NoticeCard
 import dev.angel.wrtcontrol.ui.design.CardGap
 import dev.angel.wrtcontrol.ui.design.GroupCard
+import dev.angel.wrtcontrol.ui.design.GroupFooter
 import dev.angel.wrtcontrol.ui.design.GroupRow
 import dev.angel.wrtcontrol.ui.design.LocalPalette
 import dev.angel.wrtcontrol.ui.design.MeterRow
@@ -130,7 +132,8 @@ fun StatusContent(
             item { SystemCard(data.board, data.info) }
             // Si no se pudo averiguar, no se enseña: lo demás de la pantalla no depende de ello.
             if (capabilities != null) item { CapabilitiesCard(capabilities, verified) }
-            items(data.interfaces, key = { it.name }) { InterfaceCard(it) }
+            items(data.interfaces, key = { it.name }) { InterfaceCard(it, data.traffic[it.name]) }
+            if (data.traffic.isNotEmpty()) item { GroupFooter(stringResource(R.string.status_traffic_note)) }
             if (report != null) item { ReportCard(report) }
         }
     }
@@ -185,9 +188,9 @@ private fun SystemCard(board: BoardInfo, info: SystemInfo) {
     }
 }
 
-/** Una conexión del router (WAN, LAN...): si está activa y sus direcciones. */
+/** Una conexión del router (WAN, LAN...): si está activa, sus direcciones y lo que ha pasado por ella. */
 @Composable
-private fun InterfaceCard(iface: NetInterface) {
+private fun InterfaceCard(iface: NetInterface, traffic: NetTraffic?) {
     val palette = LocalPalette.current
     val v6 = iface.ipv6 + iface.ipv6Prefixes.map { IpAddress(it.address, it.mask) }
     val rows = listOfNotNull(
@@ -197,6 +200,8 @@ private fun InterfaceCard(iface: NetInterface) {
         v6.takeIf { it.isNotEmpty() }?.let { "IPv6" to it.joinToString { a -> "${a.address}/${a.mask}" } },
         iface.dns.takeIf { it.isNotEmpty() }?.let { "DNS" to it.joinToString() },
         iface.uptime?.takeIf { iface.up }?.let { stringResource(R.string.status_connected_for) to formatDuration(it) },
+        traffic?.let { stringResource(R.string.usage_received) to formatBytes(it.receivedBytes) },
+        traffic?.let { stringResource(R.string.usage_sent) to formatBytes(it.sentBytes) },
     )
     Column {
         SectionHeader(iface.name.uppercase())

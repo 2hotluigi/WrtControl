@@ -57,6 +57,12 @@ class UsageApi internal constructor(
         return json?.let { wanUsage(device, it, uptimeSeconds) }
     }
 
+    /** Lo que ha pasado por cada red desde que se encendió el router; vacío si el router no deja ver sus contadores. */
+    suspend fun byNetwork(interfaces: List<NetInterface>): Map<String, NetTraffic> {
+        val devices = optional { ubus.callAs<Map<String, DeviceStatsJson>>("luci-rpc", "getNetworkDevices") }
+        return networkTraffic(interfaces, devices.orEmpty())
+    }
+
     /** Si vnStat guarda el consumo de la salida a internet y, si lo hace, lo guardado; null si no hay salida. */
     suspend fun recorder(interfaces: List<NetInterface>, freeKiB: Long?): Recorder? {
         val device = wanDevice(interfaces) ?: return null

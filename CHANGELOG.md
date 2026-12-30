@@ -11,6 +11,8 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
   internet: pregunta solo a los DNS que el router ya usa.
 
 ### Añadido
+- En Router, cada red (la de casa, invitados, acceso remoto, la salida a internet…) dice cuánto han
+  recibido y enviado sus aparatos desde que se encendió el router.
 - Recuperar internet solo, en Funciones del router: si internet se cae y no vuelve en 5 minutos, el
   router reinicia la conexión por su cuenta, y la app enseña los últimos cortes y cuánto duraron. No
   instala nada.

@@ -72,6 +72,27 @@ internal data class DeviceStatsJson(val stats: Stats? = null) {
     )
 }
 
+/**
+ * Lo que ha pasado por una red desde que se encendió el router, visto desde quien la usa: lo que
+ * recibieron y enviaron sus aparatos (en la salida a internet, la casa entera).
+ */
+data class NetTraffic(val receivedBytes: Long, val sentBytes: Long)
+
+/**
+ * El tráfico de cada red, por su nombre. Los contadores son de la tarjeta, vistos desde el router: en
+ * una red de dentro, lo que el router envía es lo que sus aparatos reciben. Dos redes sobre la misma
+ * tarjeta (wan y wan6) comparten contadores: se dan solo en la primera, para no repetirlos.
+ */
+internal fun networkTraffic(interfaces: List<NetInterface>, devices: Map<String, DeviceStatsJson>): Map<String, NetTraffic> {
+    val seen = mutableSetOf<String>()
+    return interfaces.mapNotNull { net ->
+        val stats = (net.l3Device ?: net.device)?.takeIf(seen::add)?.let { devices[it]?.stats }
+        val rx = stats?.rxBytes
+        val tx = stats?.txBytes
+        if (rx == null || tx == null) null else net.name to if (net.hasDefaultRoute) NetTraffic(rx, tx) else NetTraffic(tx, rx)
+    }.toMap()
+}
+
 internal fun wanUsage(device: String, json: DeviceStatsJson, uptimeSeconds: Long): WanUsage? {
     val received = json.stats?.rxBytes
     val sent = json.stats?.txBytes
