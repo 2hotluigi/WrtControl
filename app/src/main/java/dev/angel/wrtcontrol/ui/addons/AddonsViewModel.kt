@@ -91,7 +91,7 @@ class AddonsViewModel(private val repo: RouterRepository) : ViewModel() {
     var notice by mutableStateOf<Txt?>(null)
 
     fun install(addon: Addon, tool: PackageTool) =
-        run(txt(R.string.addons_busy_installing, addon.title), packagesChanged = true) { it.addons.install(addon, tool) }
+        run(txt(R.string.addons_busy_installing, addon.tech), packagesChanged = true) { it.addons.install(addon, tool) }
 
     fun finishWireGuard() = run(txt(R.string.addons_busy_restarting_network)) { it.addons.finishWireGuard() }
 

@@ -41,12 +41,15 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Paquetes opcionales que la app sabe instalar y configurar. [luciPackage] es lo que se instala
+ * Paquetes opcionales que la app sabe instalar y configurar. [title] dice lo que se consigue, como en
+ * el README ("funciones por resultado"), y [tech], con qué: se enseña en pequeño y es el nombre que
+ * se usa al instalar. [luciPackage] es lo que se instala
  * (arrastra el resto como dependencias) y además trae los permisos de LuCI con los que la app los
  * maneja; [corePackages], lo que hace que funcionen.
  */
 enum class Addon(
     val title: Txt,
+    val tech: Txt,
     val summary: Txt,
     val luciPackage: String,
     val corePackages: List<String>,
@@ -54,22 +57,22 @@ enum class Addon(
     val restartsNetwork: Boolean = false,
 ) {
     WireGuard(
-        raw("WireGuard"),
+        txt(R.string.capability_remote_access), raw("WireGuard"),
         txt(R.string.addons_wireguard_description),
         "luci-proto-wireguard", listOf("wireguard-tools"), restartsNetwork = true,
     ),
     Ddns(
-        txt(R.string.addons_ddns_title),
+        txt(R.string.capability_ddns), txt(R.string.addons_ddns_title),
         txt(R.string.addons_ddns_description),
         "luci-app-ddns", listOf("ddns-scripts"),
     ),
     Sqm(
-        txt(R.string.addons_sqm_title),
+        txt(R.string.capability_sqm), raw("SQM"),
         txt(R.string.addons_sqm_description),
         "luci-app-sqm", listOf("sqm-scripts"),
     ),
     Upnp(
-        raw("UPnP"),
+        txt(R.string.capability_upnp), raw("UPnP"),
         txt(R.string.addons_upnp_description),
         "luci-app-upnp", listOf("miniupnpd-nftables", "miniupnpd"),
     ),

@@ -5,7 +5,7 @@
     <string name="capability_content_filter">Filtro de contenido</string>
     <string name="capability_remote_access">Entrar desde fuera de casa</string>
     <string name="capability_ddns">Nombre fijo para tu casa</string>
-    <string name="capability_sqm">Juegos y videollamadas sin cortes</string>
+    <string name="capability_sqm">Juegos y videollamadas sin lag</string>
     <string name="capability_upnp">Abrir puertos a consolas y juegos</string>
     <string name="capability_ready">disponible</string>
     <string name="capability_verified">funciona aquí</string>

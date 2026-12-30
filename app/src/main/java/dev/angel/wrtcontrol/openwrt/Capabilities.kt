@@ -114,14 +114,17 @@ private const val LOW_MEMORY_BYTES = 100L * 1024 * 1024
 /** Menos que esto libre y no cabe ni el paquete más pequeño con sus dependencias. */
 internal const val MIN_FREE_KIB = 1024L
 
-/** Lo que la app sabe hacer en un router. [addon]: el paquete que necesita, si no viene de serie. */
+/**
+ * Lo que la app sabe hacer en un router. [addon]: el paquete que necesita, si no viene de serie; la
+ * función se llama como él, para que haya una sola fuente.
+ */
 enum class Feature(val title: Txt, val addon: Addon? = null) {
     Parental(txt(R.string.capability_parental)),
     ContentFilter(txt(R.string.capability_content_filter)),
-    RemoteAccess(txt(R.string.capability_remote_access), Addon.WireGuard),
-    DynamicDns(txt(R.string.capability_ddns), Addon.Ddns),
-    Sqm(txt(R.string.capability_sqm), Addon.Sqm),
-    Upnp(txt(R.string.capability_upnp), Addon.Upnp),
+    RemoteAccess(Addon.WireGuard.title, Addon.WireGuard),
+    DynamicDns(Addon.Ddns.title, Addon.Ddns),
+    Sqm(Addon.Sqm.title, Addon.Sqm),
+    Upnp(Addon.Upnp.title, Addon.Upnp),
 }
 
 sealed interface Availability {

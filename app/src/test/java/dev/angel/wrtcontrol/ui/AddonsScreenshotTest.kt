@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.angel.wrtcontrol.R
+import dev.angel.wrtcontrol.addons.Addon
+import dev.angel.wrtcontrol.addons.AddonStatus
 import dev.angel.wrtcontrol.data.RelayConfig
 import dev.angel.wrtcontrol.data.RelayLink
 import dev.angel.wrtcontrol.openwrt.DnsChoice
@@ -28,6 +30,7 @@ import dev.angel.wrtcontrol.openwrt.ThreatList
 import dev.angel.wrtcontrol.openwrt.ThreatPermit
 import dev.angel.wrtcontrol.openwrt.ThreatSites
 import dev.angel.wrtcontrol.txt
+import dev.angel.wrtcontrol.ui.addons.AddonCard
 import dev.angel.wrtcontrol.ui.addons.DnsCardContent
 import dev.angel.wrtcontrol.ui.addons.InterceptionCheck
 import dev.angel.wrtcontrol.ui.addons.RecoveryCardContent
@@ -130,6 +133,15 @@ class AddonsScreenshotTest {
     fun `recuperar internet, durante un corte`() = both("recuperar-internet-corte") {
         Column(Modifier.padding(16.dp)) {
             RecoveryCardContent(Recovery(on = true, downSince = 1_798_419_600), enabled = true, onChange = {})
+        }
+    }
+
+    @Test
+    fun `funciones por resultado`() = both("funciones-por-resultado") {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (addon in Addon.entries) {
+                AddonCard(addon, AddonStatus.Missing, canInstall = true, busy = false, onInstall = {}, onFinish = {}) {}
+            }
         }
     }
 

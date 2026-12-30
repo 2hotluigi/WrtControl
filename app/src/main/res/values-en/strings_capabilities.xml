@@ -3,9 +3,9 @@
     <string name="capability_title">What this router can do</string>
     <string name="capability_parental">Profiles, pauses and schedules</string>
     <string name="capability_content_filter">Content filter</string>
-    <string name="capability_remote_access">Access from outside your home</string>
+    <string name="capability_remote_access">Reach home from outside</string>
     <string name="capability_ddns">A fixed name for your home</string>
-    <string name="capability_sqm">Games and video calls without stutter</string>
+    <string name="capability_sqm">Games and calls without lag</string>
     <string name="capability_upnp">Open ports for consoles and games</string>
     <string name="capability_ready">available</string>
     <string name="capability_verified">works here</string>
