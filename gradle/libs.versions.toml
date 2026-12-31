@@ -33,7 +33,7 @@ buildCommonsLang3 = "3.22.0"
 buildHttpclient = "4.5.14"
 buildOpentelemetry = "1.69.1"
 # org.lz4 ya no se mantiene y no tendrá arreglo; at.yawk.lz4 lo continúa con las mismas clases.
-buildLz4 = "1.16.0"
+buildLz4 = "1.17.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
