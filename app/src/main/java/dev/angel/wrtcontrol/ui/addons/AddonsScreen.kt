@@ -288,8 +288,9 @@ private val Addon.icon: Int
         Addon.Upnp -> R.drawable.ic_extension
     }
 
+/** La tarjeta de un paquete opcional: se titula por lo que consigue y dice en pequeño con qué. */
 @Composable
-private fun AddonCard(
+internal fun AddonCard(
     addon: Addon,
     status: AddonStatus,
     canInstall: Boolean,
@@ -306,7 +307,15 @@ private fun AddonCard(
         AddonStatus.NeedsRestart -> stringResource(R.string.addons_status_needs_restart) to palette.warning
     }
     GroupCard(Modifier.testTag("addon-${addon.name}")) {
-        GroupRow(addon.title.text(), value = label, valueColor = color, leading = { RowIcon(addon.icon, palette.accent) }, divider = false)
+        GroupRow(
+            addon.title.text(),
+            value = label,
+            supporting = stringResource(R.string.addons_uses, addon.tech.text()),
+            labelLines = 3,
+            leading = { RowIcon(addon.icon, palette.accent) },
+            divider = false,
+            valueColor = color,
+        )
         Column(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -334,7 +343,7 @@ private fun AddonCard(
 private fun InstallDialog(addon: Addon, freeKiB: Long?, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.addons_install_title, addon.title.text())) },
+        title = { Text(stringResource(R.string.addons_install_title, addon.tech.text())) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.addons_install_download, addon.luciPackage))

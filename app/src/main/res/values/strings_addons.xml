@@ -29,6 +29,7 @@
     <string name="addons_complete_install">Completar la instalación</string>
     <string name="addons_needs_restart_help">Está instalado, pero el router aún no lo cargó. Hay que reiniciar la red: unos segundos sin conexión.</string>
     <string name="addons_restart_network">Reiniciar la red</string>
+    <string name="addons_uses">Usa %1$s.</string>
     <string name="addons_install_title">Instalar %1$s</string>
     <string name="addons_install_download">El router descargará %1$s y lo que necesite de los servidores de OpenWrt. Necesita internet.</string>
     <string name="addons_install_free_space">Espacio libre en el router: %1$s.</string>
@@ -126,7 +127,6 @@
     <!-- Paquetes opcionales: lo que hacen -->
     <string name="addons_wireguard_description">Túnel cifrado para que la app llegue al router cuando no estás en casa.</string>
     <string name="addons_ddns_description">Un nombre fijo para el router, aunque tu proveedor le cambie la dirección.</string>
-    <string name="addons_sqm_title">SQM (calidad de la conexión)</string>
     <string name="addons_sqm_description">Evita que la conexión se atasque cuando alguien descarga: videollamadas y juegos siguen fluidos.</string>
     <string name="addons_upnp_description">Deja que consolas y juegos abran puertos solos (NAT abierto). Es cómodo, pero cualquier dispositivo de casa puede abrirlos.</string>
 

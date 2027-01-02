@@ -1,5 +1,7 @@
 package dev.angel.wrtcontrol.openwrt
 
+import dev.angel.wrtcontrol.Txt
+import dev.angel.wrtcontrol.addons.Addon
 import dev.angel.wrtcontrol.es
 import dev.angel.wrtcontrol.ubus.SessionAcl
 import dev.angel.wrtcontrol.ubus.UbusJson
@@ -187,6 +189,10 @@ class CapabilitiesTest {
     fun `los titulos y los motivos estan en palabras`() {
         Feature.entries.forEach { assertTrue(it.title.es.isNotBlank()) }
         assertEquals("Entrar desde fuera de casa", Feature.RemoteAccess.title.es)
+        // Funciones por resultado (README): la tarjeta se titula por lo que consigue, y lo técnico va aparte.
+        assertEquals("Juegos y videollamadas sin lag", Addon.Sqm.title.es)
+        Feature.entries.forEach { feature -> feature.addon?.let { assertEquals(feature.title, it.title) } }
+        Addon.entries.forEach { assertTrue("${it.name}: el título no es el nombre técnico", it.title != it.tech && it.title is Txt.Res) }
     }
 
     @Test
