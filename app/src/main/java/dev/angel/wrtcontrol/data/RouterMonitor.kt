@@ -31,6 +31,7 @@ import dev.angel.wrtcontrol.openwrt.WanUsage
 import dev.angel.wrtcontrol.openwrt.WifiState
 import dev.angel.wrtcontrol.parental.ParentalSnapshot
 import dev.angel.wrtcontrol.parental.inUse
+import dev.angel.wrtcontrol.parental.routerDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -220,7 +221,7 @@ class RouterMonitor(
             val about = async { system.fresh(STABLE_MAX_AGE) }
             networks.await() to about.await()
         }
-        router.use { it.deviceUsage.recorder(known, info.root?.avail) }
+        router.use { it.deviceUsage.recorder(known, info.root?.avail, info.localtime.takeIf { t -> t > 0 }?.let(::routerDateTime)) }
     }
 
     /**

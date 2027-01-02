@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class NlbwmonTest {
 
@@ -49,6 +50,17 @@ class NlbwmonTest {
         assertEquals(listOf(DeviceUsage("AA:00:00:00:00:01", 10, 20)), parseDeviceUsage(reordered, emptySet()))
         assertEquals(emptyList<DeviceUsage>(), parseDeviceUsage(json("""{"columns":["ip"],"data":[["1.2.3.4"]]}"""), emptySet()))
         assertEquals(emptyList<DeviceUsage>(), parseDeviceUsage(NlbwJson(), emptySet()))
+    }
+
+    @Test
+    fun `parado - el periodo lleva mas de una hora y no tiene ni una fila`() {
+        val start = LocalDate.of(2027, 1, 1)
+        assertTrue(nlbwStalled(rows = 0, start, start.atTime(23, 44)))
+        assertTrue("también días después", nlbwStalled(rows = 0, start, start.plusDays(9).atTime(8, 0)))
+        assertFalse("recién empezado el mes, aún puede no haber nada", nlbwStalled(rows = 0, start, start.atTime(0, 40)))
+        assertFalse("con la fila del propio router ya cuenta", nlbwStalled(rows = 1, start, start.atTime(23, 44)))
+        assertFalse("sin saber cuándo empezó no se dice nada", nlbwStalled(rows = 0, null, start.atTime(23, 44)))
+        assertFalse("ni sin la hora del router", nlbwStalled(rows = 0, start, null))
     }
 
     @Test

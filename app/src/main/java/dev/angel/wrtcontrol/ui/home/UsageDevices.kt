@@ -166,9 +166,35 @@ private fun periodFooter(recorder: DeviceRecorder.Ready, past: LocalDate?, perio
     return stringResource(R.string.usage_devices_period_past, format.format(past), format.format(end))
 }
 
+/** Lo que le falta a un nlbwmon que ya cuenta: reiniciarlo si se quedó parado, o ajustarlo para el IPv6. */
+@Composable
+private fun ReadyOffers(recorder: DeviceRecorder.Ready, actions: RecorderActions, enabled: Boolean) {
+    if (recorder.stalled) {
+        OfferGroup(
+            stringResource(R.string.usage_devices_stalled_title),
+            stringResource(R.string.usage_devices_stalled_body),
+            action = stringResource(R.string.usage_devices_stalled_action),
+            onAction = actions.onRestartDevices,
+            enabled = enabled,
+            actionTag = "usage-devices-restart",
+            modifier = Modifier.testTag("usage-devices-stalled-offer"),
+        )
+    } else if (recorder.missesIpv6) {
+        OfferGroup(
+            stringResource(R.string.usage_devices_ipv6_title),
+            stringResource(R.string.usage_devices_ipv6_body),
+            action = stringResource(R.string.usage_devices_ipv6_action),
+            onAction = actions.onSetUpDevices,
+            enabled = enabled,
+            actionTag = "usage-devices-ipv6",
+            modifier = Modifier.testTag("usage-devices-ipv6-offer"),
+        )
+    }
+}
+
 /**
  * Ofrece instalar nlbwmon o terminar de configurarlo, para ver lo que gasta cada aparato; o, si ya
- * cuenta pero no lo de IPv6 (va en relay), ajustarlo.
+ * cuenta, reiniciarlo si se quedó parado o ajustarlo si no cuenta lo de IPv6 (va en relay).
  */
 @Composable
 fun DeviceRecorderCard(recorder: DeviceRecorder, actions: RecorderActions) {
@@ -193,16 +219,6 @@ fun DeviceRecorderCard(recorder: DeviceRecorder, actions: RecorderActions) {
             actionTag = "usage-devices-setup",
             modifier = Modifier.testTag("usage-devices-offer"),
         )
-        is DeviceRecorder.Ready -> if (recorder.missesIpv6) {
-            OfferGroup(
-                stringResource(R.string.usage_devices_ipv6_title),
-                stringResource(R.string.usage_devices_ipv6_body),
-                action = stringResource(R.string.usage_devices_ipv6_action),
-                onAction = actions.onSetUpDevices,
-                enabled = enabled,
-                actionTag = "usage-devices-ipv6",
-                modifier = Modifier.testTag("usage-devices-ipv6-offer"),
-            )
-        }
+        is DeviceRecorder.Ready -> ReadyOffers(recorder, actions, enabled)
     }
 }

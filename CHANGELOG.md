@@ -27,6 +27,8 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
   instala nada.
 
 ### Arreglado
+- Uso de internet: si el contador por aparato se queda parado (encendido pero sin apuntar nada), la
+  app lo dice y ofrece reiniciarlo, en vez de enseñar el mes vacío sin explicación.
 - Sitios peligrosos ya no pide un router de 256 MB: se puede encender en cualquiera al que le queden
   unos 32 MB de memoria libre en ese momento.
 

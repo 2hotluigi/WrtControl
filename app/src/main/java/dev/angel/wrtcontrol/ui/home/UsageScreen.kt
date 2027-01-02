@@ -37,6 +37,7 @@ import dev.angel.wrtcontrol.openwrt.UsageHistory
 import dev.angel.wrtcontrol.openwrt.UsagePeriod
 import dev.angel.wrtcontrol.openwrt.WanUsage
 import dev.angel.wrtcontrol.openwrt.houseTargets
+import dev.angel.wrtcontrol.openwrt.needsSomething
 import dev.angel.wrtcontrol.openwrt.totals
 import dev.angel.wrtcontrol.text
 import dev.angel.wrtcontrol.txt
@@ -93,6 +94,8 @@ class UsageViewModel(private val router: RouterAccess, private val monitor: Rout
     fun installDevices() = run(txt(R.string.usage_busy_installing_devices), installs = true) { it.deviceUsage.install(it.interfaces()) }
 
     fun setUpDevices() = run(txt(R.string.usage_busy_setup_devices)) { it.deviceUsage.setUp(it.interfaces()) }
+
+    fun restartDevices() = run(txt(R.string.usage_busy_restart_devices)) { it.deviceUsage.restart() }
 
     fun keepOnUpgrade(dirs: List<String>) = run(txt(R.string.usage_busy_keep)) { it.upgradeKeep.keep(dirs) }
 
@@ -165,6 +168,7 @@ fun UsageScreen(address: String) {
             onSetUp = vm::setUp,
             onInstallDevices = vm::installDevices,
             onSetUpDevices = vm::setUpDevices,
+            onRestartDevices = vm::restartDevices,
             onKeepOnUpgrade = vm::keepOnUpgrade,
         ),
         deviceNames = devices.data.orEmpty().associate { it.mac.uppercase() to deviceTitle(it, vendors) },
@@ -188,6 +192,7 @@ class RecorderActions(
     val onSetUp: () -> Unit = {},
     val onInstallDevices: () -> Unit = {},
     val onSetUpDevices: () -> Unit = {},
+    val onRestartDevices: () -> Unit = {},
     val onKeepOnUpgrade: (List<String>) -> Unit = {},
 )
 
@@ -241,8 +246,7 @@ private fun UsageList(
         if (house.isNotEmpty()) item { HouseFlows(house, hardwareOffload = (flows as FlowReading.Ready).hardwareOffload) }
         item { SinceBoot(data.sinceBoot) }
         if (recorder != null && recorder !is Recorder.Ready) item { RecorderCard(recorder, actions) }
-        val offerDevices = perDevice != null && (perDevice !is DeviceRecorder.Ready || perDevice.missesIpv6)
-        if (offerDevices) item { DeviceRecorderCard(perDevice, actions) }
+        if (perDevice?.needsSomething == true) item { DeviceRecorderCard(perDevice, actions) }
         if (data.atRisk.isNotEmpty()) item { KeepOnUpgradeCard(data.atRisk, actions) }
     }
 }
