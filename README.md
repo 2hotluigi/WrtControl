@@ -61,7 +61,7 @@ anything on the router.
   internet, or give it back, without opening the app.
 - **Devices with an identity.** Vendor from the MAC address (offline, no lookups), names you
   choose (saved on the router), private-MAC detection, a fixed address, who it belongs to,
-  online or not. Pause or block any single device, or turn a computer on from the router
+  online or not. Set a device apart on another network of the router without moving its Wi-Fi. Pause or block any single device, or turn a computer on from the router
   (Wake-on-LAN).
 - **Family.** A profile per person with instant pauses, schedules with extra time, content filters
   (adult content, strict, blocked services and sites), safe search, restricted YouTube, and

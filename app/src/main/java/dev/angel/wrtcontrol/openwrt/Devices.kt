@@ -41,6 +41,8 @@ data class Device(
     /** La dirección que el router le reserva siempre, si tiene. */
     val fixedIp: String? = null,
     val presence: Presence = Presence.Unknown,
+    /** Apartado de la red de casa: su dirección reservada es de la red apartada (ver Apart.kt). */
+    val apart: Boolean = false,
 )
 
 /**
@@ -66,9 +68,10 @@ internal fun parseIpv4(ip: String): Long? = ipv4ToLong(ip.trim())
  */
 internal fun lanNetworks(interfaces: List<NetInterface>, layout: HomeLayout = HomeLayout.DEFAULT): List<IpAddress> {
     val inside = layout.inside
-    return interfaces.filter {
+    fun known(it: NetInterface) =
         if (inside != null) it.name in inside else it.name in layout.home || (!it.hasDefaultRoute && !it.name.startsWith("wan"))
-    }.flatMap { it.ipv4 }
+    // La red apartada no está en ninguna zona (va por el puente de la de casa), pero es de casa.
+    return interfaces.filter { it.name == APART_INTERFACE || known(it) }.flatMap { it.ipv4 }
 }
 
 /** ¿Puede [ip] ser la dirección de un aparato de casa? De una red de casa, y ni la del router ni la de la red o la de difusión. */
@@ -105,8 +108,8 @@ private class DeviceBuilder(val mac: String) {
     val ipv6 = LinkedHashSet<String>()
     var lease: LeaseState = LeaseState.None
 
-    fun build(record: DeviceRecord?, presence: Presence) =
-        Device(mac, record?.label ?: name, ipv4.toList(), ipv6.toList(), lease, record?.label, record?.fixedIp, presence)
+    fun build(record: DeviceRecord?, presence: Presence, apart: Boolean) =
+        Device(mac, record?.label ?: name, ipv4.toList(), ipv6.toList(), lease, record?.label, record?.fixedIp, presence, apart)
 }
 
 /** Los estados de `ip neigh` en los que el vecino contesta. */
@@ -194,7 +197,7 @@ fun buildDeviceList(
     for (record in records) if (record.mac !in devices) get(record.mac).also { d -> record.fixedIp?.let { d.ipv4 += it } }
     fun presence(mac: String) = if (neighbors == null) Presence.Unknown else neighbors[mac] ?: Presence.Offline
 
-    return devices.values.map { it.build(known[it.mac], presence(it.mac)) }.sortedWith(
+    return devices.values.map { it.build(known[it.mac], presence(it.mac), isApart(known[it.mac]?.fixedIp, interfaces)) }.sortedWith(
         compareBy<Device, Long?>(nullsLast()) { d -> d.ipv4.firstOrNull()?.let(::ipv4ToLong) }.thenBy { it.mac },
     )
 }

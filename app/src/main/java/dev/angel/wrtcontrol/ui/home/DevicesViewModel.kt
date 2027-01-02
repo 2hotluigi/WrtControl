@@ -95,6 +95,12 @@ class DevicesViewModel(private val router: RouterAccess, private val monitor: Ro
             }
         }
 
+    /** Aparta [device] de la red de casa ([on]) o lo devuelve a ella (ver Apart.kt). */
+    fun apart(device: Device, on: Boolean) {
+        val name = device.label ?: device.name ?: device.mac
+        run(txt(if (on) R.string.apart_busy_on else R.string.apart_busy_off, name), onDone = {}) { it.apart.set(device.mac, on) }
+    }
+
     /** Manda a [device] la señal para que se encienda (Wake-on-LAN). No cambia nada en el router. */
     fun wake(device: Device) = changes.run(txt(R.string.wake_busy, device.label ?: device.name ?: device.mac)) {
         router.use { api ->

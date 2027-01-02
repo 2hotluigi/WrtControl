@@ -17,6 +17,9 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
   internet: pregunta solo a los DNS que el router ya usa.
 
 ### Añadido
+- Apartar un aparato de la red de casa, en su ficha: el router le da una dirección de otra red (con
+  la casa en 192.168.8.x, la 192.168.9.x) sin cambiarlo de Wi-Fi. Primer paso: de momento solo
+  cambia la dirección y el aparato sigue viendo a los demás.
 - En Router, cada red (la de casa, invitados, acceso remoto, la salida a internet…) dice cuánto han
   recibido y enviado sus aparatos desde que se encendió el router.
 - Recuperar internet solo, en Funciones del router: si internet se cae y no vuelve en 5 minutos, el
