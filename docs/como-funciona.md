@@ -848,6 +848,36 @@ mDNS resuelve pocos: medido en una casa, de 4 aparatos sin nombre contestó uno 
 con Google Cast); una cámara no tiene mDNS y dos no contestan a preguntas directas. De un
 Chromecast sale su modelo, no el nombre que se le puso (va en un texto que BusyBox no enseña).
 
+## Apartar aparatos: qué hace en el router
+
+En la ficha de un aparato, "Apartar de la red de casa" hace que el router le dé una dirección de
+otra red (con la casa en 192.168.8.x, la 192.168.9.x) sin cambiarlo de Wi-Fi ni de cable. Sirve
+aunque el Wi-Fi lo emitan otros puntos de acceso: lo único que cambia es lo que reparte el router
+(`openwrt/Apart.kt`, `openwrt/ApartApi.kt`).
+
+- **network.** La interfaz `wrtcapart`: una segunda dirección del router sobre el mismo puente de
+  la red de casa. La red es la /24 siguiente a la de casa que no choque con ninguna del router.
+- **dhcp.** Su reparto `wrtcapart_pool`, solo de direcciones reservadas (`dynamicdhcp 0`): nadie
+  entra en esa red sin que lo elijan. Cada apartado es la reserva de siempre (la sección `host`
+  de "Dispositivos") con una dirección de esa red; su nombre se conserva.
+- **firewall.** Nada. fw4 agrupa por dispositivo y el puente ya es de la zona de casa: los
+  apartados salen a internet y les valen las mismas reglas, control parental incluido.
+
+El aparato cambia de red cuando vuelve a pedir dirección (al reconectarse o al renovar). Al
+devolver a casa el último apartado se quitan la interfaz y el reparto. Se aplica con reversión: si
+dnsmasq deja de contestar o la red de casa se cae, el router lo deshace solo.
+
+Límites, a propósito en este primer paso:
+
+- Solo separa la numeración. Lo que va de un apartado a uno de casa pasa por el router en vez de
+  ir directo, pero el router lo deja pasar: se siguen viendo.
+- No es un aislamiento de seguridad ni lo será por este camino: comparten cable y Wi-Fi, y un
+  aparato que se ponga a mano una dirección de casa habla directo con los demás.
+- Un aparato con la dirección puesta a mano no pide nada al router y no cambia.
+- Si en la red hay otro servidor DHCP que se adelante al router, el aparato recibe lo que ese le dé.
+- El consumo por aparato (nlbwmon) cuenta las redes que tiene apuntadas: lo de los apartados puede
+  no salir hasta que se añada su red.
+
 ## Paquetes y acceso remoto: qué hace en el router
 
 **Instalar.** Igual que la página "Software" de LuCI: llama con `cgi-exec` (cgi-io) a

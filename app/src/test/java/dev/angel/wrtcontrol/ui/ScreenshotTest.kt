@@ -398,6 +398,26 @@ class ScreenshotTest {
         )
     }
 
+    /** Una tele apartada de la red de casa: su dirección es de la otra red y la fija ya no se ofrece. */
+    @Test
+    fun `ficha de un dispositivo apartado`() = both("ficha-dispositivo-apartado") {
+        val vendors = (RuntimeEnvironment.getApplication() as WrtApp).vendors
+        val tv = Device("9C:29:76:00:00:07", "Tele de la sala", listOf("192.168.2.10"), emptyList(), LeaseState.Expires(40_000))
+            .copy(label = "Tele de la sala", fixedIp = "192.168.2.10", apart = true, presence = Presence.Online)
+        DeviceDetail(
+            device = tv,
+            identity = identify(tv, vendors),
+            profiles = emptyList(),
+            canAssign = true,
+            progress = null,
+            error = null,
+            usage = null,
+            internet = null,
+            thisPhone = false,
+            onApart = {},
+        )
+    }
+
     /** La misma, con internet cortado hasta las 19:30 y sin contar el consumo. */
     @Test
     fun `ficha de un dispositivo en pausa`() = both("ficha-dispositivo-pausa") {

@@ -134,6 +134,7 @@ fun DeviceScreen(address: String, mac: String) {
                 WakeControl(support == WakeSupport.Ready, onWake = { vm.wake(device) }, onInstall = vm::installWake)
             },
             onSave = { change -> vm.save(device, change, phoneMacs, devicePreview(identity.title, device, change, profiles)) {} },
+            onApart = { on -> vm.apart(device, on) },
         )
     }
     ChangePreviewHost(vm.proposals)
@@ -159,6 +160,7 @@ fun DeviceDetail(
     enabled: Boolean = true,
     wake: WakeControl? = null,
     onSave: (DeviceChange) -> Unit = {},
+    onApart: ((Boolean) -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
     val owner = profiles.firstOrNull { device.mac in it.macs }
@@ -190,7 +192,7 @@ fun DeviceDetail(
                 onName = { if (free) editingName = true },
                 onOwner = { if (free) choosingOwner = true },
             )
-            FixedAddress(device, address) { on -> if (free && address != null) onSave(current.copy(fixedIp = address.takeIf { on })) }
+            AddressCards(device, address, free, onFixed = { onSave(current.copy(fixedIp = it)) }, onApart = onApart)
         }
         FloatingApplying(progress, scroll)
     }
@@ -318,26 +320,6 @@ private fun Details(
             identity.vendor?.let { GroupRow(stringResource(R.string.device_row_vendor), value = it, divider = false) }
         }
         if (identity.privateMac) GroupFooter(stringResource(R.string.devices_private_mac_hint), Modifier.padding(top = 6.dp))
-    }
-}
-
-/** Que el router le dé siempre [address]; sin dirección de casa, no se puede. */
-@Composable
-private fun FixedAddress(device: Device, address: String?, onChange: (Boolean) -> Unit) {
-    Column {
-        GroupCard {
-            SwitchRow(
-                stringResource(R.string.devices_edit_fixed_title),
-                checked = device.fixedIp != null,
-                onChange = onChange,
-                divider = false,
-                supporting = address?.let { stringResource(R.string.device_fixed_supporting, it) },
-            )
-        }
-        GroupFooter(
-            stringResource(if (address != null) R.string.device_fixed_footer else R.string.devices_edit_fixed_unavailable),
-            Modifier.padding(top = 6.dp),
-        )
     }
 }
 

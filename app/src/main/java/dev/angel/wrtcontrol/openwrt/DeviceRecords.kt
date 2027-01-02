@@ -7,6 +7,7 @@ import dev.angel.wrtcontrol.parental.applySafely
 import dev.angel.wrtcontrol.parental.ensureNoPendingApply
 import dev.angel.wrtcontrol.parental.normalizeMac
 import dev.angel.wrtcontrol.txt
+import dev.angel.wrtcontrol.ubus.UbusCaller
 import dev.angel.wrtcontrol.ubus.UbusClient
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -65,7 +66,7 @@ fun fixedIpProblem(
 }
 
 /** Lo que hay que hacer en `dhcp` para dejar guardado un aparato. */
-private sealed interface HostChange {
+internal sealed interface HostChange {
     data class Add(val section: UciSection) : HostChange
 
     data class Remove(val section: String) : HostChange
@@ -117,21 +118,8 @@ class DevicesApi(private val ubus: UbusClient, private val writeLock: Mutex = Mu
         val records = parseDeviceRecords(hosts)
         ip?.let { fixedIpProblem(it, mac, interfaces, records, tx.homeLayout()) }?.let { throw UserFacingException(it) }
 
-        val record = records.firstOrNull { it.mac == mac }
-        val section = hosts.firstOrNull { it.name == record?.section }
-        val change = when (section) {
-            null -> newHost(newHostSection(mac, hosts), mac, label, ip)
-            else -> hostUpdate(section, record?.label, label, ip)
-        }
-        when (change) {
-            null -> return@withLock
-            is HostChange.Add -> tx.uciAdd("dhcp", change.section)
-            is HostChange.Remove -> tx.uciDelete("dhcp", change.section)
-            is HostChange.Update -> {
-                if (change.set.isNotEmpty()) tx.uciSet("dhcp", change.section, change.set)
-                change.drop.forEach { tx.uciDeleteOption("dhcp", change.section, it) }
-            }
-        }
+        val change = hostChange(hosts, records.firstOrNull { it.mac == mac }, mac, label, ip) ?: return@withLock
+        tx.writeHost(change)
         tx.applySafely(
             failure = txt(R.string.devices_error_not_applied),
             isReverted = { fresh -> fresh.uciSections("dhcp", "host") == hosts },
@@ -139,10 +127,30 @@ class DevicesApi(private val ubus: UbusClient, private val writeLock: Mutex = Mu
             isLive = { tx.serviceRunning("dnsmasq") != false && tx.lookup("localhost") != Lookup.Failed },
         )
     }
+}
 
-    private fun newHostSection(mac: String, hosts: List<UciSection>): String {
-        val base = OWN_HOST_PREFIX + mac.filter { it != ':' }.lowercase()
-        val taken = hosts.map { it.name }.toSet()
-        return generateSequence(0) { it + 1 }.map { if (it == 0) base else "${base}_$it" }.first { it !in taken }
+/** El cambio para que de [mac] (con [record] si ya hay algo guardado) queden [label] e [ip], o null si ya está así. */
+internal fun hostChange(hosts: List<UciSection>, record: DeviceRecord?, mac: String, label: String?, ip: String?): HostChange? =
+    when (val section = hosts.firstOrNull { it.name == record?.section }) {
+        null -> newHost(newHostSection(mac, hosts), mac, label, ip)
+        else -> hostUpdate(section, record?.label, label, ip)
     }
+
+/** Deja preparado [change] en `dhcp` (sin aplicar). */
+internal suspend fun UbusCaller.writeHost(change: HostChange?) {
+    when (change) {
+        null -> Unit
+        is HostChange.Add -> uciAdd("dhcp", change.section)
+        is HostChange.Remove -> uciDelete("dhcp", change.section)
+        is HostChange.Update -> {
+            if (change.set.isNotEmpty()) uciSet("dhcp", change.section, change.set)
+            change.drop.forEach { uciDeleteOption("dhcp", change.section, it) }
+        }
+    }
+}
+
+private fun newHostSection(mac: String, hosts: List<UciSection>): String {
+    val base = OWN_HOST_PREFIX + mac.filter { it != ':' }.lowercase()
+    val taken = hosts.map { it.name }.toSet()
+    return generateSequence(0) { it + 1 }.map { if (it == 0) base else "${base}_$it" }.first { it !in taken }
 }

@@ -190,4 +190,13 @@
     <string name="wake_busy_installing">Instalando lo necesario para encender equipos…</string>
     <string name="wake_error_failed">El router no pudo mandar la señal de encendido.</string>
     <string name="wake_error_cannot_install">La app no puede instalar paquetes en este router.</string>
+    <string name="apart_title">Apartar de la red de casa</string>
+    <string name="apart_supporting">En la red apartada · %1$s</string>
+    <string name="apart_footer_off">El router le dará una dirección de otra red, sin cambiarlo de Wi-Fi. De momento solo cambia su dirección: sigue viendo a los demás aparatos y ellos a él.</string>
+    <string name="apart_footer_on">Cambia de red cuando vuelva a conectarse. Si sigue con su dirección de antes, apágale el Wi-Fi y vuelve a encenderlo.</string>
+    <string name="apart_busy_on">Apartando «%1$s»…</string>
+    <string name="apart_busy_off">Devolviendo «%1$s» a la red de casa…</string>
+    <string name="apart_error_not_applied">El router no quedó bien con el cambio, así que se dejó como estaba.</string>
+    <string name="apart_error_full">No quedan direcciones libres en la red apartada.</string>
+    <string name="apart_error_no_home">No se encontró la red de casa del router, así que no se puede apartar el aparato.</string>
 </resources>

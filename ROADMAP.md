@@ -262,6 +262,18 @@ marcha guiada. Cada uno se apoya en los anteriores.
 
 ## Hito 2 · Lo que se espera de un router (P1)
 
+- **Apartar aparatos** (teles, cámaras) para que los teléfonos no los encuentren ni les manden
+  video por accidente, aunque el Wi-Fi lo emitan otros puntos de acceso. Por partes:
+  - ~~*Otra numeración:* el aparato elegido recibe una dirección de otra red del router.~~ Hecho:
+    en la ficha del aparato, "Apartar de la red de casa" crea `wrtcapart` (una segunda dirección
+    del router sobre el puente de casa, con reparto solo de reservas) y le reserva una dirección
+    allí; al devolver el último se quita. No toca el cortafuegos. `ApartTest` y `ApartVmTest`
+    (25.12 en QEMU), y a mano en la VM con dos aparatos simulados: el apartado recibe su
+    dirección, sale a internet y lo que cruza entre las dos redes pasa por el router.
+  - *Cortar lo que cruza:* que lo que va de casa a los apartados (y al revés) no pase, con
+    excepciones por aparato. Pendiente de ver cómo se comporta la primera parte en una casa.
+  - *Grupos:* más de una red apartada (teles, cámaras), cada una con sus reglas.
+
 - ~~**Reiniciar y restablecer de fábrica** desde Ajustes.~~ Hecho: `system.reboot` y
   `/sbin/firstboot -r -y`, los mismos permisos que LuCI, cada uno con su confirmación (restablecer
   pide marcar que se entiende). Al reiniciar la app espera a que vuelva (lleva encendido menos que

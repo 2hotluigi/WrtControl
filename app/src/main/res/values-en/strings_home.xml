@@ -184,4 +184,13 @@
     <string name="wake_busy_installing">Installing what\'s needed to turn on computers…</string>
     <string name="wake_error_failed">The router couldn\'t send the wake-up signal.</string>
     <string name="wake_error_cannot_install">The app can\'t install packages on this router.</string>
+    <string name="apart_title">Set apart from the home network</string>
+    <string name="apart_supporting">On the separate network · %1$s</string>
+    <string name="apart_footer_off">The router will give it an address from another network, without moving it to another Wi-Fi. For now only its address changes: it still sees the other devices and they see it.</string>
+    <string name="apart_footer_on">It changes network when it reconnects. If it keeps its old address, turn its Wi-Fi off and on again.</string>
+    <string name="apart_busy_on">Setting “%1$s” apart…</string>
+    <string name="apart_busy_off">Bringing “%1$s” back to the home network…</string>
+    <string name="apart_error_not_applied">The router wasn\'t right after the change, so it was left as it was.</string>
+    <string name="apart_error_full">There are no free addresses left on the separate network.</string>
+    <string name="apart_error_no_home">The router\'s home network wasn\'t found, so the device can\'t be set apart.</string>
 </resources>

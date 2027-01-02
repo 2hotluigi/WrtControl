@@ -60,7 +60,7 @@ deshace solo si algo sale mal. Para empezar no hay que instalar nada en el route
   internet o devolvérselo sin abrir la app.
 - **Dispositivos con identidad.** Fabricante por la MAC (sin conexión, sin consultar a nadie),
   nombres que tú eliges (guardados en el router), aviso de MAC privada, dirección fija, de quién
-  es y si está en línea. Pausar o bloquear cualquier aparato suelto, o encender un ordenador desde
+  es y si está en línea. Apartar un aparato a otra red del router sin cambiarlo de Wi-Fi. Pausar o bloquear cualquier aparato suelto, o encender un ordenador desde
   el router (Wake-on-LAN).
 - **Familia.** Un perfil por persona con pausas al momento, horarios con tiempo extra, filtros de
   contenido (adultos, estricto, servicios y sitios bloqueados), búsqueda segura, YouTube

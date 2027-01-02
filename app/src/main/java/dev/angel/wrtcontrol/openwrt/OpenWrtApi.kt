@@ -36,6 +36,9 @@ class OpenWrtApi(
     /** El nombre y la dirección fija de cada aparato (escribe en `dhcp` con reversión automática). */
     val deviceSettings = DevicesApi(ubus, writeLock)
 
+    /** Apartar aparatos de la red de casa (escribe en `network` y `dhcp` con reversión automática). */
+    val apart = ApartApi(ubus, writeLock)
+
     /** El Wi-Fi de casa: nombre, clave, seguridad y bandas (escribe en `wireless` con reversión automática). */
     val wifi = WifiApi(ubus, writeLock)
 
