@@ -37,6 +37,7 @@ class GuestWifiTest {
         assertEquals("192.168.99.1", iface.text("ipaddr"))
         assertEquals(iface.text("device"), sections.getValue("network").single { it.type == "device" }.text("name"))
         assertEquals(GUEST_INTERFACE, sections.getValue("dhcp").single().text("interface"))
+        assertEquals("en OpenWrt nuevo, sin esto el reparto está apagado", "server", sections.getValue("dhcp").single().text("dhcpv4"))
 
         val firewall = sections.getValue("firewall")
         val zone = firewall.single { it.type == "zone" }

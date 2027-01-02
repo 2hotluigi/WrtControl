@@ -9,7 +9,7 @@ import dev.angel.wrtcontrol.addons.ipv4Range
  *
  * - network: un puente vacío (`br-wrtcguest`) y la interfaz `wrtcguest`, con dirección fija en una
  *   /24 privada que no choque con ninguna red del router.
- * - dhcp: su reparto de direcciones (2 horas: los invitados van y vienen).
+ * - dhcp: su reparto de direcciones (2 horas: los invitados van y vienen), con `dhcpv4 server`.
  * - firewall: la zona `wrtcguest`, que rechaza todo lo que va al router salvo DHCP y DNS, y solo
  *   reenvía hacia internet. Una regla rechaza antes lo que vaya a direcciones privadas: si el
  *   router cuelga de otro (doble NAT), la red de delante tampoco se ve.
@@ -71,7 +71,11 @@ internal fun guestSections(edit: GuestEdit, radios: List<String>, address: Strin
         ),
     )
     val dhcp = listOf(
-        uciSection("${GUEST_PREFIX}_pool", "dhcp", "interface" to GUEST_INTERFACE, "start" to "100", "limit" to "150", "leasetime" to "2h"),
+        // `dhcpv4 server`, escrito: desde OpenWrt snapshot (finales de 2026) sin esa opción el reparto cuenta como apagado.
+        uciSection(
+            "${GUEST_PREFIX}_pool", "dhcp",
+            "interface" to GUEST_INTERFACE, "start" to "100", "limit" to "150", "leasetime" to "2h", "dhcpv4" to "server",
+        ),
     )
     val firewall = listOf(
         uciSection(
