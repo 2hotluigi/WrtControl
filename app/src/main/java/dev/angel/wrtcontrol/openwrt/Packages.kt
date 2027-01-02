@@ -109,7 +109,8 @@ private suspend fun UbusClient.run(tool: PackageTool, args: List<String>, step: 
     }
     if (reply.code != 0) {
         val output = (reply.stderr + "\n" + reply.stdout).trim()
-        throw PackageInstallException(explainFailure(reply.code, output, step), output)
+        // El código no dice nada a quien usa la app: va con la salida, para quien lo diagnostique.
+        throw PackageInstallException(explainFailure(reply.code, output, step), "código ${reply.code}\n$output")
     }
 }
 
@@ -132,7 +133,7 @@ internal fun explainFailure(code: Int, output: String, step: PackageStep): Txt {
         "kernel" in o && KERNEL_MISMATCH.any { it in o } -> txt(R.string.packages_kernel_mismatch)
         DOWNLOAD_ERRORS.any { it in o } -> txt(R.string.packages_download_failed)
         "unknown package" in o || "no such package" in o || "unable to select packages" in o -> txt(R.string.packages_not_available)
-        else -> step.text(R.string.packages_update_failed, R.string.packages_install_failed, code)
+        else -> step.text(R.string.packages_update_failed, R.string.packages_install_failed)
     }
 }
 

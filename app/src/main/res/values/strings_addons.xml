@@ -179,7 +179,8 @@
     <string name="addons_ddns_log_rejected">El proveedor rechazó la actualización: revisa el nombre y el token.</string>
     <string name="addons_ddns_log_no_public_ip">El router no tiene una dirección pública que publicar (¿CGNAT sin IPv6?).</string>
     <string name="addons_ddns_log_no_certificates">Faltan los certificados para HTTPS en el router (paquete ca-bundle).</string>
-    <string name="addons_ddns_log_connect_failed">El router no pudo conectar con el proveedor: %1$s</string>
+    <string name="addons_ddns_log_connect_failed">El router no pudo conectar con el proveedor. Comprueba que tiene internet y que su hora es correcta.</string>
+    <string name="addons_ddns_log_unknown">El router no pudo actualizar el nombre. Revisa el nombre y el token; si sigue igual, el motivo está en LuCI (Servicios → DNS dinámico → registro).</string>
 
     <!-- DNS dinámico: el aviso al proveedor desde el teléfono -->
     <string name="addons_ddns_sync_unreachable">No se pudo avisar a %1$s desde el teléfono (sin conexión con su servidor). El router publicará su dirección en unos minutos, pero puede quedar publicada una dirección antigua.</string>

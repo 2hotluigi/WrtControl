@@ -3,12 +3,12 @@
     <!-- Installing packages: each failure, when updating the lists or when installing (%1$s: the packages) -->
     <string name="packages_update_denied">The router doesn\'t let the app update the package list (LuCI permissions).</string>
     <string name="packages_install_denied">The router doesn\'t let the app install %1$s (LuCI permissions).</string>
-    <string name="packages_update_unexpected">Unexpected reply from the package manager while updating the package list.</string>
-    <string name="packages_install_unexpected">Unexpected reply from the package manager while installing %1$s.</string>
+    <string name="packages_update_unexpected">The router replied something the app doesn\'t understand while updating the package list. Try again; if it keeps failing, do it from LuCI (System → Software), which shows the reason.</string>
+    <string name="packages_install_unexpected">The router replied something the app doesn\'t understand while installing %1$s. Try again; if it keeps failing, install it from LuCI (System → Software), which shows the reason.</string>
     <string name="packages_update_no_space">The router doesn\'t have enough free space to update the package list.</string>
     <string name="packages_install_no_space">The router doesn\'t have enough free space to install %1$s.</string>
-    <string name="packages_update_failed">The router\'s package manager couldn\'t update the package list (code %1$d).</string>
-    <string name="packages_install_failed">The router\'s package manager couldn\'t install %1$s (code %2$d).</string>
+    <string name="packages_update_failed">The router couldn\'t update the package list. Check that it has internet and try again; if it keeps failing, do it from LuCI (System → Software), which shows the reason.</string>
+    <string name="packages_install_failed">The router couldn\'t install %1$s. Check that it has internet and free space and try again; if it keeps failing, install it from LuCI (System → Software), which shows the reason.</string>
 
     <!-- Typical opkg and apk failures -->
     <string name="packages_locked">Another program is installing packages on the router (maybe LuCI). Wait a moment and try again.</string>

@@ -44,6 +44,19 @@ class HardcodedTextTest {
         assertTrue("Textos fijos (pásalos a strings.xml):\n" + offenders.joinToString("\n"), offenders.isEmpty())
     }
 
+    /** Principio 4: los errores dicen qué pasó y qué hacer, sin códigos. */
+    @Test
+    fun `ningun texto enseña un codigo de error`() {
+        val res = uiDir.parentFile.parentFile.parentFile.parentFile.parentFile.resolve("res")
+        val offenders = listOf("values", "values-en").flatMap { dir ->
+            res.resolve(dir).listFiles { f -> f.name.startsWith("strings") }.orEmpty().flatMap { f ->
+                f.readLines().filter { Regex("""\((?:código|code|error|rc)\s*:?\s*%""").containsMatchIn(it) }.map { "$dir/${f.name}: ${it.trim()}" }
+            }
+        }
+        assertTrue("Textos con un código de error:\n" + offenders.joinToString("\n"), offenders.isEmpty())
+        assertTrue("no se encontraron los textos", res.resolve("values/strings_packages.xml").isFile)
+    }
+
     @Test
     fun `la comprobacion detecta lo que debe`() {
         assertTrue(hasWords("Conectar"))
