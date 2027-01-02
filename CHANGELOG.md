@@ -27,6 +27,8 @@ añade una línea en "Sin publicar"; al publicar, esa sección pasa a ser la de 
   instala nada.
 
 ### Arreglado
+- En las versiones de OpenWrt por venir (hoy, snapshot), la red de invitados y la red apartada no
+  repartían direcciones: su reparto ya lleva la opción que esas versiones exigen.
 - Sitios peligrosos ya no pide un router de 256 MB: se puede encender en cualquiera al que le queden
   unos 32 MB de memoria libre en ese momento.
 

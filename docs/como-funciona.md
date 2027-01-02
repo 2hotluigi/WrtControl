@@ -878,7 +878,8 @@ aunque el Wi-Fi lo emitan otros puntos de acceso: lo único que cambia es lo que
 
 - **network.** La interfaz `wrtcapart`: una segunda dirección del router sobre el mismo puente de
   la red de casa. La red es la /24 siguiente a la de casa que no choque con ninguna del router.
-- **dhcp.** Su reparto `wrtcapart_pool`, solo de direcciones reservadas (`dynamicdhcp 0`): nadie
+- **dhcp.** Su reparto `wrtcapart_pool` (con `dhcpv4 server`: desde OpenWrt snapshot, sin esa
+  opción dnsmasq lo ignora), solo de direcciones reservadas (`dynamicdhcp 0`): nadie
   entra en esa red sin que lo elijan. Cada apartado es la reserva de siempre (la sección `host`
   de "Dispositivos") con una dirección de esa red; su nombre se conserva.
 - **firewall.** Nada. fw4 agrupa por dispositivo y el puente ya es de la zona de casa: los

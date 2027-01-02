@@ -71,9 +71,13 @@ internal fun freeApartIp(router: String, taken: Set<String>): String? {
 internal fun apartInterface(address: String, device: String): UciSection =
     uciSection(APART_INTERFACE, "interface", "proto" to "static", "device" to device, "ipaddr" to address, "netmask" to APART_NETMASK)
 
-/** Su reparto de direcciones: solo las reservadas. */
+/**
+ * Su reparto de direcciones: solo las reservadas. `dhcpv4 server` va escrito: desde OpenWrt
+ * snapshot (finales de 2026) un reparto sin esa opción cuenta como apagado y dnsmasq lo ignora; en
+ * 24.10 y 25.12 no cambia nada.
+ */
 internal fun apartPool(): UciSection = uciSection(
     APART_POOL, "dhcp",
     "interface" to APART_INTERFACE, "start" to APART_HOSTS.first.toString(), "limit" to APART_HOSTS.count().toString(),
-    "leasetime" to "12h", "dynamicdhcp" to "0",
+    "leasetime" to "12h", "dynamicdhcp" to "0", "dhcpv4" to "server",
 )

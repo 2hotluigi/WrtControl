@@ -52,6 +52,7 @@ class ApartTest {
         val pool = apartPool()
         assertEquals(APART_INTERFACE, pool.text("interface"))
         assertEquals("nadie entra sin que lo elijan", "0", pool.text("dynamicdhcp"))
+        assertEquals("en OpenWrt nuevo, sin esto el reparto está apagado", "server", pool.text("dhcpv4"))
         // El control parental borra las secciones `wrtc_` que no reconoce: estas no lo son.
         assertFalse(iface.name.startsWith("wrtc_") || pool.name.startsWith("wrtc_"))
     }
