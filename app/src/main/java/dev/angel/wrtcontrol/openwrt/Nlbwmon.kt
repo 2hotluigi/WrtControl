@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /*
  * nlbwmon (luci-app-nlbwmon): cuenta lo que gasta cada aparato de casa, por periodos (de serie,
@@ -29,6 +30,12 @@ import java.time.LocalDate
  *   casa el prefijo del proveedor tal cual), la `lan` solo tiene la ULA: las direcciones públicas
  *   de los aparatos no son de ninguna red local y todo su IPv6 se pierde. La app añade ese prefijo
  *   ([relayPrefixes]) y lo anota en [NLBW_OWN_NETWORKS] para cambiarlo si el proveedor lo cambia.
+ * - Puede quedarse parado: sigue encendido pero deja de apuntar (visto en una casa tras diez días
+ *   encendido, con "Netlink receive failure: Out of memory" en el registro; al cambiar de mes el
+ *   periodo nuevo quedó vacío del todo). Reiniciar el servicio lo arregla y no pierde lo guardado.
+ *   La app lo nota solo cuando el periodo lleva un rato empezado y no tiene ni una fila
+ *   ([nlbwStalled]): ni siquiera la del propio router, que siempre habla con internet. Si se para
+ *   a mitad de periodo las cifras se quedan quietas y desde aquí no se distingue de una casa vacía.
  */
 
 internal const val NLBW_ACTION = "/usr/libexec/nlbwmon-action"
@@ -47,6 +54,17 @@ internal const val NLBW_OWN_NETWORKS = "wrtc_local_network"
 
 /** Lo que ocupa con lo que necesita (unos 250 KB), con margen. */
 const val NLBW_SPACE_KIB = 1024L
+
+/** Cuánto lleva empezado un periodo sin una sola fila para dar a nlbwmon por parado. */
+internal const val NLBW_STALL_HOURS = 1L
+
+/**
+ * ¿Está nlbwmon parado? El periodo que empezó el día [periodStart] no tiene ninguna fila ([rows])
+ * y, por el reloj del router ([now]), lleva empezado más de [NLBW_STALL_HOURS]. Sin saber cuándo
+ * empezó o qué hora es en el router, no se dice nada.
+ */
+internal fun nlbwStalled(rows: Int, periodStart: LocalDate?, now: LocalDateTime?): Boolean =
+    rows == 0 && periodStart != null && now != null && now >= periodStart.atStartOfDay().plusHours(NLBW_STALL_HOURS)
 
 /** Lo que ha gastado un aparato en el periodo en curso. */
 data class DeviceUsage(val mac: String, val receivedBytes: Long, val sentBytes: Long) {
@@ -69,7 +87,8 @@ sealed interface DeviceRecorder {
      * relay, aún no tiene el prefijo de casa (o el proveedor lo cambió) y no cuenta lo de IPv6.
      * [periods]: el día en que empieza cada periodo que tiene guardado, del más reciente (el de
      * ahora) al más antiguo; vacío si no se pudo preguntar. [networks]: lo de cada red. [hardwareOffload]:
-     * con la descarga de flujos por hardware, las cifras pueden quedarse cortas.
+     * con la descarga de flujos por hardware, las cifras pueden quedarse cortas. [stalled]: sigue
+     * encendido pero no apunta nada ([nlbwStalled]); hay que reiniciarlo.
      */
     data class Ready(
         val devices: List<DeviceUsage>,
@@ -78,8 +97,12 @@ sealed interface DeviceRecorder {
         val periods: List<LocalDate> = emptyList(),
         val networks: List<NetworkUsage> = emptyList(),
         val hardwareOffload: Boolean = false,
+        val stalled: Boolean = false,
     ) : DeviceRecorder
 }
+
+/** ¿Hay algo que ofrecer para que cuente bien? Instalarlo, configurarlo, reiniciarlo o ajustar el IPv6. */
+val DeviceRecorder.needsSomething: Boolean get() = this !is DeviceRecorder.Ready || missesIpv6 || stalled
 
 /** Lo que da `nlbwmon-action periods`: el día en que empieza cada periodo guardado. */
 @Serializable

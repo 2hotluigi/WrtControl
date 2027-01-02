@@ -82,4 +82,8 @@
     <string name="usage_keep_action">Conservar</string>
     <string name="usage_busy_keep">Guardándolo en el router…</string>
     <string name="usage_keep_denied">El router no ha dejado guardarlo, así que el historial se perdería al actualizar OpenWrt.</string>
+    <string name="usage_devices_stalled_title">El contador por aparato se quedó parado</string>
+    <string name="usage_devices_stalled_body">El router sigue contando el total, pero lo de cada aparato no se apunta desde que empezó este periodo. Reiniciar el contador lo arregla: no corta internet ni borra lo de los meses anteriores. Lo que no se apuntó mientras estuvo parado no se recupera.</string>
+    <string name="usage_devices_stalled_action">Reiniciar el contador</string>
+    <string name="usage_busy_restart_devices">Reiniciando el contador por aparato…</string>
 </resources>

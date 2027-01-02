@@ -8,9 +8,12 @@ import dev.angel.wrtcontrol.txt
 import dev.angel.wrtcontrol.ubus.UbusClient
 import dev.angel.wrtcontrol.ubus.UbusException
 import dev.angel.wrtcontrol.ubus.UbusJson
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** Lo que gasta cada aparato de casa (nlbwmon, ver Nlbwmon.kt): lo lee y lo instala. */
 class DeviceUsageApi internal constructor(
@@ -18,8 +21,11 @@ class DeviceUsageApi internal constructor(
     private val writeLock: Mutex = Mutex(),
     private val pollMs: Long = POLL_MS,
 ) {
-    /** Si el router cuenta lo de cada aparato y, si lo hace, lo de este periodo. [interfaces]: para quitar al router. */
-    suspend fun recorder(interfaces: List<NetInterface>, freeKiB: Long?): DeviceRecorder {
+    /**
+     * Si el router cuenta lo de cada aparato y, si lo hace, lo de este periodo. [interfaces]: para
+     * quitar al router. [now]: la hora del router, para notar si se quedó parado.
+     */
+    suspend fun recorder(interfaces: List<NetInterface>, freeKiB: Long?, now: LocalDateTime? = null): DeviceRecorder {
         // Sin su configuración no está instalado; sin su permiso de LuCI, la app no puede leerlo.
         val section = optional { ubus.uciSections("nlbwmon", "nlbwmon").firstOrNull() }
         val out = section?.let { optional { ubus.exec(NLBW_ACTION, listOf("download", "-g", "mac,ip")) } }
@@ -32,10 +38,12 @@ class DeviceUsageApi internal constructor(
                 val relay = ipv6Relay(optional { ubus.uciSections("dhcp", "dhcp") }.orEmpty())
                 val missesIpv6 = relayPrefixes(interfaces, relay).any { it !in section.items("local_network") }
                 // Recién arrancado, aún no responde: nada contado todavía.
-                val usage = if (out.code != 0) PeriodUsage(emptyList()) else periodUsage(out.stdout, interfaces)
+                val counted = if (out.code != 0) null else UbusJson.decodeFromString(NlbwJson.serializer(), out.stdout)
+                val usage = counted?.let { periodUsage(it, interfaces) } ?: PeriodUsage(emptyList())
                 val periods = optional { ubus.exec(NLBW_ACTION, listOf("periods")) }
                     ?.takeIf { it.code == 0 }?.let { parsePeriods(it.stdout) }.orEmpty()
-                DeviceRecorder.Ready(usage.devices, monthly, missesIpv6, periods, usage.networks, ubus.hardwareOffload())
+                val stalled = counted != null && nlbwStalled(counted.data.size, periods.firstOrNull(), now)
+                DeviceRecorder.Ready(usage.devices, monthly, missesIpv6, periods, usage.networks, ubus.hardwareOffload(), stalled)
             }
         }
     }
@@ -46,14 +54,26 @@ class DeviceUsageApi internal constructor(
      */
     suspend fun period(start: LocalDate, interfaces: List<NetInterface>): PeriodUsage {
         val out = ubus.exec(NLBW_ACTION, listOf("download", "-g", "mac,ip", "-t", start.toString()))
-        return if (out.code != 0) PeriodUsage(emptyList()) else periodUsage(out.stdout, interfaces)
+        if (out.code != 0) return PeriodUsage(emptyList())
+        return periodUsage(UbusJson.decodeFromString(NlbwJson.serializer(), out.stdout), interfaces)
     }
 
     /** Lo que dio `download`, por aparato y repartido entre las redes que tiene ahora el router. */
-    private suspend fun periodUsage(json: String, interfaces: List<NetInterface>): PeriodUsage {
-        val rows = parseUsageRows(UbusJson.decodeFromString(NlbwJson.serializer(), json), routerAddresses(interfaces))
+    private suspend fun periodUsage(json: NlbwJson, interfaces: List<NetInterface>): PeriodUsage {
+        val rows = parseUsageRows(json, routerAddresses(interfaces))
         val networks = insideNetworks(interfaces, optional { ubus.uciSections("network") }.orEmpty(), ubus.homeLayout())
         return PeriodUsage(usageByDevice(rows), usageByNetwork(rows, networks))
+    }
+
+    /**
+     * Reinicia nlbwmon cuando se quedó parado ([nlbwStalled]). No cambia su configuración: al
+     * pararse guarda lo que lleva y al arrancar lo vuelve a leer. Espera a que responda otra vez.
+     */
+    suspend fun restart() = writeLock.withLock {
+        ubus.initAction("nlbwmon", "restart")
+        withTimeoutOrNull(RESTART_WAIT_MS) {
+            while (optional { ubus.exec(NLBW_ACTION, listOf("periods")) }?.code != 0) delay(pollMs)
+        } ?: throw UserFacingException(txt(R.string.usage_devices_not_started))
     }
 
     /** Instala nlbwmon y lo deja guardando en la flash ([setUp]). */
@@ -106,6 +126,9 @@ class DeviceUsageApi internal constructor(
         )
     }
 }
+
+/** Lo que se espera a que nlbwmon responda después de reiniciarlo. */
+private const val RESTART_WAIT_MS = 30_000L
 
 /** Lo que puede faltar (paquete sin instalar, sin permiso): null en vez de error. Si no se llega al router, sí falla. */
 private suspend fun <T> optional(block: suspend () -> T): T? = try {

@@ -6,6 +6,7 @@ import dev.angel.wrtcontrol.ubus.UbusClient
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -170,6 +171,17 @@ class UsageVmTest {
         assertTrue("nlbwmon dice qué periodos tiene: ${recorder.periods}", current != null)
         val again = api.deviceUsage.period(current!!, api.interfaces())
         assertTrue("el periodo por su fecha trae al cliente: $again", again.devices.any { it.mac == CLIENT_MAC })
+
+        // Contando, no se da por parado aunque el periodo lleve días. Reiniciarlo (lo que la app
+        // ofrece si se para) arranca otro proceso y conserva lo contado.
+        val late = current.plusDays(9).atTime(8, 0)
+        assertFalse((api.deviceUsage.recorder(api.interfaces(), free, late) as DeviceRecorder.Ready).stalled)
+        val pid = ssh("pidof nlbwmon")
+        api.deviceUsage.restart()
+        assertTrue("otro proceso: $pid → ${ssh("pidof nlbwmon")}", ssh("pidof nlbwmon").let { it.isNotEmpty() && it != pid })
+        val after = api.deviceUsage.recorder(api.interfaces(), free, late) as DeviceRecorder.Ready
+        assertTrue("lo contado sigue: ${after.devices}", after.devices.any { it.mac == CLIENT_MAC })
+        assertFalse(after.stalled)
         assertKeptOnUpgrade(api, NLBW_DIR)
     }
 

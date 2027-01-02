@@ -81,4 +81,8 @@
     <string name="usage_keep_action">Keep it</string>
     <string name="usage_busy_keep">Saving it on the router…</string>
     <string name="usage_keep_denied">The router didn\'t allow saving it, so the history would be lost when you update OpenWrt.</string>
+    <string name="usage_devices_stalled_title">The per-device counter got stuck</string>
+    <string name="usage_devices_stalled_body">The router is still counting the total, but nothing has been recorded per device since this period began. Restarting the counter fixes it: it doesn\'t cut the internet or erase earlier months. What wasn\'t recorded while it was stuck can\'t be recovered.</string>
+    <string name="usage_devices_stalled_action">Restart the counter</string>
+    <string name="usage_busy_restart_devices">Restarting the per-device counter…</string>
 </resources>

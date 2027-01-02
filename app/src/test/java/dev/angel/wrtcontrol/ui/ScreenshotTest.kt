@@ -689,6 +689,13 @@ class ScreenshotTest {
         return UsageState(sinceBoot, null, DeviceRecorder.Ready(home + guests, periods = periods, networks = networks, hardwareOffload = true))
     }
 
+    /** nlbwmon se quedó parado: el mes sale vacío y debajo se ofrece reiniciar el contador. */
+    @Test
+    fun `uso de internet con el contador por aparato parado`() = both("uso-de-internet-contador-parado") {
+        val state = UsageState(sinceBoot, null, DeviceRecorder.Ready(emptyList(), stalled = true))
+        UsageContent(Loadable(state), UsagePeriod.Day, onPeriod = {})
+    }
+
     /** Con el IPv6 en relay nlbwmon no cuenta lo de IPv6: la lista sigue y debajo se ofrece ajustarlo. */
     @Test
     fun `uso de internet sin IPv6 por aparato`() = both("uso-de-internet-ipv6") {

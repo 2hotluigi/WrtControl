@@ -91,6 +91,15 @@ instala con un toque (`DeviceUsageApi`, ver `Nlbwmon.kt`):
   vnStat, se cambia por UCI: la app pone `database_directory` en `/etc/wrtc_nlbwmon` y
   `commit_interval` en `1h` con `applySafely`, y el servicio se recarga solo. Al cambiarlo empieza
   de cero, así que se hace al instalar.
+- **Si se queda parado:** nlbwmon puede seguir encendido y dejar de apuntar (visto en una casa tras
+  diez días encendido, con "Netlink receive failure: Out of memory" en el registro; al cambiar de
+  mes, el mes nuevo quedó vacío). La app lo nota cuando el periodo lleva más de una hora empezado
+  (por el reloj del router) y no tiene ni una fila, ni la del propio router, y ofrece "Reiniciar
+  el contador": reinicia el servicio (`luci.setInitAction` o `rc init`), sin tocar su
+  configuración; al pararse guarda lo que lleva. Límites: lo no apuntado no se recupera, y si se
+  para a mitad de periodo las cifras solo se quedan quietas y la app no lo distingue de una casa
+  sin uso. El tope del búfer que nlbwmon avisa al arrancar (`net.core.rmem_max`) la app no lo
+  toca: no se sabe si es la causa.
 - **Por red** (`NetworkUsage.kt`): con varias redes de dentro (`HomeLayout`, del cortafuegos), cada
   fila va a la red que contiene su dirección. Así salen también los meses ya guardados. Las
   direcciones de una red apagada, como la de invitados, se leen de /etc/config/network. Un IPv6 que
