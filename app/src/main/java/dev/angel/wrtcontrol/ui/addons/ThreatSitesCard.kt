@@ -47,6 +47,7 @@ fun ThreatSitesCard(address: String) {
     // Un diálogo es otra ventana: quedaría por encima de la pantalla de bloqueo.
     val locked = LocalAppLocked.current
     var adding by rememberSaveable { mutableStateOf(false) }
+    var confirming by rememberSaveable { mutableStateOf(false) }
     var revoking by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         vm.progress?.let { ApplyingBanner(it) }
@@ -54,10 +55,14 @@ fun ThreatSitesCard(address: String) {
         ThreatSitesCardContent(
             sites,
             enabled = !locked && vm.progress == null,
-            onChange = vm::set,
+            // Encenderlo hace que el router salga a alguien nuevo: se dice a quién antes. Apagar no pregunta.
+            onChange = { on -> if (on) confirming = true else vm.set(false) },
             onAdd = { adding = true },
             onRevoke = { revoking = it },
         )
+    }
+    if (confirming && !locked) {
+        SitesNoticeDialog(onDismiss = { confirming = false }) { confirming = false; vm.set(true) }
     }
     if (adding && !locked) {
         AllowSiteDialog(onClose = { adding = false }) { adding = false; vm.permit(it, allow = true) }
@@ -73,6 +78,22 @@ fun ThreatSitesCard(address: String) {
             dismissButton = { TextButton(onClick = { revoking = null }) { Text(stringResource(R.string.addons_cancel)) } },
         )
     }
+}
+
+/** Antes de encender: de dónde baja la lista el router y qué ve quien la sirve. */
+@Composable
+internal fun SitesNoticeDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sites_notice_title)) },
+        text = { Text(stringResource(R.string.sites_notice_text)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag("threat-sites-confirm")) {
+                Text(stringResource(R.string.sites_notice_confirm))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.addons_cancel)) } },
+    )
 }
 
 /** Lo de dentro de la tarjeta, sin el router (para las capturas). */

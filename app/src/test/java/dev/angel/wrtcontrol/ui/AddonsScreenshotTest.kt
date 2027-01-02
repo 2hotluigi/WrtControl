@@ -36,6 +36,7 @@ import dev.angel.wrtcontrol.ui.addons.InterceptionCheck
 import dev.angel.wrtcontrol.ui.addons.RecoveryCardContent
 import dev.angel.wrtcontrol.ui.addons.RelayCardContent
 import dev.angel.wrtcontrol.ui.addons.RelayCheck
+import dev.angel.wrtcontrol.ui.addons.SitesNoticeDialog
 import dev.angel.wrtcontrol.ui.addons.ThreatActivityCard
 import dev.angel.wrtcontrol.ui.addons.ThreatSitesCardContent
 import dev.angel.wrtcontrol.ui.addons.ThreatsCardContent
@@ -152,6 +153,11 @@ class AddonsScreenshotTest {
                 ThreatSitesCardContent(sites, enabled = true, onChange = {}, onAdd = {}, onRevoke = {})
             }
         }
+    }
+
+    @Test
+    fun `sitios peligrosos, aviso al encender`() = both("sitios-peligrosos-aviso") {
+        SitesNoticeDialog(onDismiss = {}, onConfirm = {})
     }
 
     @Test

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <string name="dns_title">DNS de internet</string>
-    <string name="dns_summary">A quién le pregunta el router la dirección de cada sitio. Si tu proveedor de internet no deja abrir algunos sitios o servicios, cambiarlo suele bastar.</string>
+    <string name="dns_summary">A quién le pregunta el router la dirección de cada sitio. Si tu proveedor de internet no deja abrir algunos sitios o servicios, cambiarlo suele bastar. Las preguntas de qué sitios se abren en casa van a quien elijas en vez de a tu proveedor.</string>
     <string name="dns_isp">El de tu proveedor de internet</string>
     <string name="dns_provider_row">%1$s · %2$s</string>
     <string name="dns_cloudflare_summary">rápido y privado</string>
